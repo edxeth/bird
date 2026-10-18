@@ -13,6 +13,12 @@ export interface TwitterClientEngagementMethods {
   unretweet(tweetId: string): Promise<BookmarkMutationResult>;
   /** Bookmark a tweet. */
   bookmark(tweetId: string): Promise<BookmarkMutationResult>;
+  /**
+   * Delete a tweet of the logged-in account.
+   * X also reports success for IDs that do not exist, so success does not prove a deletion;
+   * callers should check that the tweet exists and belongs to the logged-in account first.
+   */
+  deleteTweet(tweetId: string): Promise<BookmarkMutationResult>;
 }
 
 export function withEngagement<TBase extends AbstractConstructor<TwitterClientBase>>(
@@ -111,6 +117,11 @@ export function withEngagement<TBase extends AbstractConstructor<TwitterClientBa
     /** Bookmark a tweet. */
     async bookmark(tweetId: string): Promise<BookmarkMutationResult> {
       return this.performEngagementMutation('CreateBookmark', tweetId);
+    }
+
+    /** Delete a tweet of the logged-in account. */
+    async deleteTweet(tweetId: string): Promise<BookmarkMutationResult> {
+      return this.performEngagementMutation('DeleteTweet', tweetId);
     }
   }
 

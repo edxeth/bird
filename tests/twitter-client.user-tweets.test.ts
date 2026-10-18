@@ -418,4 +418,51 @@ describe('TwitterClient getUserTweetsPaged', () => {
     const [url] = mockFetch.mock.calls[0];
     expect(url).toContain('resume-cursor-xyz');
   });
+  describe('wholePages', () => {
+    const pageOfFive = () =>
+      makeTimelineResponse(
+        ['1', '2', '3', '4', '5'].map((id) => makeTweetResult(id, `Tweet ${id}`)),
+        'cursor-after-5',
+      );
+
+    it('keeps every tweet of the last page, so nextCursor skips no tweet', async () => {
+      mockFetch.mockResolvedValueOnce({ ok: true, status: 200, json: async () => pageOfFive() });
+
+      const client = new TwitterClient({ cookies: validCookies });
+      const result = await client.getUserTweetsPaged('12345', 3, { wholePages: true, pageDelayMs: 0 });
+
+      expect(result.success).toBe(true);
+      expect(result.tweets?.map((tweet) => tweet.id)).toEqual(['1', '2', '3', '4', '5']);
+      expect(result.nextCursor).toBe('cursor-after-5');
+      expect(mockFetch).toHaveBeenCalledTimes(1);
+    });
+
+    it('still cuts the last page at the limit by default', async () => {
+      mockFetch.mockResolvedValueOnce({ ok: true, status: 200, json: async () => pageOfFive() });
+
+      const client = new TwitterClient({ cookies: validCookies });
+      const result = await client.getUserTweetsPaged('12345', 3, { pageDelayMs: 0 });
+
+      expect(result.tweets?.map((tweet) => tweet.id)).toEqual(['1', '2', '3']);
+    });
+
+    it('fetches further pages while fewer tweets than the limit were read, within ceil(limit / 20) pages', async () => {
+      mockFetch.mockResolvedValueOnce({ ok: true, status: 200, json: async () => pageOfFive() }).mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        json: async () =>
+          makeTimelineResponse(
+            ['6', '7', '8'].map((id) => makeTweetResult(id, `Tweet ${id}`)),
+            'cursor-after-8',
+          ),
+      });
+
+      const client = new TwitterClient({ cookies: validCookies });
+      const result = await client.getUserTweetsPaged('12345', 25, { wholePages: true, pageDelayMs: 0 });
+
+      expect(result.tweets?.map((tweet) => tweet.id)).toEqual(['1', '2', '3', '4', '5', '6', '7', '8']);
+      expect(result.nextCursor).toBe('cursor-after-8');
+      expect(mockFetch).toHaveBeenCalledTimes(2);
+    });
+  });
 });

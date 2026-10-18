@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Added
+- `delete` command to delete your own posts and undo your own reposts by ID/URL, from stdin, or from your profile timeline, with `--before`/`--after` filters and `--cursor` to continue with older timeline entries; dry run unless `--yes`, `--json` report. A requested post that no longer exists is skipped, so reruns are safe.
+- Twitter client `deleteTweet()` (GraphQL `DeleteTweet`).
+
 ## 0.8.0 — 2026-01-19
 
 ### Added

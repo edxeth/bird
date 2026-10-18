@@ -13,6 +13,9 @@ import {
 } from './twitter-client-utils.js';
 
 /** Options for tweet fetching methods */
+/** getTweet error when the request succeeded but X returned no such tweet (deleted or never existed). */
+export const TWEET_NOT_FOUND_ERROR = 'Tweet not found in response';
+
 export interface TweetFetchOptions {
   /** Include raw GraphQL response in `_raw` field */
   includeRaw?: boolean;
@@ -327,7 +330,7 @@ export function withTweetDetails<TBase extends AbstractConstructor<TwitterClient
         }
         return { success: true, tweet: mapped };
       }
-      return { success: false, error: 'Tweet not found in response' };
+      return { success: false, error: TWEET_NOT_FOUND_ERROR };
     }
 
     /**

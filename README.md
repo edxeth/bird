@@ -66,6 +66,12 @@ bird bookmarks --include-parent --json
 bird unbookmark 1234567890123456789
 bird unbookmark https://x.com/user/status/1234567890123456789
 
+# Delete your own posts (dry run unless --yes)
+bird delete 1234567890123456789
+bird delete 1234567890123456789 --yes
+bird delete --timeline -n 100 --before 2024-01-01
+bird delete --timeline -n 100 --before 2024-01-01 --yes
+
 # Likes
 bird likes -n 5
 
@@ -182,6 +188,7 @@ Fields:
 - `bird user-tweets <@handle> [-n count] [--cursor string] [--max-pages n] [--delay ms] [--json]` — get tweets from a user's profile timeline.
 - `bird bookmarks [-n count] [--folder-id id] [--all] [--max-pages n] [--cursor string] [--expand-root-only] [--author-chain] [--author-only] [--full-chain-only] [--include-ancestor-branches] [--include-parent] [--thread-meta] [--sort-chronological] [--json]` — list your bookmarked tweets (or a specific bookmark folder); expansion flags control thread context; `--max-pages` requires `--all` or `--cursor`.
 - `bird unbookmark <tweet-id-or-url...>` — remove one or more bookmarks by tweet ID or URL.
+- `bird delete [tweet-id-or-url...] [--stdin] [--timeline] [-n count] [--cursor string] [--before date] [--after date] [--delay ms] [--yes] [--json]` — delete your own posts and undo your own reposts; dry run unless `--yes`. See "Delete flags" below.
 - `bird likes [-n count] [--all] [--max-pages n] [--cursor string] [--json] [--json-full]` — list your liked tweets; `--max-pages` requires `--all` or `--cursor`.
 - `bird news [-n count] [--ai-only] [--with-tweets] [--tweets-per-item n] [--for-you] [--news-only] [--sports] [--entertainment] [--trending-only] [--json]` — fetch news and trending topics from X's Explore tabs.
 - `bird trending` — alias for `news` command.
@@ -202,6 +209,18 @@ Bookmarks flags:
 - `--include-parent`: include the direct parent tweet for non-root bookmarks.
 - `--thread-meta`: add thread metadata fields to each tweet.
 - `--sort-chronological`: sort output globally oldest to newest (default preserves bookmark order).
+
+Delete flags:
+- Sources (combine freely; duplicates are removed): IDs or URLs as arguments, `--stdin` (IDs or URLs separated by spaces or newlines), and `--timeline` (your profile timeline, newest first).
+- `-n, --count <n>`: with `--timeline`, about how many timeline entries to examine (default 20, max 200 per run). bird reads at most n/20 pages (rounded up) and keeps every entry of each page, so a run can examine a few more or fewer than n. The timeline is the profile "Posts" tab: your posts and reposts, but most replies are missing; delete replies by ID.
+- `--cursor <string>`: with `--timeline`, continue after the entries of an earlier run. Each run starts at your newest entry unless you pass `--cursor`; when X offers older entries, the run prints the next cursor (`nextCursor` in JSON); a run that prints no cursor reached the end of the timeline. Use it after a dry run, and when the filters matched nothing in the entries that were read.
+- `--before <date>` / `--after <date>`: keep only posts created strictly before/after the time. `YYYY-MM-DD` means UTC midnight; a date-time needs a zone (`2024-01-31T18:00:00Z`).
+- `--delay <ms>`: wait between deletions (default 1000).
+- `--yes`: really delete. Without it the command only prints the plan.
+- `--json`: print `{ dryRun, account, items[], nextCursor?, error? }` (`error` is set when the timeline could not be read; nothing was changed then); each item has `id`, `status` (`planned`, `done`, `skipped`, `failed`), `action` (`delete` or `undo-repost`), `sourceId` for reposts, `createdAt`, `text`, and `reason`.
+- A requested post that X cannot find (for example, deleted by an earlier run) is skipped, not failed, so a rerun with the same IDs exits 0 when nothing is left to do.
+- Own posts are deleted; own reposts are undone (the original stays). Posts by other accounts are never touched; a requested one counts as failed. Exit 1 if any post failed or the account or timeline could not be read; exit 2 for invalid arguments or `delete` options (a malformed global option exits 1, as for every command). Post URLs must be `x.com` or `twitter.com` status URLs.
+- X reports success for `DeleteTweet` even when the ID does not exist, so `bird` reads every post and checks its author against the logged-in account before it changes anything.
 
 Global options:
 - `--auth-token <token>`: set the `auth_token` cookie manually.

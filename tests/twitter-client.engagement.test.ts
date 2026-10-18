@@ -166,6 +166,41 @@ describe('TwitterClient engagement', () => {
     });
   });
 
+  describe('deleteTweet', () => {
+    it('sends DeleteTweet with only the tweet ID', async () => {
+      mockFetch.mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        json: async () => ({ data: { delete_tweet: { tweet_results: {} } } }),
+      });
+
+      const client = new TwitterClient({ cookies: validCookies });
+      const result = await client.deleteTweet('1234567890');
+
+      expect(result.success).toBe(true);
+      expect(mockFetch).toHaveBeenCalledTimes(1);
+
+      const [url, options] = mockFetch.mock.calls[0];
+      expect(options.method).toBe('POST');
+      expect(String(url)).toContain('/DeleteTweet');
+      const body = JSON.parse(options.body);
+      expect(body.variables).toEqual({ tweet_id: '1234567890' });
+    });
+
+    it('returns error on GraphQL errors', async () => {
+      mockFetch.mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        json: async () => ({ errors: [{ message: 'Rate limit exceeded' }] }),
+      });
+
+      const client = new TwitterClient({ cookies: validCookies });
+      const result = await client.deleteTweet('1234567890');
+
+      expect(result).toEqual({ success: false, error: 'Rate limit exceeded' });
+    });
+  });
+
   describe('error handling', () => {
     it('catches network errors', async () => {
       mockFetch.mockRejectedValueOnce(new Error('Network error'));

@@ -32,7 +32,7 @@ type TwitterClientInstance = TwitterClientBase &
   TwitterClientUserTweetsMethods;
 
 // News mixin wraps search because it depends on the search() method
-// Engagement mixin adds like/unlike/retweet/unretweet/bookmark methods
+// Engagement mixin adds like/unlike/retweet/unretweet/bookmark/deleteTweet methods
 const MixedTwitterClient = withNews(
   withUserTweets(
     withUserLookup(

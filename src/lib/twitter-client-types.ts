@@ -34,6 +34,10 @@ export type GraphqlTweetResult = {
     favorite_count?: number;
     conversation_id_str?: string;
     in_reply_to_status_id_str?: string | null;
+    // Present only on reposts; holds the original post.
+    retweeted_status_result?: {
+      result?: GraphqlTweetResult;
+    };
     entities?: {
       media?: GraphqlMediaEntity[];
     };

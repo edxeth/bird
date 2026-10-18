@@ -18,6 +18,13 @@ export interface UserTweetsPaginationOptions extends UserTweetsFetchOptions {
   cursor?: string;
   /** Delay in milliseconds between page fetches (default: 1000) */
   pageDelayMs?: number;
+  /**
+   * Return every tweet of each fetched page instead of cutting the last page at `limit`;
+   * `limit` then only decides when to stop fetching pages. X often returns more tweets than requested,
+   * and nextCursor points after the whole page, so without this option resuming from nextCursor
+   * skips the tweets that were cut.
+   */
+  wholePages?: boolean;
 }
 
 export interface TwitterClientUserTweetsMethods {
@@ -59,7 +66,7 @@ export function withUserTweets<TBase extends AbstractConstructor<TwitterClientBa
         return { success: false, error: `Invalid limit: ${limit}` };
       }
 
-      const { includeRaw = false, maxPages, pageDelayMs = 1000 } = options;
+      const { includeRaw = false, maxPages, pageDelayMs = 1000, wholePages = false } = options;
       const features = buildUserTweetsFeatures();
       const pageSize = 20;
       const seen = new Set<string>();
@@ -234,7 +241,7 @@ export function withUserTweets<TBase extends AbstractConstructor<TwitterClientBa
           seen.add(tweet.id);
           tweets.push(tweet);
           added += 1;
-          if (tweets.length >= limit) {
+          if (!wholePages && tweets.length >= limit) {
             break;
           }
         }
