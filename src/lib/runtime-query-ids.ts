@@ -12,7 +12,12 @@ const DISCOVERY_PAGES: string[] = [
   'https://x.com/settings/profile',
 ];
 
+// Legacy responsive-web bundles. Since late 2026 x.com serves the x-web (Vite/Relay) app instead, but the
+// responsive-web service is still deployed, and only these bundles carry query IDs that bird's GraphQL requests accept.
 const BUNDLE_URL_REGEX = /https:\/\/abs\.twimg\.com\/responsive-web\/client-web(?:-legacy)?\/[A-Za-z0-9.-]+\.js/g;
+// Entry module of the x-web app. Its Relay persisted query IDs belong to different query documents: sent with
+// bird's variables they fail with HTTP 422 GRAPHQL_VALIDATION_FAILED (checked live 2026-12-02), so they are not used.
+const X_WEB_ENTRY_REGEX = /https:\/\/abs\.twimg\.com\/x-web\/[A-Za-z0-9/_.-]+\.js/;
 const QUERY_ID_REGEX = /^[a-zA-Z0-9_-]+$/;
 
 const OPERATION_PATTERNS = [
@@ -44,6 +49,44 @@ const HEADERS = {
   Accept: 'text/html,application/json;q=0.9,*/*;q=0.8',
   'Accept-Language': 'en-US,en;q=0.9',
 };
+
+/** Why one discovery page yielded no responsive-web client bundle. */
+export type DiscoveryPageOutcome =
+  | { readonly _tag: 'FetchFailed'; readonly page: string; readonly message: string }
+  | { readonly _tag: 'ServesXWeb'; readonly page: string; readonly entry: string }
+  | { readonly _tag: 'NoBundle'; readonly page: string };
+
+function describePageOutcome(outcome: DiscoveryPageOutcome): string {
+  switch (outcome._tag) {
+    case 'FetchFailed':
+      return outcome.message.includes(outcome.page) ? outcome.message : `${outcome.page}: ${outcome.message}`;
+    case 'ServesXWeb':
+      return `${outcome.page} serves the x-web app (${outcome.entry})`;
+    case 'NoBundle':
+      return `${outcome.page} links no client bundle`;
+  }
+}
+
+/** Refreshing query IDs failed because no discovery page linked a client bundle that holds usable query IDs. */
+export class QueryIdDiscoveryError extends Error {
+  /** Stable tag for callers that branch on the failure kind. */
+  readonly _tag = 'QueryIdDiscoveryError' as const;
+
+  /**
+   * @param pageOutcomes - Why each discovery page yielded no bundle.
+   */
+  constructor(readonly pageOutcomes: readonly DiscoveryPageOutcome[]) {
+    const servesXWeb = pageOutcomes.some((outcome) => outcome._tag === 'ServesXWeb');
+    super(
+      `No responsive-web client bundles found on x.com discovery pages (${pageOutcomes.map(describePageOutcome).join('; ')}).${
+        servesXWeb
+          ? " The x-web app's Relay query IDs are not accepted by bird's GraphQL requests, so they are not used."
+          : ''
+      }`,
+    );
+    this.name = 'QueryIdDiscoveryError';
+  }
+}
 
 export type RuntimeQueryIdSnapshot = {
   fetchedAt: string;
@@ -148,19 +191,32 @@ async function writeSnapshotToDisk(cachePath: string, snapshot: RuntimeQueryIdSn
 
 async function discoverBundles(fetchImpl: typeof fetch): Promise<string[]> {
   const bundles = new Set<string>();
+  const pageOutcomes: DiscoveryPageOutcome[] = [];
   for (const page of DISCOVERY_PAGES) {
+    let html: string;
     try {
-      const html = await fetchText(fetchImpl, page);
-      for (const match of html.matchAll(BUNDLE_URL_REGEX)) {
-        bundles.add(match[0]);
-      }
-    } catch {
-      // ignore discovery page failures; other pages often work
+      html = await fetchText(fetchImpl, page);
+    } catch (error) {
+      // Other pages often work; the failure is reported only when no page yields bundles.
+      pageOutcomes.push({ _tag: 'FetchFailed', page, message: error instanceof Error ? error.message : String(error) });
+      continue;
+    }
+    const before = bundles.size;
+    for (const match of html.matchAll(BUNDLE_URL_REGEX)) {
+      bundles.add(match[0]);
+    }
+    if (bundles.size === before) {
+      const xWebEntry = X_WEB_ENTRY_REGEX.exec(html)?.[0];
+      pageOutcomes.push(
+        xWebEntry
+          ? { _tag: 'ServesXWeb', page, entry: xWebEntry.split('/').at(-1) ?? xWebEntry }
+          : { _tag: 'NoBundle', page },
+      );
     }
   }
   const discovered = [...bundles];
   if (discovered.length === 0) {
-    throw new Error('No client bundles discovered; x.com layout may have changed.');
+    throw new QueryIdDiscoveryError(pageOutcomes);
   }
   return discovered;
 }

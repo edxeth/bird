@@ -1,5 +1,5 @@
 import type { Command } from 'commander';
-import { type CliContext, markdownOption, obsidianOption } from '../cli/shared.js';
+import { type CliContext, markdownOption, obsidianOption, resumeHint } from '../cli/shared.js';
 import { normalizeHandle, parseUserReference, type UserReference } from '../lib/normalize-handle.js';
 import { resolveTweetOutputFormat } from '../lib/output.js';
 import { TwitterClient } from '../lib/twitter-client.js';
@@ -198,20 +198,33 @@ async function runUserListCommand(
 
   const result = await spec.fetch(client, userId, count, cmdOpts.cursor);
   if (result.success && result.users) {
+    // X may return more users than asked. Keep -n exact; the cursor then re-reads this page so nobody is skipped.
+    const cut = result.users.length > count;
+    const users = cut ? result.users.slice(0, count) : result.users;
+    const nextCursor = cut ? cmdOpts.cursor : result.nextCursor;
     if (cmdOpts.json) {
       if (usePagination) {
-        console.log(JSON.stringify({ users: result.users, nextCursor: result.nextCursor ?? null }, null, 2));
+        console.log(JSON.stringify({ users, nextCursor: nextCursor ?? null }, null, 2));
       } else {
-        console.log(JSON.stringify(result.users, null, 2));
+        console.log(JSON.stringify(users, null, 2));
       }
     } else {
-      if (result.users.length === 0) {
+      if (users.length === 0) {
         console.log('No users found.');
       } else {
-        printUsers(result.users, ctx);
-        if (result.nextCursor) {
-          console.error(`${ctx.p('info')}Next cursor: ${result.nextCursor}`);
+        printUsers(users, ctx);
+        if (nextCursor && !cut) {
+          console.error(`${ctx.p('info')}Next cursor: ${nextCursor}`);
         }
+      }
+    }
+    if (cut) {
+      const hint = resumeHint(
+        { nextCursor, limitCutPage: true },
+        { noun: 'users', stdoutHasCursor: Boolean(cmdOpts.json && usePagination), startCursor: cmdOpts.cursor },
+      );
+      if (hint) {
+        console.error(`${ctx.p('info')}${hint}`);
       }
     }
   } else {

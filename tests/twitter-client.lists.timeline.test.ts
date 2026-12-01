@@ -20,6 +20,57 @@ describe('TwitterClient lists timeline', () => {
   });
 
   describe('getListTimeline', () => {
+    // Seen live in 2026: list timelines wrap posts in TweetWithVisibilityResults ({ tweet: {...} }); they were dropped.
+    it('parses posts wrapped in TweetWithVisibilityResults', async () => {
+      const tweet = {
+        rest_id: '222',
+        legacy: { full_text: 'Wrapped post', created_at: '2024-01-01T00:00:00Z', conversation_id_str: '222' },
+        core: { user_results: { result: { rest_id: 'u2', core: { screen_name: 'wrapped', name: 'Wrapped' } } } },
+      };
+      mockFetch.mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        json: async () => ({
+          data: {
+            list: {
+              tweets_timeline: {
+                timeline: {
+                  instructions: [
+                    {
+                      type: 'TimelineAddEntries',
+                      entries: [
+                        {
+                          entryId: 'tweet-222',
+                          content: {
+                            itemContent: {
+                              tweet_results: {
+                                result: { __typename: 'TweetWithVisibilityResults', limitedActionResults: {}, tweet },
+                              },
+                            },
+                          },
+                        },
+                      ],
+                    },
+                  ],
+                },
+              },
+            },
+          },
+        }),
+      });
+
+      const client = new TwitterClient({ cookies: validCookies });
+      const clientPrivate = client as unknown as TwitterClientPrivate;
+      clientPrivate.getListTimelineQueryIds = async () => ['test'];
+
+      const result = await client.getListTimeline('1234567890', 20);
+
+      expect(result.success).toBe(true);
+      expect(result.tweets?.map((t) => [t.id, t.text, t.author.username])).toEqual([
+        ['222', 'Wrapped post', 'wrapped'],
+      ]);
+    });
+
     it('fetches list timeline and parses tweet results', async () => {
       mockFetch.mockResolvedValueOnce({
         ok: true,

@@ -425,6 +425,11 @@ Refresh on demand:
 bird query-ids --fresh
 ```
 
+The refresh reads the legacy `responsive-web` client bundles. Since late 2026 x.com serves a new app (`x-web`)
+whose Relay query IDs X rejects for bird's requests (HTTP 422), so bird does not use them. While x.com serves
+only `x-web`, `query-ids --fresh` exits `1` and names each page's cause, and bird keeps using the cached or
+baked-in IDs. Requested operations a refresh does not find are listed on stderr.
+
 Exit codes:
 - `0`: success
 - `1`: runtime error (network/auth/etc)

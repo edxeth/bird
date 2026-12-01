@@ -1,8 +1,11 @@
 import type { AbstractConstructor, Mixin, TwitterClientBase } from './twitter-client-base.js';
 import {
   SETTINGS_NAME_REGEX,
+  SETTINGS_RELAY_NAME_REGEX,
   SETTINGS_SCREEN_NAME_REGEX,
   SETTINGS_USER_ID_REGEX,
+  SETTINGS_VIEWER_ID_REGEX,
+  SETTINGS_VIEWER_SCREEN_NAME_REGEX,
   TWITTER_API_BASE,
 } from './twitter-client-constants.js';
 import { buildFollowingFeatures } from './twitter-client-features.js';
@@ -26,6 +29,43 @@ export interface TwitterClientUserMethods {
   getCurrentUser(): Promise<CurrentUserResult>;
   getFollowing(userId: string, count?: number, cursor?: string): Promise<FollowingResult>;
   getFollowers(userId: string, count?: number, cursor?: string): Promise<FollowingResult>;
+}
+
+/** Decode a JSON string body (without quotes); undefined when it is not valid JSON string content. */
+function decodeJsonStringBody(raw: string): string | undefined {
+  try {
+    const value: unknown = JSON.parse(`"${raw}"`);
+    return typeof value === 'string' ? value : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * Current user from the x.com/settings/account HTML. The 2026 page has plain viewerId/viewerScreenName and the display
+ * name only in Relay JSON that is escaped twice; older pages had plain "user_id"/"screen_name"/"name".
+ */
+function parseSettingsPageUser(html: string): { id: string; username: string; name?: string } | undefined {
+  const viewerId = SETTINGS_VIEWER_ID_REGEX.exec(html)?.[1];
+  const viewerScreenName = SETTINGS_VIEWER_SCREEN_NAME_REGEX.exec(html)?.[1];
+  if (viewerId && viewerScreenName) {
+    for (const match of html.matchAll(SETTINGS_RELAY_NAME_REGEX)) {
+      if (match[2] !== viewerScreenName) {
+        continue;
+      }
+      const onceDecoded = decodeJsonStringBody(match[1]);
+      const name = onceDecoded === undefined ? undefined : decodeJsonStringBody(onceDecoded);
+      return { id: viewerId, username: viewerScreenName, name };
+    }
+    return { id: viewerId, username: viewerScreenName };
+  }
+
+  const username = SETTINGS_SCREEN_NAME_REGEX.exec(html)?.[1];
+  const id = SETTINGS_USER_ID_REGEX.exec(html)?.[1];
+  if (!username || !id) {
+    return undefined;
+  }
+  return { id, username, name: SETTINGS_NAME_REGEX.exec(html)?.[1]?.replace(/\\"/g, '"') };
 }
 
 export function withUsers<TBase extends AbstractConstructor<TwitterClientBase>>(
@@ -263,15 +303,13 @@ export function withUsers<TBase extends AbstractConstructor<TwitterClientBase>>(
           }
 
           const html = await response.text();
-          const usernameMatch = SETTINGS_SCREEN_NAME_REGEX.exec(html);
-          const idMatch = SETTINGS_USER_ID_REGEX.exec(html);
-          const nameMatch = SETTINGS_NAME_REGEX.exec(html);
-
-          const username = usernameMatch?.[1];
-          const userId = idMatch?.[1];
-          const name = nameMatch?.[1]?.replace(/\\"/g, '"');
+          const user = parseSettingsPageUser(html);
+          const username = user?.username;
+          const userId = user?.id;
+          const name = user?.name;
 
           if (username && userId) {
+            this.clientUserId = userId;
             return {
               success: true,
               user: {

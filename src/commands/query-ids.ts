@@ -42,9 +42,34 @@ export function registerQueryIdsCommand(program: Command, ctx: CliContext): void
 
       if (cmdOpts.fresh) {
         console.error(`${ctx.p('info')}Refreshing GraphQL query IDs…`);
-        await runtimeQueryIds.refresh(operations, { force: true });
+        const startedAtMs = Date.now();
+        let refreshed: Awaited<ReturnType<typeof runtimeQueryIds.refresh>> = null;
+        let refreshError: string | null = null;
+        try {
+          refreshed = await runtimeQueryIds.refresh(operations, { force: true });
+        } catch (error) {
+          refreshError = error instanceof Error ? error.message : String(error);
+        }
         console.error(`${ctx.p('info')}Refreshing feature overrides…`);
         await refreshFeatureOverridesCache();
+
+        let failure = refreshError;
+        if (failure === null && (!refreshed || Date.parse(refreshed.snapshot.fetchedAt) < startedAtMs)) {
+          // refresh() returns the previous snapshot (or null) when the bundles held none of the operations.
+          failure = 'none of these operations were found in the client bundles; the cache is unchanged.';
+        }
+        if (failure !== null) {
+          console.error(`${ctx.p('err')}Refreshing GraphQL query IDs for ${operations.join(', ')} failed: ${failure}`);
+          console.error(`${ctx.p('info')}bird keeps using its cached or baked-in query IDs.`);
+          process.exitCode = 1;
+          return;
+        }
+        const missing = operations.filter((name) => !refreshed?.snapshot.ids[name]);
+        if (missing.length > 0) {
+          console.error(
+            `${ctx.p('warn')}Not found in the client bundles: ${missing.join(', ')}; bird uses its baked-in query IDs for these.`,
+          );
+        }
       }
 
       const featureSnapshot = getFeatureOverridesSnapshot();

@@ -650,7 +650,9 @@ export function collectTweetResultsFromEntry(entry: {
   };
 }): GraphqlTweetResult[] {
   const results: GraphqlTweetResult[] = [];
-  const pushResult = (result?: GraphqlTweetResult) => {
+  const pushResult = (wrapped?: GraphqlTweetResult) => {
+    // Timelines may wrap a post as TweetWithVisibilityResults ({ tweet: {...} }).
+    const result = unwrapTweetResult(wrapped);
     if (result?.rest_id) {
       results.push(result);
     }

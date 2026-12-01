@@ -5,6 +5,9 @@ import path from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createRuntimeQueryIdStore } from '../src/lib/runtime-query-ids.js';
 
+// Discovery-page shape served by x.com since late 2026 (x-web app, no responsive-web bundles); copied from the live page.
+const X_WEB_PAGE_HTML = `<!DOCTYPE html><html><head><script nonce="n">!function(){var stylesheetHref="https://abs.twimg.com/x-web/x-web/assets/styles-CVTCtt1E.css",entryHref="https://abs.twimg.com/x-web/x-web/entry-client-logged-out-E9koUlFE.js";function inject(){}}();</script></head><body></body></html>`;
+
 describe('runtime-query-ids', () => {
   afterEach(() => {
     vi.unstubAllGlobals();
@@ -137,7 +140,45 @@ describe('runtime-query-ids', () => {
     });
 
     await expect(store.refresh(['CreateTweet'], { force: true })).rejects.toThrow(
-      'No client bundles discovered; x.com layout may have changed.',
+      'No responsive-web client bundles found on x.com discovery pages (HTTP 500 for https://x.com/?lang=en: nope;',
     );
+  });
+
+  it('names the discovery page when its fetch fails without an HTTP response', async () => {
+    const cachePath = path.join(os.tmpdir(), `bird-test-${randomUUID()}`, 'query-ids.json');
+    const fetchMock = vi.fn(async () => {
+      throw new TypeError('fetch failed');
+    });
+
+    const store = createRuntimeQueryIdStore({ cachePath, fetchImpl: fetchMock as unknown as typeof fetch });
+
+    await expect(store.refresh(['CreateTweet'], { force: true })).rejects.toThrow(
+      'https://x.com/?lang=en: fetch failed; https://x.com/explore: fetch failed;',
+    );
+  });
+
+  it('names the x-web entry each page serves when no page links responsive-web bundles', async () => {
+    const cacheDir = path.join(os.tmpdir(), `bird-test-${randomUUID()}`);
+    await mkdir(cacheDir, { recursive: true });
+    const cachePath = path.join(cacheDir, 'query-ids.json');
+
+    const fetchMock = vi.fn(async (url: string | URL) => {
+      if (String(url).startsWith('https://x.com/')) {
+        return new Response(X_WEB_PAGE_HTML, { status: 200 });
+      }
+      return new Response('not found', { status: 404 });
+    });
+
+    const store = createRuntimeQueryIdStore({ cachePath, fetchImpl: fetchMock as unknown as typeof fetch });
+
+    const refresh = store.refresh(['TweetDetail'], { force: true });
+    await expect(refresh).rejects.toThrow(
+      'https://x.com/explore serves the x-web app (entry-client-logged-out-E9koUlFE.js)',
+    );
+    await expect(refresh).rejects.toThrow(
+      "The x-web app's Relay query IDs are not accepted by bird's GraphQL requests",
+    );
+    // The x-web chunks hold no usable IDs, so discovery must not download them.
+    expect(fetchMock.mock.calls.every(([url]) => String(url).startsWith('https://x.com/'))).toBe(true);
   });
 });

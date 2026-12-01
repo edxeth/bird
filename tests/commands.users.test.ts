@@ -77,6 +77,31 @@ describe('users commands', () => {
     expect(payload.nextCursor).toBe('next-1');
   });
 
+  // X can ignore the requested count (seen live: following -n 3 returned 50); -n stays exact and skips nobody.
+  it('keeps -n exact when X returns more users than asked, and says to rerun with a larger -n', async () => {
+    const program = new Command();
+    registerUserCommands(program, baseCtx);
+    vi.spyOn(TwitterClient.prototype, 'getCurrentUser').mockResolvedValue({
+      success: true,
+      user: { id: '123', username: 'tester', name: 'Tester' },
+    });
+    vi.spyOn(TwitterClient.prototype, 'getFollowing').mockResolvedValue({
+      success: true,
+      users: ['1', '2', '3', '4', '5'].map((id) => ({ id, username: `u${id}`, name: `U${id}` })),
+      nextCursor: 'after-page',
+    });
+    const logSpy = vi.spyOn(console, 'log').mockImplementation(() => undefined);
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+
+    await program.parseAsync(['node', 'bird', 'following', '-n', '3', '--json']);
+
+    const users = JSON.parse(String(logSpy.mock.calls[0]?.[0]));
+    expect(users.map((u: { id: string }) => u.id)).toEqual(['1', '2', '3']);
+    const stderr = errorSpy.mock.calls.map((call) => String(call[0])).join('\n');
+    expect(stderr).toContain('Rerun with a larger -n');
+    expect(stderr).not.toContain('after-page');
+  });
+
   it('prints next cursor in non-JSON single-page mode', async () => {
     const program = new Command();
     registerUserCommands(program, baseCtx);
