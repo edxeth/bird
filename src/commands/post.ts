@@ -1,5 +1,5 @@
 import type { Command } from 'commander';
-import type { CliContext, MediaSpec } from '../cli/shared.js';
+import { type CliContext, type MediaSpec, resolveTweetIdOrExit } from '../cli/shared.js';
 import { formatTweetUrlLine } from '../lib/output.js';
 import { TwitterClient } from '../lib/twitter-client.js';
 
@@ -85,7 +85,7 @@ export function registerPostCommands(program: Command, ctx: CliContext): void {
         console.error(`${ctx.p('err')}${error instanceof Error ? error.message : String(error)}`);
         process.exit(1);
       }
-      const tweetId = ctx.extractTweetId(tweetIdOrUrl);
+      const tweetId = await resolveTweetIdOrExit(ctx, tweetIdOrUrl, timeoutMs);
 
       const { cookies, warnings } = await ctx.resolveCredentialsFromOptions(opts);
 

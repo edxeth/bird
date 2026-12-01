@@ -5,7 +5,7 @@ import { TwitterClient } from '../lib/twitter-client.js';
 import { TWEET_NOT_FOUND_ERROR } from '../lib/twitter-client-tweet-detail.js';
 
 const TIMELINE_DEFAULT_COUNT = 20;
-// getUserTweetsPaged stops after 10 pages of 20 posts.
+// Kept at 10 pages of 20 posts per run for delete, below the getUserTweetsPaged cap.
 const TIMELINE_MAX_COUNT = 200;
 const DEFAULT_DELAY_MS = 1000;
 const TEXT_PREVIEW_LENGTH = 80;

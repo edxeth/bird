@@ -26,7 +26,14 @@ export function registerUnbookmarkCommand(program: Command, ctx: CliContext): vo
       let failures = 0;
 
       for (const input of tweetIdOrUrls) {
-        const tweetId = ctx.extractTweetId(input);
+        let tweetId: string;
+        try {
+          tweetId = await ctx.resolveTweetId(input, { timeoutMs });
+        } catch (error) {
+          failures += 1;
+          console.error(`${ctx.p('err')}${error instanceof Error ? error.message : String(error)}`);
+          continue;
+        }
         const result = await client.unbookmark(tweetId);
         if (result.success) {
           console.log(`${ctx.p('ok')}Removed bookmark for ${tweetId}`);

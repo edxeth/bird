@@ -50,12 +50,16 @@ bird thread 1234567890123456789 --max-pages 3 --json
 
 # Search + mentions
 bird search "from:steipete" -n 5
+bird search "bird cli" --type top          # top | latest (default) | people | media | photos | videos
+bird search "steipete" --type people --json
 bird mentions -n 5
 bird mentions --user @steipete -n 5
 
 # User tweets (profile timeline)
 bird user-tweets @steipete -n 20
 bird user-tweets @steipete -n 50 --json
+bird user-tweets @steipete -n 2000                              # up to 100 pages, 1s apart
+bird user-tweets @steipete --since 2020-01-01 --until 2020-02-01  # date range via X search
 
 # Bookmarks
 bird bookmarks -n 5
@@ -87,10 +91,12 @@ bird list-timeline 1234567890 --max-pages 3 --json
 # Following (who you follow)
 bird following -n 20
 bird following --user 12345678 -n 10  # by user ID
+bird following --user @steipete -n 10  # by handle (or x.com profile URL)
 
 # Followers (who follows you)
 bird followers -n 20
 bird followers --user 12345678 -n 10  # by user ID
+bird followers --user steipete -n 10   # by handle
 
 # Refresh GraphQL query IDs cache (no rebuild)
 bird query-ids --fresh
@@ -142,8 +148,12 @@ import { TwitterClient, resolveCredentials } from '@steipete/bird';
 const { cookies } = await resolveCredentials({ cookieSource: 'safari' });
 const client = new TwitterClient({ cookies });
 
-// Search for tweets
+// Search for tweets (type: 'latest' (default) | 'top' | 'media' | 'photos' | 'videos')
 const searchResult = await client.search('from:steipete', 50);
+const topResult = await client.search('bird cli', 20, { type: 'top' });
+
+// Search for people (user profiles)
+const peopleResult = await client.searchUsers('steipete', 10);
 
 // Fetch news and trending topics from all tabs (default: For You, News, Sports, Entertainment)
 const newsResult = await client.getNews(10, { aiOnly: true });
@@ -179,13 +189,13 @@ Fields:
 - `bird help [command]` — show help (or help for a subcommand).
 - `bird query-ids [--fresh] [--json]` — inspect or refresh cached GraphQL query IDs.
 - `bird home [-n count] [--following] [--json] [--json-full]` — fetch your home timeline (For You) or Following feed.
-- `bird read <tweet-id-or-url> [--json]` — fetch tweet content as text or JSON.
+- `bird read <tweet-id-or-url> [--json | --markdown | --obsidian]` — fetch tweet content as text, JSON or Markdown.
 - `bird <tweet-id-or-url> [--json]` — shorthand for `read` when only a URL or ID is provided.
 - `bird replies <tweet-id-or-url> [--all] [--max-pages n] [--cursor string] [--delay ms] [--json]` — list replies to a tweet.
 - `bird thread <tweet-id-or-url> [--all] [--max-pages n] [--cursor string] [--delay ms] [--json]` — show the full conversation thread.
-- `bird search "<query>" [-n count] [--all] [--max-pages n] [--cursor string] [--json]` — search for tweets matching a query; `--max-pages` requires `--all` or `--cursor`.
+- `bird search "<query>" [-t, --type top|latest|people|media|photos|videos] [-n count] [--all] [--max-pages n] [--cursor string] [--json] [--json-full]` — search like the X search tabs; `--type` defaults to `latest`. `media` is the Media tab; `photos`/`videos` are the Media tab narrowed with X's `filter:images`/`filter:videos` operators. `people` returns user profiles (printed like `followers`; `--json` gives an array of users, or `{ users, nextCursor }` when paging; `--json-full` adds no `_raw` for users), the other types return tweets; `--max-pages` requires `--all` or `--cursor`.
 - `bird mentions [-n count] [--user @handle] [--json]` — find tweets mentioning a user (defaults to the authenticated user).
-- `bird user-tweets <@handle> [-n count] [--cursor string] [--max-pages n] [--delay ms] [--json]` — get tweets from a user's profile timeline.
+- `bird user-tweets <@handle> [-n count] [--cursor string] [--max-pages n] [--delay ms] [--since YYYY-MM-DD] [--until YYYY-MM-DD] [--json]` — get tweets from a user's profile timeline; up to 2000 posts (100 pages, `--delay` ms apart, default 1000) per run. `--since` (inclusive) and `--until` (exclusive) are UTC dates and switch to X search (`from:handle since:… until:…`), which reaches older posts than the profile timeline; search results include replies and leave out reposts. A `--cursor` from a date-range run only continues a run with the same dates. X's profile timeline itself stops paging after some depth (reports range from a few hundred to about 3200 posts); when it ends before `-n`, bird prints the `--until` date to continue through search. Search is not guaranteed complete for old posts either; narrower `--since`/`--until` windows tend to return more.
 - `bird bookmarks [-n count] [--folder-id id] [--all] [--max-pages n] [--cursor string] [--expand-root-only] [--author-chain] [--author-only] [--full-chain-only] [--include-ancestor-branches] [--include-parent] [--thread-meta] [--sort-chronological] [--json]` — list your bookmarked tweets (or a specific bookmark folder); expansion flags control thread context; `--max-pages` requires `--all` or `--cursor`.
 - `bird unbookmark <tweet-id-or-url...>` — remove one or more bookmarks by tweet ID or URL.
 - `bird delete [tweet-id-or-url...] [--stdin] [--timeline] [-n count] [--cursor string] [--before date] [--after date] [--delay ms] [--yes] [--json]` — delete your own posts and undo your own reposts; dry run unless `--yes`. See "Delete flags" below.
@@ -194,8 +204,8 @@ Fields:
 - `bird trending` — alias for `news` command.
 - `bird lists [--member-of] [-n count] [--json]` — list your lists (owned or memberships).
 - `bird list-timeline <list-id-or-url> [-n count] [--all] [--max-pages n] [--cursor string] [--json]` — get tweets from a list timeline; `--max-pages` implies `--all`.
-- `bird following [--user <userId>] [-n count] [--cursor string] [--all] [--max-pages n] [--json]` — list users that you (or another user) follow; `--max-pages` requires `--all`.
-- `bird followers [--user <userId>] [-n count] [--cursor string] [--all] [--max-pages n] [--json]` — list users that follow you (or another user); `--max-pages` requires `--all`.
+- `bird following [--user <user>] [-n count] [--cursor string] [--all] [--max-pages n] [--json]` — list users that you (or another user) follow; `--max-pages` requires `--all`. `--user` takes a user ID, `@handle`, `handle`, or x.com profile URL; digits alone are read as a user ID, so write `@12345` for an all-digit handle.
+- `bird followers [--user <user>] [-n count] [--cursor string] [--all] [--max-pages n] [--json]` — list users that follow you (or another user); `--max-pages` requires `--all`. `--user` as for `following`.
 - `bird about <@handle> [--json]` — get account origin and location information for a user.
 - `bird whoami` — print which Twitter account your cookies belong to.
 - `bird check` — show which credentials are available and where they were sourced from.
@@ -233,6 +243,7 @@ Global options:
 - `--timeout <ms>`: abort requests after the given timeout (milliseconds).
 - `--quote-depth <n>`: max quoted tweet depth in JSON output (default: 1; 0 disables).
 - `--plain`: stable output (no emoji, no color).
+- `--markdown` / `--obsidian` (tweet commands): Markdown output; see "Markdown and Obsidian output" below.
 - `--no-emoji`: disable emoji output.
 - `--no-color`: disable ANSI colors (or set `NO_COLOR=1`).
 - `--media <path>`: attach media file (repeatable, up to 4 images or 1 video).
@@ -288,9 +299,58 @@ Environment shortcuts:
 ## Output
 
 - `--json` prints raw tweet objects for read/replies/thread/search/mentions/user-tweets/bookmarks/likes.
-- When using `--json` with pagination (`--all`, `--cursor`, `--max-pages`, or for `user-tweets` when `-n > 20`), output is `{ tweets, nextCursor }`.
+- When using `--json` with pagination (`--all`, `--cursor`, `--max-pages`, or for `user-tweets` when `-n > 20`), output is `{ tweets, nextCursor }`. Otherwise, when more results are available, the `--cursor` to continue is printed on stderr (in every output format), so stdout keeps its shape.
+- `-n` is exact for `user-tweets`, `search`, `mentions`, `bookmarks`, `likes` and `list-timeline`: a run returns at most `-n` results. X cursors mark page boundaries, so when `-n` ends inside a page, the printed `--cursor` reads that page again and continuing may repeat a few posts (none are skipped). When `-n` ends inside the first page of a run, no cursor can continue it; bird then says so on stderr, and a rerun with a larger `-n` shows the rest. `mentions` has no `--cursor`, so whenever `-n` ends inside a page it suggests a larger `-n`.
 - `read` returns full text for Notes and Articles when present.
 - Use `--plain` for stable, script-friendly output (no emoji, no color).
+- Tweet IDs and URLs may also be `t.co` short links (`bird read https://t.co/AbC123`). bird requests the link from t.co once, without cookies and without following the redirect, and reads the target from the `Location` header (or the HTML meta refresh); a link that does not lead to an x.com/twitter.com post fails with an error naming the link. `mobile.twitter.com`, `mobile.x.com`, `vxtwitter.com`, `fxtwitter.com` and `fixupx.com` post URLs work too. (`delete` keeps its strict parser and accepts only IDs and x.com/twitter.com URLs.)
+
+### Markdown and Obsidian output
+
+`read`, `replies`, `thread`, `search`, `mentions`, `bookmarks`, `likes`, `list-timeline`, `user-tweets` and `home` accept:
+
+- `--markdown`: Markdown for saving or feeding to an AI tool. Per post: a heading with name and handle, the text (X Articles as Markdown), media links (`![photo](…)`, `[video](…)`), the quoted post as a blockquote, then date (ISO 8601), stats and link. Posts are separated by `---`. No ANSI colors or emoji labels.
+- `--obsidian`: the same Markdown with YAML frontmatter, so the output can be saved as a note. One post: `type: "x-post"`, `id`, `url`, `author`, `handle`, `created`, `likes`/`retweets`/`replies` and `tags`. Several posts: `type: "x-posts"`, `count`, `ids`, `handles`, `tags`. All string values are double-quoted and escaped.
+
+`--markdown` and `--obsidian` cannot be combined with each other or with `--json`/`--json-full`; such a combination fails with `error: option '--markdown' cannot be used with option '--json'`. (`--json --json-full` together is accepted, as before, and acts as `--json-full`.) With no results, stdout stays empty and the "No … found." notice goes to stderr. When more results are available, the `--cursor …` to continue (or the advice to use a larger `-n`) also goes to stderr.
+
+```bash
+bird read https://x.com/steipete/status/1234567890123456789 --obsidian > note.md
+bird thread 1234567890123456789 --markdown | pbcopy
+```
+
+```markdown
+---
+type: "x-post"
+id: "1234567890123456789"
+url: "https://x.com/steipete/status/1234567890123456789"
+author: "Peter: \"the\" #1"
+handle: "steipete"
+created: "2026-12-01T20:19:24.000Z"
+likes: 42
+retweets: 5
+replies: 3
+tags:
+  - "x"
+---
+
+### Peter: "the" \#1 (@steipete)
+
+Shipping bird 0.9: Markdown output!
+#cli #obsidian
+
+![photo](https://pbs.twimg.com/media/abc.jpg)
+
+> **Quoting Alice (@alice)**
+>
+> Will bird ever export notes?
+>
+> - Link: <https://x.com/alice/status/1111111111111111111>
+
+- Date: 2026-12-01T20:19:24.000Z
+- Likes: 42 · Retweets: 5 · Replies: 3
+- Link: <https://x.com/steipete/status/1234567890123456789>
+```
 
 ### JSON Schema
 

@@ -5,6 +5,21 @@
 ### Added
 - `delete` command to delete your own posts and undo your own reposts by ID/URL, from stdin, or from your profile timeline, with `--before`/`--after` filters and `--cursor` to continue with older timeline entries; dry run unless `--yes`, `--json` report. A requested post that no longer exists is skipped, so reruns are safe.
 - Twitter client `deleteTweet()` (GraphQL `DeleteTweet`).
+- `following`/`followers --user` accept `@handle`, `handle`, or an x.com profile URL besides a numeric user ID (digits alone stay a user ID; use `@12345` for an all-digit handle).
+- `user-tweets --since/--until YYYY-MM-DD` read posts in a date range through X search (`from:handle since:… until:…`), which reaches older posts than the profile timeline; Twitter client `searchUserTweets()`.
+- `--markdown` and `--obsidian` output for tweet commands (read, replies, thread, search, mentions, bookmarks, likes, list-timeline, user-tweets, home): Markdown with author, handle, date, post link, text (X Articles as Markdown), media links and quoted posts, no colors; `--obsidian` adds YAML frontmatter (`type`, `id`, `url`, `author`, `handle`, `created`, stats, `tags`). `--markdown`/`--obsidian` are rejected together with each other or with `--json`/`--json-full` (`--json --json-full` stays accepted); the cursor to continue goes to stderr.
+- t.co short links (`https://t.co/…` or `t.co/…`) are accepted wherever a tweet ID or URL is (read, replies, thread, reply, unbookmark, and the `bird <url>` shorthand); bird reads the redirect target from t.co without cookies and fails naming the link when it does not lead to a post. The shorthand now also recognizes `mobile.twitter.com`, `mobile.x.com`, `vxtwitter.com`, `fxtwitter.com` and `fixupx.com` post URLs.
+- `search --type top|latest|people|media|photos|videos` to pick the X search tab (default `latest`, unchanged); `photos`/`videos` narrow the Media tab with `filter:images`/`filter:videos`. `people` returns user profiles, printed like `followers`; JSON, `--all`, `--max-pages` and `--cursor` work for every type.
+- Twitter client `search()`/`getAllSearchResults()` accept a `type` option; new `searchUsers()`/`getAllSearchUsers()` for people search.
+
+### Changed
+- `user-tweets` reads up to 2000 posts (100 pages) per run instead of 200 (10 pages), still waiting `--delay` between pages; the library `getUserTweetsPaged()` cap rose the same way (`USER_TWEETS_MAX_PAGES`).
+
+### Fixed
+- `user-tweets`, `search`, `mentions`, `bookmarks` (also `--folder-id`), `likes`, `list-timeline` and the client methods `getUserTweetsPaged()`, `searchUserTweets()`, `search()`, `searchUsers()`, `getLikes()`, `getBookmarks()`, `getBookmarkFolderTimeline()` and `getListTimeline()` no longer skip posts when continuing after `-n`/`limit` ended inside a page: the returned cursor now re-reads that page (continuing may repeat a few posts; `-n` stays exact). When `-n` ends inside the first page of a run, no cursor is returned (`limitCutPage: true` in the client result) and the CLI suggests a larger `-n` on stderr. `getUserTweetsPaged({ wholePages: true })` still returns whole pages.
+- `search`, `bookmarks`, `list-timeline` and `likes` print the cursor to continue on stderr in the default text output too, and plain-text output keeps the full body of X Articles that start with a `# Title` heading.
+- Plain-text, Markdown and Obsidian output show an X Article's text instead of its preview whenever the text holds more than the title, such as the full body `read` fetches for an article without its title; the preview is shown only when there is nothing else.
+- `search --all`/`--max-pages` now read the next cursor from `TimelineReplaceEntry` instructions, where X puts it on later search pages; before, paging could stop after the second page. Media-grid pages (`TimelineAddToModule`) are parsed too.
 
 ## 0.8.0 — 2026-01-19
 

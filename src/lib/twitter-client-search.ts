@@ -1,15 +1,54 @@
+import { takePageItems } from './paginate-cursor.js';
 import type { AbstractConstructor, Mixin, TwitterClientBase } from './twitter-client-base.js';
 import { TWITTER_API_BASE } from './twitter-client-constants.js';
 import { buildSearchFeatures } from './twitter-client-features.js';
-import type { SearchResult, TweetData } from './twitter-client-types.js';
-import { extractCursorFromInstructions, parseTweetsFromInstructions } from './twitter-client-utils.js';
+import type { SearchResult, SearchUsersResult, TweetData, TwitterUser } from './twitter-client-types.js';
+import {
+  extractCursorFromInstructions,
+  parseTweetsFromInstructions,
+  parseUsersFromInstructions,
+} from './twitter-client-utils.js';
 
 const RAW_QUERY_MISSING_REGEX = /must be defined/i;
+
+/**
+ * Search result types, named after the X web search tabs (Top, Latest, People, Media).
+ * `photos`/`videos` narrow the Media tab. `people` returns user profiles, the rest tweets.
+ */
+export const SEARCH_RESULT_TYPES = ['top', 'latest', 'people', 'media', 'photos', 'videos'] as const;
+export type SearchResultType = (typeof SEARCH_RESULT_TYPES)[number];
+/** Search result types that return tweets */
+export type SearchTweetType = Exclude<SearchResultType, 'people'>;
+
+/**
+ * GraphQL SearchTimeline `product` per result type, as the X web client sends it per tab.
+ * The web client has no Photos/Videos tab (the 2023 `Photos`/`Videos` products are not confirmed to work),
+ * so those use the Media tab narrowed with X's `filter:images` / `filter:videos` search operators.
+ */
+const SEARCH_PRODUCTS: Record<SearchResultType, { product: string; queryFilter?: string }> = {
+  top: { product: 'Top' },
+  latest: { product: 'Latest' },
+  people: { product: 'People' },
+  media: { product: 'Media' },
+  photos: { product: 'Media', queryFilter: 'filter:images' },
+  videos: { product: 'Media', queryFilter: 'filter:videos' },
+};
+
+function searchRequestFor(query: string, type: SearchResultType): { rawQuery: string; product: string } {
+  const entry = SEARCH_PRODUCTS[type];
+  if (!entry) {
+    throw new Error(`Unknown search type "${String(type)}". Expected one of: ${SEARCH_RESULT_TYPES.join(', ')}.`);
+  }
+  const { product, queryFilter } = entry;
+  return { rawQuery: queryFilter ? `${query} ${queryFilter}` : query, product };
+}
 
 /** Options for search methods */
 export interface SearchFetchOptions {
   /** Include raw GraphQL response in `_raw` field */
   includeRaw?: boolean;
+  /** Which tweet results to return (default: `latest`) */
+  type?: SearchTweetType;
 }
 
 /** Options for paged search methods */
@@ -19,9 +58,53 @@ export interface SearchPaginationOptions extends SearchFetchOptions {
   cursor?: string;
 }
 
+/** Options for paged people search */
+export interface SearchUsersPaginationOptions {
+  maxPages?: number;
+  /** Starting cursor for pagination (resume from previous fetch) */
+  cursor?: string;
+}
+
 export interface TwitterClientSearchMethods {
+  /** At most `count` results; when `count` cuts a page, nextCursor fetches it again (see SearchResult.limitCutPage). */
   search(query: string, count?: number, options?: SearchFetchOptions): Promise<SearchResult>;
   getAllSearchResults(query: string, options?: SearchPaginationOptions): Promise<SearchResult>;
+  /** Search for user profiles (the "People" tab) */
+  searchUsers(query: string, count?: number): Promise<SearchUsersResult>;
+  getAllSearchUsers(query: string, options?: SearchUsersPaginationOptions): Promise<SearchUsersResult>;
+}
+
+type SearchInstruction = {
+  type?: string;
+  entries?: Array<{ content?: unknown }>;
+  entry?: { content?: unknown };
+  moduleItems?: Array<{ entryId?: string; item?: unknown }>;
+};
+
+type PagedItems<T> =
+  | { success: true; items: T[]; nextCursor?: string; limitCutPage?: boolean }
+  | { success: false; error: string };
+
+/**
+ * Bring later-page instruction shapes into the `entries` shape the shared parsers read:
+ * - `TimelineAddToModule.moduleItems` (photos/videos grid pages) become one module entry with those items;
+ * - `TimelineReplaceEntry.entry` (cursor replacements on later pages) becomes a one-entry list.
+ */
+function normalizeSearchInstructions(instructions: SearchInstruction[] | undefined): Array<{
+  entries?: Array<{ content?: unknown }>;
+}> {
+  return (instructions ?? []).map((instruction) => {
+    if (instruction.entries) {
+      return instruction;
+    }
+    if (instruction.moduleItems) {
+      return { entries: [{ content: { items: instruction.moduleItems } }] };
+    }
+    if (instruction.entry) {
+      return { entries: [instruction.entry] };
+    }
+    return instruction;
+  });
 }
 
 function isQueryIdMismatch(payload: string): boolean {
@@ -58,29 +141,83 @@ export function withSearch<TBase extends AbstractConstructor<TwitterClientBase>>
      * Search for tweets matching a query
      */
     async search(query: string, count = 20, options: SearchFetchOptions = {}): Promise<SearchResult> {
-      return this.searchPaged(query, count, options);
+      return this.searchTweetsPaged(query, count, options);
     }
 
     /**
      * Get all search results (paged)
      */
     async getAllSearchResults(query: string, options?: SearchPaginationOptions): Promise<SearchResult> {
-      return this.searchPaged(query, Number.POSITIVE_INFINITY, options);
+      return this.searchTweetsPaged(query, Number.POSITIVE_INFINITY, options);
     }
 
-    private async searchPaged(
+    /**
+     * Search for user profiles matching a query (the "People" tab)
+     */
+    async searchUsers(query: string, count = 20): Promise<SearchUsersResult> {
+      return this.searchUsersPaged(query, count, {});
+    }
+
+    /**
+     * Get all people search results (paged)
+     */
+    async getAllSearchUsers(query: string, options: SearchUsersPaginationOptions = {}): Promise<SearchUsersResult> {
+      return this.searchUsersPaged(query, Number.POSITIVE_INFINITY, options);
+    }
+
+    private async searchTweetsPaged(
       query: string,
       limit: number,
       options: SearchPaginationOptions = {},
     ): Promise<SearchResult> {
+      const { includeRaw = false, type = 'latest', maxPages, cursor } = options;
+      const result = await this.searchTimelinePaged<TweetData>(searchRequestFor(query, type), limit, {
+        maxPages,
+        cursor,
+        parseItems: (instructions) =>
+          parseTweetsFromInstructions(instructions as Parameters<typeof parseTweetsFromInstructions>[0], {
+            quoteDepth: this.quoteDepth,
+            includeRaw,
+          }),
+      });
+      if (!result.success) {
+        return result;
+      }
+      return { success: true, tweets: result.items, nextCursor: result.nextCursor, limitCutPage: result.limitCutPage };
+    }
+
+    private async searchUsersPaged(
+      query: string,
+      limit: number,
+      options: SearchUsersPaginationOptions,
+    ): Promise<SearchUsersResult> {
+      const result = await this.searchTimelinePaged<TwitterUser>(searchRequestFor(query, 'people'), limit, {
+        ...options,
+        parseItems: (instructions) => parseUsersFromInstructions(instructions),
+      });
+      if (!result.success) {
+        return result;
+      }
+      return { success: true, users: result.items, nextCursor: result.nextCursor, limitCutPage: result.limitCutPage };
+    }
+
+    private async searchTimelinePaged<T extends { id: string }>(
+      request: { rawQuery: string; product: string },
+      limit: number,
+      options: {
+        maxPages?: number;
+        cursor?: string;
+        parseItems: (instructions: Array<{ entries?: Array<{ content?: unknown }> }>) => T[];
+      },
+    ): Promise<PagedItems<T>> {
       const features = buildSearchFeatures();
       const pageSize = 20;
       const seen = new Set<string>();
-      const tweets: TweetData[] = [];
+      const items: T[] = [];
       let cursor: string | undefined = options.cursor;
       let nextCursor: string | undefined;
       let pagesFetched = 0;
-      const { includeRaw = false, maxPages } = options;
+      const { maxPages, parseItems } = options;
 
       const fetchPage = async (pageCount: number, pageCursor?: string) => {
         let lastError: string | undefined;
@@ -89,10 +226,10 @@ export function withSearch<TBase extends AbstractConstructor<TwitterClientBase>>
 
         for (const queryId of queryIds) {
           const variables = {
-            rawQuery: query,
+            rawQuery: request.rawQuery,
             count: pageCount,
             querySource: 'typed_query',
-            product: 'Latest',
+            product: request.product,
             ...(pageCursor ? { cursor: pageCursor } : {}),
           };
 
@@ -131,37 +268,7 @@ export function withSearch<TBase extends AbstractConstructor<TwitterClientBase>>
                 search_by_raw_query?: {
                   search_timeline?: {
                     timeline?: {
-                      instructions?: Array<{
-                        entries?: Array<{
-                          content?: {
-                            itemContent?: {
-                              tweet_results?: {
-                                result?: {
-                                  rest_id?: string;
-                                  legacy?: {
-                                    full_text?: string;
-                                    created_at?: string;
-                                    reply_count?: number;
-                                    retweet_count?: number;
-                                    favorite_count?: number;
-                                    in_reply_to_status_id_str?: string;
-                                  };
-                                  core?: {
-                                    user_results?: {
-                                      result?: {
-                                        legacy?: {
-                                          screen_name?: string;
-                                          name?: string;
-                                        };
-                                      };
-                                    };
-                                  };
-                                };
-                              };
-                            };
-                          };
-                        }>;
-                      }>;
+                      instructions?: SearchInstruction[];
                     };
                   };
                 };
@@ -180,11 +287,13 @@ export function withSearch<TBase extends AbstractConstructor<TwitterClientBase>>
               };
             }
 
-            const instructions = data.data?.search_by_raw_query?.search_timeline?.timeline?.instructions;
-            const pageTweets = parseTweetsFromInstructions(instructions, { quoteDepth: this.quoteDepth, includeRaw });
+            const instructions = normalizeSearchInstructions(
+              data.data?.search_by_raw_query?.search_timeline?.timeline?.instructions,
+            );
+            const pageItems = parseItems(instructions);
             const nextCursor = extractCursorFromInstructions(instructions);
 
-            return { success: true as const, tweets: pageTweets, cursor: nextCursor, had404 };
+            return { success: true as const, items: pageItems, cursor: nextCursor, had404 };
           } catch (error) {
             lastError = error instanceof Error ? error.message : String(error);
           }
@@ -210,29 +319,22 @@ export function withSearch<TBase extends AbstractConstructor<TwitterClientBase>>
       };
 
       const unlimited = limit === Number.POSITIVE_INFINITY;
-      while (unlimited || tweets.length < limit) {
-        const pageCount = unlimited ? pageSize : Math.min(pageSize, limit - tweets.length);
+      while (unlimited || items.length < limit) {
+        const pageCount = unlimited ? pageSize : Math.min(pageSize, limit - items.length);
         const page = await fetchWithRefresh(pageCount, cursor);
         if (!page.success) {
           return { success: false, error: page.error };
         }
         pagesFetched += 1;
 
-        let added = 0;
-        for (const tweet of page.tweets) {
-          if (seen.has(tweet.id)) {
-            continue;
-          }
-          seen.add(tweet.id);
-          tweets.push(tweet);
-          added += 1;
-          if (!unlimited && tweets.length >= limit) {
-            break;
-          }
+        const { added, cut } = takePageItems(page.items, items, seen, limit, (item) => item.id);
+        if (cut) {
+          // Resume from the cursor that fetched this page; none when it was the first page from the start.
+          return { success: true, items, nextCursor: cursor, limitCutPage: true };
         }
 
         const pageCursor = page.cursor;
-        if (!pageCursor || pageCursor === cursor || page.tweets.length === 0 || added === 0) {
+        if (!pageCursor || pageCursor === cursor || page.items.length === 0 || added === 0) {
           nextCursor = undefined;
           break;
         }
@@ -244,7 +346,7 @@ export function withSearch<TBase extends AbstractConstructor<TwitterClientBase>>
         nextCursor = pageCursor;
       }
 
-      return { success: true, tweets, nextCursor };
+      return { success: true, items, nextCursor };
     }
   }
 

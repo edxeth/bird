@@ -3,6 +3,28 @@ import { createProgram } from '../src/cli/program.js';
 import { createCliContext } from '../src/cli/shared.js';
 
 describe('root help output', () => {
+  // Requirement: every tweet-printing command offers --markdown and --obsidian next to --json.
+  it.each([
+    'read',
+    'replies',
+    'thread',
+    'search',
+    'mentions',
+    'bookmarks',
+    'likes',
+    'user-tweets',
+    'list-timeline',
+    'home',
+  ])('%s accepts --markdown and --obsidian', (name) => {
+    const program = createProgram(createCliContext([]));
+    const cmd = program.commands.find((c) => c.name() === name);
+    if (!cmd) {
+      throw new Error(`Expected "${name}" command to be registered`);
+    }
+    const flags = cmd.options.map((option) => option.long);
+    expect(flags).toEqual(expect.arrayContaining(['--json', '--markdown', '--obsidian']));
+  });
+
   it('mentions shorthand + json and lists user commands', () => {
     const ctx = createCliContext([]);
     const program = createProgram(ctx);

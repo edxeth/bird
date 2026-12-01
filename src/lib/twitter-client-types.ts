@@ -309,6 +309,12 @@ export type SearchResult =
       tweets: TweetData[];
       /** Cursor for fetching the next page of results */
       nextCursor?: string;
+      /**
+       * True when `limit` cut the last fetched page short. nextCursor then fetches that page again (resuming repeats
+       * its first items); it is absent when that page was the first page of a call without a starting cursor, so only
+       * a larger limit reaches the rest. Equal to the starting cursor when the call's first page was cut.
+       */
+      limitCutPage?: boolean;
     }
   | {
       success: false;
@@ -316,6 +322,24 @@ export type SearchResult =
       tweets?: TweetData[];
       /** Cursor for fetching the next page of results */
       nextCursor?: string;
+    };
+
+export type SearchUsersResult =
+  | {
+      success: true;
+      users: TwitterUser[];
+      /** Cursor for fetching the next page of results */
+      nextCursor?: string;
+      /**
+       * True when `limit` cut the last fetched page short. nextCursor then fetches that page again (resuming repeats
+       * its first items); it is absent when that page was the first page of a call without a starting cursor, so only
+       * a larger limit reaches the rest. Equal to the starting cursor when the call's first page was cut.
+       */
+      limitCutPage?: boolean;
+    }
+  | {
+      success: false;
+      error: string;
     };
 
 export interface CurrentUserResult {

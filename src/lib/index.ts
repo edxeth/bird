@@ -20,12 +20,20 @@ export {
 } from './twitter-client.js';
 export type { HomeTimelineFetchOptions } from './twitter-client-home.js';
 export type { ExploreTab, NewsFetchOptions, NewsItem, NewsResult } from './twitter-client-news.js';
-export type { SearchFetchOptions } from './twitter-client-search.js';
+export {
+  SEARCH_RESULT_TYPES,
+  type SearchFetchOptions,
+  type SearchPaginationOptions,
+  type SearchResultType,
+  type SearchTweetType,
+  type SearchUsersPaginationOptions,
+} from './twitter-client-search.js';
 export type { TimelineFetchOptions } from './twitter-client-timelines.js';
 export type { TweetFetchOptions } from './twitter-client-tweet-detail.js';
 export type {
   AboutAccountProfile,
   AboutAccountResult,
+  SearchUsersResult,
   TweetResult,
   UploadMediaResult,
 } from './twitter-client-types.js';

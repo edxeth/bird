@@ -101,6 +101,8 @@ export function createProgram(ctx: CliContext): Command {
         `  Add ${ctx.colors.option('--json')} to: read, replies, thread, search, mentions, bookmarks, likes, following, followers, about, lists, list-timeline, user-tweets, query-ids, delete`,
       )}\n${ctx.colors.muted(
         `  Add ${ctx.colors.option('--json-full')} to include raw API response in ${ctx.colors.argument('_raw')} field (tweet commands only)`,
+      )}\n${ctx.colors.muted(
+        `  Add ${ctx.colors.option('--markdown')} (or ${ctx.colors.option('--obsidian')} for YAML frontmatter) to: read, replies, thread, search, mentions, bookmarks, likes, list-timeline, user-tweets, home`,
       )}\n${ctx.colors.muted(`  (Run ${ctx.colors.command('bird <command> --help')} to see per-command flags.)`)}`,
   );
 

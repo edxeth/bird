@@ -1,5 +1,6 @@
 import type { Command } from 'commander';
-import type { CliContext } from '../cli/shared.js';
+import { type CliContext, markdownOption, obsidianOption } from '../cli/shared.js';
+import { resolveTweetOutputFormat } from '../lib/output.js';
 import { TwitterClient } from '../lib/twitter-client.js';
 
 export function registerHomeCommand(program: Command, ctx: CliContext): void {
@@ -10,6 +11,8 @@ export function registerHomeCommand(program: Command, ctx: CliContext): void {
     .option('--following', 'Get "Following" feed (chronological) instead of "For You"')
     .option('--json', 'Output as JSON')
     .option('--json-full', 'Output as JSON with full raw API response in _raw field')
+    .addOption(markdownOption())
+    .addOption(obsidianOption())
     .action(async (cmdOpts: { count?: string; following?: boolean; json?: boolean; jsonFull?: boolean }) => {
       const opts = program.opts();
       const timeoutMs = ctx.resolveTimeoutFromOptions(opts);
@@ -41,8 +44,7 @@ export function registerHomeCommand(program: Command, ctx: CliContext): void {
       if (result.success) {
         const feedType = cmdOpts.following ? 'Following' : 'For You';
         const emptyMessage = `No tweets found in ${feedType} timeline.`;
-        const isJson = Boolean(cmdOpts.json || cmdOpts.jsonFull);
-        ctx.printTweets(result.tweets, { json: isJson, emptyMessage });
+        ctx.printTweets(result.tweets, { format: resolveTweetOutputFormat(cmdOpts), emptyMessage });
       } else {
         console.error(`${ctx.p('err')}Failed to fetch home timeline: ${result.error}`);
         process.exit(1);

@@ -1,18 +1,21 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
-import type { Command } from 'commander';
+import { type Command, Option } from 'commander';
 import JSON5 from 'json5';
 import kleur from 'kleur';
 import { type CookieSource, resolveCredentials } from '../lib/cookies.js';
-import { extractTweetId } from '../lib/extract-tweet-id.js';
+import { resolveTweetId } from '../lib/extract-tweet-id.js';
 import {
+  articleContent,
+  formatTweetsMarkdown,
   hyperlink,
   labelPrefix,
   type OutputConfig,
   resolveOutputConfigFromArgv,
   resolveOutputConfigFromCommander,
   statusPrefix,
+  type TweetOutputFormat,
 } from '../lib/output.js';
 import type { TweetData } from '../lib/twitter-client.js';
 
@@ -51,20 +54,95 @@ export type CliContext = {
   resolveQuoteDepthFromOptions: (options: { quoteDepth?: string | number }) => number | undefined;
   resolveCredentialsFromOptions: (opts: CredentialsOptions) => ReturnType<typeof resolveCredentials>;
   loadMedia: (opts: { media: string[]; alts: string[] }) => MediaSpec[];
-  printTweets: (tweets: TweetData[], opts?: { json?: boolean; emptyMessage?: string; showSeparator?: boolean }) => void;
+  printTweets: (
+    tweets: TweetData[],
+    opts?: { format?: TweetOutputFormat; emptyMessage?: string; showSeparator?: boolean },
+  ) => void;
   printTweetsResult: (
     result: {
       tweets?: TweetData[];
       nextCursor?: string;
+      limitCutPage?: boolean;
     },
     opts: {
-      json: boolean;
+      format: TweetOutputFormat;
       usePagination: boolean;
       emptyMessage: string;
-    },
+      /** The command prints its own next-cursor hint; print none here. */
+      printsOwnCursorHint?: boolean;
+    } & Pick<ResumeHintOptions, 'startCursor' | 'cursorNote'>,
   ) => void;
-  extractTweetId: (tweetIdOrUrl: string) => string;
+  /** Tweet ID from an ID, a post URL or a t.co link (followed over the network); rejects with a message naming the link. */
+  resolveTweetId: (tweetIdOrUrl: string, options?: { timeoutMs?: number }) => Promise<string>;
 };
+
+export type ResumeHintOptions = {
+  /** What the results are, e.g. "tweets" or "users". */
+  noun: string;
+  /** stdout already carries nextCursor (JSON `{ …, nextCursor }`), so no plain cursor hint is needed. */
+  stdoutHasCursor: boolean;
+  /** The --cursor the run started from. */
+  startCursor?: string;
+  /** Text after the --cursor value, e.g. " with the same --since/--until". */
+  cursorNote?: string;
+};
+
+/**
+ * The stderr hint on how to read on after a run, or undefined when there is nothing more.
+ * When -n cut a page, the cursor re-reads that page (it may repeat a few results); when that page was the first one
+ * of the run, no cursor gets further and only a larger -n does.
+ */
+export function resumeHint(
+  result: { nextCursor?: string; limitCutPage?: boolean },
+  opts: ResumeHintOptions,
+): string | undefined {
+  const { nextCursor, limitCutPage } = result;
+  const note = opts.cursorNote ?? '';
+  if (limitCutPage && !nextCursor) {
+    return `More ${opts.noun} available. Rerun with a larger -n to see them.`;
+  }
+  if (!nextCursor) {
+    return undefined;
+  }
+  if (limitCutPage && nextCursor === opts.startCursor) {
+    return `More ${opts.noun} available, but the page at --cursor "${nextCursor}" holds more than -n. Rerun it${note} with a larger -n.`;
+  }
+  if (opts.stdoutHasCursor) {
+    return undefined;
+  }
+  const repeat = limitCutPage ? ' (it may repeat a few)' : '';
+  return `More ${opts.noun} available. Use --cursor "${nextCursor}"${note} to continue${repeat}.`;
+}
+
+/** ctx.resolveTweetId for commands: prints the error (it names the input) and exits 1 on failure. */
+export async function resolveTweetIdOrExit(
+  ctx: Pick<CliContext, 'resolveTweetId' | 'p'>,
+  tweetIdOrUrl: string,
+  timeoutMs: number | undefined,
+): Promise<string> {
+  try {
+    return await ctx.resolveTweetId(tweetIdOrUrl, { timeoutMs });
+  } catch (error) {
+    console.error(`${ctx.p('err')}${error instanceof Error ? error.message : String(error)}`);
+    process.exit(1);
+  }
+}
+
+const FORMAT_FLAGS = ['json', 'jsonFull', 'markdown', 'obsidian'];
+
+/** --markdown for tweet-printing commands; commander rejects it next to --json, --json-full or --obsidian. */
+export function markdownOption(): Option {
+  return new Option('--markdown', 'Output as Markdown (no colors; for notes or AI tools)').conflicts(
+    FORMAT_FLAGS.filter((flag) => flag !== 'markdown'),
+  );
+}
+
+/** --obsidian for tweet-printing commands: Markdown with YAML frontmatter. */
+export function obsidianOption(): Option {
+  return new Option('--obsidian', 'Output as Markdown with YAML frontmatter for an Obsidian vault').conflicts(
+    FORMAT_FLAGS.filter((flag) => flag !== 'obsidian'),
+  );
+}
 
 const COOKIE_SOURCES: CookieSource[] = ['safari', 'chrome', 'firefox'];
 
@@ -323,10 +401,19 @@ export function createCliContext(normalizedArgs: string[], env: NodeJS.ProcessEn
 
   function printTweets(
     tweets: TweetData[],
-    opts: { json?: boolean; emptyMessage?: string; showSeparator?: boolean } = {},
+    opts: { format?: TweetOutputFormat; emptyMessage?: string; showSeparator?: boolean } = {},
   ) {
-    if (opts.json) {
+    if (opts.format === 'json') {
       console.log(JSON.stringify(tweets, null, 2));
+      return;
+    }
+    if (opts.format === 'markdown' || opts.format === 'obsidian') {
+      if (tweets.length === 0) {
+        // Keep stdout a clean (empty) document; the notice goes to stderr.
+        console.error(opts.emptyMessage ?? 'No tweets found.');
+        return;
+      }
+      console.log(formatTweetsMarkdown(tweets, { obsidian: opts.format === 'obsidian' }));
       return;
     }
     if (tweets.length === 0) {
@@ -348,15 +435,13 @@ export function createCliContext(normalizedArgs: string[], env: NodeJS.ProcessEn
 
       // Display tweet text, with article indicator if present
       if (tweet.article) {
-        // Full body mode: text starts with article title (from extractArticleText)
-        // Preview mode: text is short tweet intro that doesn't start with title
-        const hasFullBody = tweet.text.startsWith(tweet.article.title);
-        if (hasFullBody) {
-          console.log(`${articleLabel} ${tweet.text}`);
+        const content = articleContent(tweet.text, tweet.article);
+        if ('body' in content) {
+          console.log(`${articleLabel} ${content.body}`);
         } else {
-          console.log(`${articleLabel} ${tweet.article.title}`);
-          if (tweet.article.previewText) {
-            console.log(`   ${tweet.article.previewText}`);
+          console.log(`${articleLabel} ${content.title}`);
+          if (content.summary) {
+            console.log(`   ${content.summary}`);
           }
         }
       } else {
@@ -405,15 +490,33 @@ export function createCliContext(normalizedArgs: string[], env: NodeJS.ProcessEn
   }
 
   function printTweetsResult(
-    result: { tweets?: TweetData[]; nextCursor?: string },
-    opts: { json: boolean; usePagination: boolean; emptyMessage: string },
+    result: { tweets?: TweetData[]; nextCursor?: string; limitCutPage?: boolean },
+    opts: {
+      format: TweetOutputFormat;
+      usePagination: boolean;
+      emptyMessage: string;
+      printsOwnCursorHint?: boolean;
+    } & Pick<ResumeHintOptions, 'startCursor' | 'cursorNote'>,
   ) {
     const tweets = result.tweets ?? [];
-    if (opts.json && opts.usePagination) {
+    const stdoutHasCursor = opts.format === 'json' && opts.usePagination;
+    if (stdoutHasCursor) {
       console.log(JSON.stringify({ tweets, nextCursor: result.nextCursor ?? null }, null, 2));
-      return;
+    } else {
+      printTweets(tweets, { format: opts.format, emptyMessage: opts.emptyMessage });
     }
-    printTweets(tweets, { json: opts.json, emptyMessage: opts.emptyMessage });
+    // Hints go to stderr, so stdout stays a clean document or JSON value.
+    const hint = opts.printsOwnCursorHint
+      ? undefined
+      : resumeHint(result, {
+          noun: 'tweets',
+          stdoutHasCursor,
+          startCursor: opts.startCursor,
+          cursorNote: opts.cursorNote,
+        });
+    if (hint) {
+      console.error(`${p('info')}${hint}`);
+    }
   }
 
   return {
@@ -430,6 +533,6 @@ export function createCliContext(normalizedArgs: string[], env: NodeJS.ProcessEn
     loadMedia,
     printTweets,
     printTweetsResult,
-    extractTweetId,
+    resolveTweetId: (tweetIdOrUrl, options) => resolveTweetId(tweetIdOrUrl, { timeoutMs: options?.timeoutMs }),
   };
 }

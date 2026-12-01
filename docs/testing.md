@@ -2,6 +2,7 @@
 
 ## Unit tests (default)
 - `pnpm test`
+- Property tests (`tests/*.property.test.ts`) use fast-check with a fixed seed, so runs are repeatable; a failure prints the shrunk counterexample.
 
 ## Live tests (hits Twitter/X)
 
@@ -18,6 +19,7 @@ Run:
 - `pnpm bird following --all --max-pages 2 --json --cookie-source chrome --chrome-profile Default`
 - `pnpm bird list-timeline <list-id> --all --max-pages 2 --json --cookie-source chrome --chrome-profile Default`
 - `pnpm bird search "from:steipete" --all --max-pages 2 --json --cookie-source chrome --chrome-profile Default`
+- `pnpm bird search "steipete" --type people --all --max-pages 2 --json --cookie-source chrome --chrome-profile Default` (repeat with `--type top`, `--type photos`, `--type videos`)
 - `pnpm bird home --count 5 --json --cookie-source chrome --chrome-profile Default`
 - `pnpm bird home --count 5 --following --json --cookie-source chrome --chrome-profile Default`
 

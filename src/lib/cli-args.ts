@@ -1,9 +1,12 @@
+import { shortLinkUrl } from './extract-tweet-id.js';
+
 export type CliInvocation = {
   argv: string[] | null;
   showHelp: boolean;
 };
 
-const TWEET_URL_REGEX = /^(?:https?:\/\/)?(?:www\.)?(?:twitter\.com|x\.com)\/[^/]+\/status\/\d+/i;
+const TWEET_URL_REGEX =
+  /^(?:https?:\/\/)?(?:(?:www|mobile)\.)?(?:twitter\.com|x\.com|vxtwitter\.com|fxtwitter\.com|fixupx\.com)\/[^/]+\/status\/\d+/i;
 const TWEET_ID_REGEX = /^\d{8,}$/;
 
 export function looksLikeTweetInput(value: string): boolean {
@@ -11,7 +14,7 @@ export function looksLikeTweetInput(value: string): boolean {
   if (!trimmed) {
     return false;
   }
-  return TWEET_URL_REGEX.test(trimmed) || TWEET_ID_REGEX.test(trimmed);
+  return TWEET_URL_REGEX.test(trimmed) || TWEET_ID_REGEX.test(trimmed) || shortLinkUrl(trimmed) !== undefined;
 }
 
 export function resolveCliInvocation(rawArgs: string[], knownCommands: Set<string>): CliInvocation {

@@ -1,7 +1,7 @@
 import type { Command } from 'commander';
 import { parsePaginationFlags } from '../cli/pagination.js';
-import type { CliContext } from '../cli/shared.js';
-import { formatStatsLine } from '../lib/output.js';
+import { type CliContext, markdownOption, obsidianOption, resolveTweetIdOrExit } from '../cli/shared.js';
+import { formatStatsLine, resolveTweetOutputFormat } from '../lib/output.js';
 import { TwitterClient } from '../lib/twitter-client.js';
 
 export function registerReadCommands(program: Command, ctx: CliContext): void {
@@ -11,12 +11,15 @@ export function registerReadCommands(program: Command, ctx: CliContext): void {
     .argument('<tweet-id-or-url>', 'Tweet ID or URL to read')
     .option('--json', 'Output as JSON')
     .option('--json-full', 'Output as JSON with full raw API response in _raw field')
+    .addOption(markdownOption())
+    .addOption(obsidianOption())
     .action(async (tweetIdOrUrl: string, cmdOpts: { json?: boolean; jsonFull?: boolean }) => {
       const opts = program.opts();
       const timeoutMs = ctx.resolveTimeoutFromOptions(opts);
       const quoteDepth = ctx.resolveQuoteDepthFromOptions(opts);
 
-      const tweetId = ctx.extractTweetId(tweetIdOrUrl);
+      const format = resolveTweetOutputFormat(cmdOpts);
+      const tweetId = await resolveTweetIdOrExit(ctx, tweetIdOrUrl, timeoutMs);
 
       const { cookies, warnings } = await ctx.resolveCredentialsFromOptions(opts);
 
@@ -34,8 +37,10 @@ export function registerReadCommands(program: Command, ctx: CliContext): void {
       const result = await client.getTweet(tweetId, { includeRaw });
 
       if (result.success && result.tweet) {
-        if (cmdOpts.json || cmdOpts.jsonFull) {
+        if (format === 'json') {
           console.log(JSON.stringify(result.tweet, null, 2));
+        } else if (format === 'markdown' || format === 'obsidian') {
+          ctx.printTweets([result.tweet], { format, showSeparator: false });
         } else {
           ctx.printTweets([result.tweet], { showSeparator: false });
           console.log(formatStatsLine(result.tweet, ctx.getOutput()));
@@ -56,6 +61,8 @@ export function registerReadCommands(program: Command, ctx: CliContext): void {
     .option('--cursor <string>', 'Resume pagination from a cursor')
     .option('--json', 'Output as JSON')
     .option('--json-full', 'Output as JSON with full raw API response in _raw field')
+    .addOption(markdownOption())
+    .addOption(obsidianOption())
     .action(
       async (
         tweetIdOrUrl: string,
@@ -71,7 +78,7 @@ export function registerReadCommands(program: Command, ctx: CliContext): void {
         const opts = program.opts();
         const timeoutMs = ctx.resolveTimeoutFromOptions(opts);
         const quoteDepth = ctx.resolveQuoteDepthFromOptions(opts);
-        const tweetId = ctx.extractTweetId(tweetIdOrUrl);
+        const tweetId = await resolveTweetIdOrExit(ctx, tweetIdOrUrl, timeoutMs);
 
         const pagination = parsePaginationFlags(cmdOpts, { maxPagesImpliesPagination: true, includeDelay: true });
         if (!pagination.ok) {
@@ -105,9 +112,10 @@ export function registerReadCommands(program: Command, ctx: CliContext): void {
         const isJson = Boolean(cmdOpts.json || cmdOpts.jsonFull);
         if (result.tweets) {
           ctx.printTweetsResult(result, {
-            json: isJson,
+            format: resolveTweetOutputFormat(cmdOpts),
             usePagination: pagination.usePagination,
             emptyMessage: 'No replies found.',
+            printsOwnCursorHint: true,
           });
 
           // Show pagination hint if there's more
@@ -133,6 +141,8 @@ export function registerReadCommands(program: Command, ctx: CliContext): void {
     .option('--cursor <string>', 'Resume pagination from a cursor')
     .option('--json', 'Output as JSON')
     .option('--json-full', 'Output as JSON with full raw API response in _raw field')
+    .addOption(markdownOption())
+    .addOption(obsidianOption())
     .action(
       async (
         tweetIdOrUrl: string,
@@ -148,7 +158,7 @@ export function registerReadCommands(program: Command, ctx: CliContext): void {
         const opts = program.opts();
         const timeoutMs = ctx.resolveTimeoutFromOptions(opts);
         const quoteDepth = ctx.resolveQuoteDepthFromOptions(opts);
-        const tweetId = ctx.extractTweetId(tweetIdOrUrl);
+        const tweetId = await resolveTweetIdOrExit(ctx, tweetIdOrUrl, timeoutMs);
 
         const pagination = parsePaginationFlags(cmdOpts, { maxPagesImpliesPagination: true, includeDelay: true });
         if (!pagination.ok) {
@@ -182,9 +192,10 @@ export function registerReadCommands(program: Command, ctx: CliContext): void {
         const isJson = Boolean(cmdOpts.json || cmdOpts.jsonFull);
         if (result.tweets) {
           ctx.printTweetsResult(result, {
-            json: isJson,
+            format: resolveTweetOutputFormat(cmdOpts),
             usePagination: pagination.usePagination,
             emptyMessage: 'No thread tweets found.',
+            printsOwnCursorHint: true,
           });
 
           // Show pagination hint if there's more

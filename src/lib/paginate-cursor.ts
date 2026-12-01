@@ -71,3 +71,31 @@ export async function paginateCursor<T>(opts: {
     cursor = pageCursor;
   }
 }
+
+/**
+ * Appends the items of a page that are not in `seen` to `items`, up to `limit` items in total.
+ * `cut` is true when unseen items of the page were left out. A cursor marks a page boundary, so a caller that cuts a
+ * page must resume from the cursor that fetched it (repeating its first items), not from the page's next cursor.
+ */
+export function takePageItems<T>(
+  pageItems: readonly T[],
+  items: T[],
+  seen: Set<string>,
+  limit: number,
+  getKey: (item: T) => string,
+): { added: number; cut: boolean } {
+  let added = 0;
+  for (const item of pageItems) {
+    const key = getKey(item);
+    if (seen.has(key)) {
+      continue;
+    }
+    if (items.length >= limit) {
+      return { added, cut: true };
+    }
+    seen.add(key);
+    items.push(item);
+    added += 1;
+  }
+  return { added, cut: false };
+}

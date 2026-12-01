@@ -211,4 +211,138 @@ describe('users commands', () => {
     expect(payload.nextCursor).toBeNull();
     expect(followingSpy).toHaveBeenCalledTimes(2);
   });
+
+  // --user accepts @handle / handle / profile URL and resolves it to a user ID via the user lookup.
+  it('resolves --user @handle to a user ID before fetching followers', async () => {
+    const program = new Command();
+    registerUserCommands(program, baseCtx);
+    const lookupSpy = vi.spyOn(TwitterClient.prototype, 'getUserIdByUsername').mockResolvedValue({
+      success: true,
+      userId: '42',
+      username: 'alpha',
+    });
+    const followersSpy = vi.spyOn(TwitterClient.prototype, 'getFollowers').mockResolvedValue({
+      success: true,
+      users: [{ id: '1', username: 'beta', name: 'Beta' }],
+    });
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    vi.spyOn(console, 'log').mockImplementation(() => undefined);
+
+    await program.parseAsync(['node', 'bird', 'followers', '--user', '@alpha', '--json']);
+
+    expect(lookupSpy).toHaveBeenCalledWith('alpha');
+    expect(followersSpy).toHaveBeenCalledWith('42', 20, undefined);
+  });
+
+  it('resolves a profile URL given to --user for following', async () => {
+    const program = new Command();
+    registerUserCommands(program, baseCtx);
+    const lookupSpy = vi.spyOn(TwitterClient.prototype, 'getUserIdByUsername').mockResolvedValue({
+      success: true,
+      userId: '42',
+      username: 'alpha',
+    });
+    const followingSpy = vi.spyOn(TwitterClient.prototype, 'getFollowing').mockResolvedValue({
+      success: true,
+      users: [],
+    });
+    vi.spyOn(console, 'log').mockImplementation(() => undefined);
+
+    await program.parseAsync(['node', 'bird', 'following', '--user', 'https://x.com/alpha', '--json']);
+
+    expect(lookupSpy).toHaveBeenCalledWith('alpha');
+    expect(followingSpy).toHaveBeenCalledWith('42', 20, undefined);
+  });
+
+  it('passes a numeric --user through as a user ID without a lookup', async () => {
+    const program = new Command();
+    registerUserCommands(program, baseCtx);
+    const lookupSpy = vi.spyOn(TwitterClient.prototype, 'getUserIdByUsername');
+    const followersSpy = vi.spyOn(TwitterClient.prototype, 'getFollowers').mockResolvedValue({
+      success: true,
+      users: [],
+    });
+    vi.spyOn(console, 'log').mockImplementation(() => undefined);
+
+    await program.parseAsync(['node', 'bird', 'followers', '--user', '12345678', '--json']);
+
+    expect(lookupSpy).not.toHaveBeenCalled();
+    expect(followersSpy).toHaveBeenCalledWith('12345678', 20, undefined);
+  });
+
+  it('rejects an invalid --user value and names it', async () => {
+    const program = new Command();
+    registerUserCommands(program, baseCtx);
+    const exitSpy = vi.spyOn(process, 'exit').mockImplementation(((code?: number) => {
+      throw new Error(`exit ${code}`);
+    }) as never);
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const followersSpy = vi
+      .spyOn(TwitterClient.prototype, 'getFollowers')
+      .mockResolvedValue({ success: true, users: [] });
+
+    await expect(program.parseAsync(['node', 'bird', 'followers', '--user', 'not a handle!'])).rejects.toThrow(
+      'exit 1',
+    );
+    expect(errorSpy).toHaveBeenCalledWith(expect.stringContaining('Invalid --user "not a handle!"'));
+    expect(followersSpy).not.toHaveBeenCalled();
+    exitSpy.mockRestore();
+  });
+
+  it('exits 1 when the --user handle cannot be resolved', async () => {
+    const program = new Command();
+    registerUserCommands(program, baseCtx);
+    vi.spyOn(TwitterClient.prototype, 'getUserIdByUsername').mockResolvedValue({
+      success: false,
+      error: 'User @ghost not found',
+    });
+    vi.spyOn(process, 'exit').mockImplementation(((code?: number) => {
+      throw new Error(`exit ${code}`);
+    }) as never);
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const followingSpy = vi
+      .spyOn(TwitterClient.prototype, 'getFollowing')
+      .mockResolvedValue({ success: true, users: [] });
+
+    await expect(program.parseAsync(['node', 'bird', 'following', '--user', '@ghost'])).rejects.toThrow('exit 1');
+    expect(errorSpy).toHaveBeenCalledWith(expect.stringContaining('User @ghost not found'));
+    expect(followingSpy).not.toHaveBeenCalled();
+  });
+
+  it('sends the looked-up user ID in the Followers GraphQL request (faked HTTP)', async () => {
+    const originalFetch = global.fetch;
+    const urls: string[] = [];
+    global.fetch = vi.fn(async (url: string) => {
+      urls.push(url);
+      if (url.includes('UserByScreenName')) {
+        return new Response(
+          JSON.stringify({
+            data: {
+              user: { result: { __typename: 'User', rest_id: '777', legacy: { screen_name: 'alpha', name: 'A' } } },
+            },
+          }),
+          { status: 200 },
+        );
+      }
+      return new Response(
+        JSON.stringify({ data: { user: { result: { timeline: { timeline: { instructions: [] } } } } } }),
+        { status: 200 },
+      );
+    }) as unknown as typeof fetch;
+    vi.spyOn(console, 'log').mockImplementation(() => undefined);
+    try {
+      const program = new Command();
+      registerUserCommands(program, baseCtx);
+      await program.parseAsync(['node', 'bird', 'followers', '--user', 'alpha', '--json']);
+    } finally {
+      global.fetch = originalFetch;
+    }
+
+    const followersUrl = urls.find((url) => url.includes('/Followers?'));
+    expect(followersUrl).toBeDefined();
+    const variables = JSON.parse(String(new URL(String(followersUrl)).searchParams.get('variables'))) as {
+      userId?: string;
+    };
+    expect(variables.userId).toBe('777');
+  });
 });

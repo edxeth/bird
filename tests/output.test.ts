@@ -1,15 +1,21 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createCliContext } from '../src/cli/shared.js';
 import {
   formatStatsLine,
+  formatTweetsMarkdown,
   formatTweetUrlLine,
   hyperlink,
   labelPrefix,
   resolveOutputConfigFromArgv,
   resolveOutputConfigFromCommander,
+  resolveTweetOutputFormat,
   statusPrefix,
+  yamlString,
 } from '../src/lib/output.js';
-import type { TweetData } from '../src/lib/twitter-client-types.js';
+import { TwitterClient } from '../src/lib/twitter-client.js';
+import type { GraphqlTweetResult, TweetData } from '../src/lib/twitter-client-types.js';
+import { mapTweetResult } from '../src/lib/twitter-client-utils.js';
+import { validCookies } from './twitter-client-fixtures.js';
 
 describe('output', () => {
   it('defaults to emoji + color + hyperlinks on TTY', () => {
@@ -159,5 +165,350 @@ describe('output', () => {
     expect(plainOutput).toContain('VIDEO: https://vid/test.mp4');
     expect(plainOutput).not.toContain('📰');
     expect(plainOutput).not.toContain('🖼️');
+  });
+});
+
+describe('markdown output', () => {
+  const tweet: TweetData = {
+    id: '1',
+    text: 'hello world\nsecond line',
+    author: { username: 'alice', name: 'Alice' },
+    createdAt: 'Wed Oct 10 20:19:24 +0000 2018',
+    likeCount: 3,
+    retweetCount: 1,
+    replyCount: 0,
+    media: [{ type: 'photo', url: 'https://img/test.jpg' }],
+    quotedTweet: {
+      id: '2',
+      text: 'quoted text',
+      author: { username: 'bob', name: 'Bob' },
+      media: [{ type: 'video', url: 'https://vid/thumb.jpg', videoUrl: 'https://vid/test.mp4' }],
+    },
+  };
+
+  // Requirement: Markdown shows author, handle, date, post link, text, media links and the quoted post, without ANSI.
+  it('renders a post with media and a quoted post as Markdown', () => {
+    expect(formatTweetsMarkdown([tweet])).toBe(
+      [
+        '### Alice (@alice)',
+        '',
+        'hello world',
+        'second line',
+        '',
+        '![photo](https://img/test.jpg)',
+        '',
+        '> **Quoting Bob (@bob)**',
+        '>',
+        '> quoted text',
+        '>',
+        '> [video](https://vid/test.mp4)',
+        '>',
+        '> - Link: <https://x.com/bob/status/2>',
+        '',
+        '- Date: 2018-10-10T20:19:24.000Z',
+        '- Likes: 3 · Retweets: 1 · Replies: 0',
+        '- Link: <https://x.com/alice/status/1>',
+      ].join('\n'),
+    );
+  });
+
+  // Requirement: X Articles reuse the Markdown body that extractArticleText already produced.
+  it('keeps a full article body as-is and labels an article preview', () => {
+    const full: TweetData = {
+      id: '5',
+      text: 'My Title\n\n## Section\n\n- item',
+      author: { username: 'carol', name: 'Carol' },
+      article: { title: 'My Title' },
+    };
+    // A title-only article (text is just the title): the preview is its only content.
+    const preview: TweetData = {
+      id: '6',
+      text: 'Other *Title*',
+      author: { username: 'carol', name: 'Carol' },
+      article: { title: 'Other *Title*', previewText: 'Preview text' },
+    };
+    const markdown = formatTweetsMarkdown([full, preview]);
+    expect(markdown).toContain('My Title\n\n## Section\n\n- item');
+    expect(markdown).toContain('**Article: Other \\*Title\\***\n\nPreview text');
+    expect(markdown).toContain('\n\n---\n\n### Carol (@carol)');
+  });
+
+  // F2: articles as mapTweetResult builds them from X payloads; no body or preview may be dropped.
+  describe('articles mapped from X payloads', () => {
+    const articleTweet = (id: string, article: Record<string, unknown>, extra: Record<string, unknown> = {}) =>
+      mapTweetResult(
+        {
+          rest_id: id,
+          legacy: { full_text: 'https://t.co/link' },
+          core: { user_results: { result: { legacy: { screen_name: 'alice', name: 'Alice' } } } },
+          article: { article_results: { result: article } },
+          ...extra,
+        } as GraphqlTweetResult,
+        { quoteDepth: 1 },
+      );
+    const block = (key: string, type: string, text: string) => ({
+      key,
+      type,
+      text,
+      entityRanges: [],
+      inlineStyleRanges: [],
+    });
+    const richArticle = {
+      title: 'Title',
+      preview_text: 'Teaser',
+      content_state: {
+        blocks: [block('1', 'header-one', 'Title'), block('2', 'unstyled', 'Important complete article body')],
+        entityMap: [],
+      },
+    };
+
+    it('renders the full body of an article whose content starts with a # Title heading', () => {
+      const tweet = articleTweet('1', richArticle);
+      expect(tweet).toBeDefined();
+      const markdown = formatTweetsMarkdown([tweet as TweetData]);
+      expect(markdown).toContain('# Title\n\nImportant complete article body');
+      expect(markdown).not.toContain('Teaser');
+    });
+
+    it('renders the preview of an article that has only a title and a preview', () => {
+      const tweet = articleTweet('2', { title: 'Title', preview_text: 'Important article preview' });
+      const markdown = formatTweetsMarkdown([tweet as TweetData], { obsidian: true });
+      expect(markdown).toContain('**Article: Title**\n\nImportant article preview');
+    });
+
+    // Same as F2 for the default text output.
+    it('prints the full body of a # Title article and the preview of a title-only article in text mode', () => {
+      const ctx = createCliContext(['--plain'], {}, false);
+      const log = vi.spyOn(console, 'log').mockImplementation(() => {});
+      ctx.printTweets([
+        articleTweet('1', richArticle) as TweetData,
+        articleTweet('2', { title: 'Title', preview_text: 'Important article preview' }) as TweetData,
+      ]);
+      const printed = log.mock.calls.flat().join('\n');
+      log.mockRestore();
+      expect(printed).toContain('Article: # Title\n\nImportant complete article body');
+      expect(printed).toContain('Article: Title\n   Important article preview');
+    });
+
+    it('renders the full body of a quoted article', () => {
+      const quoted = {
+        rest_id: '3',
+        legacy: { full_text: 'https://t.co/q' },
+        core: { user_results: { result: { legacy: { screen_name: 'bob', name: 'Bob' } } } },
+        article: { article_results: { result: richArticle } },
+      };
+      const tweet = mapTweetResult(
+        {
+          rest_id: '4',
+          legacy: { full_text: 'look at this' },
+          core: { user_results: { result: { legacy: { screen_name: 'alice', name: 'Alice' } } } },
+          quoted_status_result: { result: quoted },
+        } as GraphqlTweetResult,
+        { quoteDepth: 1 },
+      );
+      expect(formatTweetsMarkdown([tweet as TweetData])).toContain('> # Title\n>\n> Important complete article body');
+    });
+  });
+
+  // F2: getTweet fetches a title-only article's body from UserArticlesTweets; when that body comes without the title,
+  // every output format shows it in full, not the shorter preview.
+  describe('article body fetched by the getTweet fallback without a title', () => {
+    afterEach(() => {
+      vi.unstubAllGlobals();
+    });
+
+    const fetchArticleTweet = async (): Promise<TweetData> => {
+      vi.stubGlobal('fetch', async (input: string | URL) => {
+        const url = String(input);
+        const data = url.includes('UserArticlesTweets')
+          ? {
+              user: {
+                result: {
+                  timeline: {
+                    timeline: {
+                      instructions: [
+                        {
+                          entries: [
+                            {
+                              content: {
+                                itemContent: {
+                                  tweet_results: {
+                                    result: {
+                                      rest_id: '1',
+                                      article: { article_results: { result: { plain_text: 'Full fetched body' } } },
+                                    },
+                                  },
+                                },
+                              },
+                            },
+                          ],
+                        },
+                      ],
+                    },
+                  },
+                },
+              },
+            }
+          : {
+              tweetResult: {
+                result: {
+                  rest_id: '1',
+                  legacy: { full_text: 'https://t.co/link' },
+                  core: {
+                    user_results: { result: { rest_id: '42', legacy: { screen_name: 'alice', name: 'Alice' } } },
+                  },
+                  article: { article_results: { result: { title: 'Title', preview_text: 'Short preview' } } },
+                },
+              },
+            };
+        return new Response(JSON.stringify({ data }), { status: 200 });
+      });
+      const result = await new TwitterClient({ cookies: validCookies }).getTweet('1');
+      if (!result.success || !result.tweet) {
+        throw new Error(`getTweet failed: ${result.success ? 'no tweet' : result.error}`);
+      }
+      return result.tweet;
+    };
+
+    it('renders the fetched body in Markdown and Obsidian output', async () => {
+      const tweet = await fetchArticleTweet();
+      for (const markdown of [formatTweetsMarkdown([tweet]), formatTweetsMarkdown([tweet], { obsidian: true })]) {
+        expect(markdown).toContain('**Article: Title**\n\nFull fetched body');
+        expect(markdown).not.toContain('Short preview');
+      }
+    });
+
+    it('prints the fetched body in text mode', async () => {
+      const tweet = await fetchArticleTweet();
+      const ctx = createCliContext(['--plain'], {}, false);
+      const log = vi.spyOn(console, 'log').mockImplementation(() => {});
+      ctx.printTweets([tweet]);
+      const printed = log.mock.calls.flat().join('\n');
+      log.mockRestore();
+      expect(printed).toContain('Article: Title\n   Full fetched body');
+      expect(printed).not.toContain('Short preview');
+    });
+
+    it('renders the fetched body of a quoted article', async () => {
+      const quoted = await fetchArticleTweet();
+      const tweet: TweetData = {
+        id: '2',
+        text: 'look at this',
+        author: { username: 'bob', name: 'Bob' },
+        quotedTweet: quoted,
+      };
+      const markdown = formatTweetsMarkdown([tweet]);
+      expect(markdown).toContain('> **Article: Title**\n>\n> Full fetched body');
+      expect(markdown).not.toContain('Short preview');
+    });
+  });
+
+  // Requirement: Markdown never contains ANSI or OSC escapes, even when the context runs on a color TTY.
+  it('printTweets in markdown format prints no escape sequences', () => {
+    const ctx = createCliContext([], {}, true);
+    const log = vi.spyOn(console, 'log').mockImplementation(() => {});
+    ctx.printTweets([tweet], { format: 'markdown' });
+    const printed = log.mock.calls.flat().join('\n');
+    log.mockRestore();
+    expect(printed).toBe(formatTweetsMarkdown([tweet]));
+    expect(printed).not.toContain('\u001b');
+  });
+
+  // Requirement: Obsidian mode adds YAML frontmatter with id, url, author, handle, created date, type and tags.
+  it('adds YAML frontmatter for a single post in obsidian format', () => {
+    const output = formatTweetsMarkdown([tweet], { obsidian: true });
+    expect(output).toBe(
+      [
+        '---',
+        'type: "x-post"',
+        'id: "1"',
+        'url: "https://x.com/alice/status/1"',
+        'author: "Alice"',
+        'handle: "alice"',
+        'created: "2018-10-10T20:19:24.000Z"',
+        'likes: 3',
+        'retweets: 1',
+        'replies: 0',
+        'tags:',
+        '  - "x"',
+        '---',
+        '',
+        formatTweetsMarkdown([tweet]),
+      ].join('\n'),
+    );
+  });
+
+  // Requirement: a multi-post note lists every post id and author handle once.
+  it('summarizes several posts in the obsidian frontmatter', () => {
+    const second: TweetData = { id: '3', text: 'reply', author: { username: 'alice', name: 'Alice' } };
+    const third: TweetData = { id: '4', text: 'other', author: { username: 'dave', name: 'Dave' } };
+    const output = formatTweetsMarkdown([tweet, second, third], { obsidian: true });
+    expect(
+      output.startsWith(
+        [
+          '---',
+          'type: "x-posts"',
+          'count: 3',
+          'ids:',
+          '  - "1"',
+          '  - "3"',
+          '  - "4"',
+          'handles:',
+          '  - "alice"',
+          '  - "dave"',
+          'tags:',
+          '  - "x"',
+          '---',
+          '',
+          '### Alice (@alice)',
+        ].join('\n'),
+      ),
+    ).toBe(true);
+  });
+
+  // Requirement: YAML values with colons, quotes, newlines and # stay one safely quoted scalar.
+  it('quotes and escapes risky author names in frontmatter', () => {
+    const risky: TweetData = {
+      id: '9',
+      text: 'x',
+      author: { username: 'eve', name: 'Eve: "the" #1\nnext \\ end' },
+    };
+    const output = formatTweetsMarkdown([risky], { obsidian: true });
+    expect(output).toContain('\nauthor: "Eve: \\"the\\" #1\\nnext \\\\ end"\n');
+  });
+
+  // Requirement: YAML double-quoted scalars may not contain non-printable characters or raw line breaks.
+  it.each([
+    ['plain', 'hello', '"hello"'],
+    ['C0 control and tab', 'a\u0001b\tc', '"a\\u0001b\\tc"'],
+    ['DEL and C1 controls', 'a\u007fb\u0085c\u009fd', '"a\\u007fb\\u0085c\\u009fd"'],
+    ['Unicode line separators', 'a\u2028b\u2029c', '"a\\u2028b\\u2029c"'],
+    ['BOM and noncharacters', '\ufeffa\ufffe\uffff', '"\\ufeffa\\ufffe\\uffff"'],
+    ['lone surrogate', 'a\ud800b', '"a\\ud800b"'],
+    ['emoji stays literal', 'hi 🐦', '"hi 🐦"'],
+  ])('yamlString escapes %s', (_label, input, expected) => {
+    expect(yamlString(input)).toBe(expected);
+    expect(JSON.parse(yamlString(input))).toBe(input);
+  });
+});
+
+describe('resolveTweetOutputFormat', () => {
+  // Requirement: one output format per run; json-full counts as JSON.
+  it('maps flags to a format', () => {
+    expect(resolveTweetOutputFormat({})).toBe('text');
+    expect(resolveTweetOutputFormat({ json: true })).toBe('json');
+    expect(resolveTweetOutputFormat({ jsonFull: true })).toBe('json');
+    expect(resolveTweetOutputFormat({ markdown: true })).toBe('markdown');
+    expect(resolveTweetOutputFormat({ obsidian: true })).toBe('obsidian');
+  });
+
+  // Requirement: conflicting format flags are rejected with a clear error.
+  it('rejects conflicting format flags', () => {
+    expect(() => resolveTweetOutputFormat({ json: true, markdown: true })).toThrow(
+      'Choose one output format: --json and --markdown cannot be combined.',
+    );
+    expect(() => resolveTweetOutputFormat({ markdown: true, obsidian: true })).toThrow(
+      'Choose one output format: --markdown and --obsidian cannot be combined.',
+    );
   });
 });

@@ -3,9 +3,9 @@
 
 import type { Command } from 'commander';
 import { parsePaginationFlags } from '../cli/pagination.js';
-import type { CliContext } from '../cli/shared.js';
+import { type CliContext, markdownOption, obsidianOption } from '../cli/shared.js';
 import { extractListId } from '../lib/extract-list-id.js';
-import { hyperlink } from '../lib/output.js';
+import { hyperlink, resolveTweetOutputFormat } from '../lib/output.js';
 import type { TwitterList } from '../lib/twitter-client.js';
 import { TwitterClient } from '../lib/twitter-client.js';
 
@@ -84,6 +84,8 @@ export function registerListsCommand(program: Command, ctx: CliContext): void {
     .option('--cursor <string>', 'Resume pagination from a cursor')
     .option('--json', 'Output as JSON')
     .option('--json-full', 'Output as JSON with full raw API response in _raw field')
+    .addOption(markdownOption())
+    .addOption(obsidianOption())
     .action(
       async (
         listIdOrUrl: string,
@@ -140,9 +142,8 @@ export function registerListsCommand(program: Command, ctx: CliContext): void {
           : await client.getListTimeline(listId, count, timelineOptions);
 
         if (result.success) {
-          const isJson = Boolean(cmdOpts.json || cmdOpts.jsonFull);
           ctx.printTweetsResult(result, {
-            json: isJson,
+            format: resolveTweetOutputFormat(cmdOpts),
             usePagination,
             emptyMessage: 'No tweets found in this list.',
           });

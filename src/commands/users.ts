@@ -1,6 +1,7 @@
 import type { Command } from 'commander';
-import type { CliContext } from '../cli/shared.js';
-import { normalizeHandle } from '../lib/normalize-handle.js';
+import { type CliContext, markdownOption, obsidianOption } from '../cli/shared.js';
+import { normalizeHandle, parseUserReference, type UserReference } from '../lib/normalize-handle.js';
+import { resolveTweetOutputFormat } from '../lib/output.js';
 import { TwitterClient } from '../lib/twitter-client.js';
 import type { AboutAccountProfile, TwitterUser } from '../lib/twitter-client-types.js';
 
@@ -51,7 +52,7 @@ type UserListCommandSpec = {
   ) => Promise<PagedUsersResult>;
 };
 
-function printUsers(users: TwitterUser[], ctx: CliContext): void {
+export function printUsers(users: TwitterUser[], ctx: CliContext): void {
   for (const user of users) {
     console.log(`@${user.username} (${user.name})`);
     if (user.description) {
@@ -66,11 +67,19 @@ function printUsers(users: TwitterUser[], ctx: CliContext): void {
 
 async function resolveUserIdOrExit(
   client: TwitterClient,
-  requestedUserId: string | undefined,
+  requestedUser: UserReference | undefined,
   ctx: CliContext,
 ): Promise<string> {
-  if (requestedUserId) {
-    return requestedUserId;
+  if (requestedUser?.kind === 'id') {
+    return requestedUser.userId;
+  }
+  if (requestedUser?.kind === 'handle') {
+    const lookup = await client.getUserIdByUsername(requestedUser.handle);
+    if (!lookup.success || !lookup.userId) {
+      console.error(`${ctx.p('err')}${lookup.error || `Could not find user @${requestedUser.handle}`}`);
+      process.exit(1);
+    }
+    return lookup.userId;
   }
 
   const currentUser = await client.getCurrentUser();
@@ -103,6 +112,18 @@ async function runUserListCommand(
     process.exit(1);
   }
 
+  let requestedUser: UserReference | undefined;
+  if (cmdOpts.user !== undefined) {
+    const parsedUser = parseUserReference(cmdOpts.user);
+    if (!parsedUser) {
+      console.error(
+        `${ctx.p('err')}Invalid --user ${JSON.stringify(cmdOpts.user)}. Expected a user ID, @handle, or x.com profile URL.`,
+      );
+      process.exit(1);
+    }
+    requestedUser = parsedUser;
+  }
+
   const { cookies, warnings } = await ctx.resolveCredentialsFromOptions(opts);
 
   for (const warning of warnings) {
@@ -115,7 +136,7 @@ async function runUserListCommand(
   }
 
   const client = new TwitterClient({ cookies, timeoutMs });
-  const userId = await resolveUserIdOrExit(client, cmdOpts.user, ctx);
+  const userId = await resolveUserIdOrExit(client, requestedUser, ctx);
 
   if (cmdOpts.all) {
     const allUsers: TwitterUser[] = [];
@@ -204,7 +225,10 @@ export function registerUserCommands(program: Command, ctx: CliContext): void {
     program
       .command(spec.name)
       .description(spec.description)
-      .option('--user <userId>', `User ID to get ${spec.name} for (defaults to current user)`)
+      .option(
+        '--user <user>',
+        `User to get ${spec.name} for: @handle, user ID, or x.com profile URL (defaults to current user; digits alone are a user ID, use @123 for an all-digit handle)`,
+      )
       .option('-n, --count <number>', 'Number of users to fetch per page', '20')
       .option('--cursor <cursor>', 'Cursor for pagination (from previous response)')
       .option('--all', 'Fetch all users (paginate automatically)')
@@ -234,6 +258,8 @@ export function registerUserCommands(program: Command, ctx: CliContext): void {
     .option('--cursor <string>', 'Resume pagination from a cursor')
     .option('--json', 'Output as JSON')
     .option('--json-full', 'Output as JSON with full raw API response in _raw field')
+    .addOption(markdownOption())
+    .addOption(obsidianOption())
     .action(
       async (cmdOpts: {
         count?: string;
@@ -283,9 +309,8 @@ export function registerUserCommands(program: Command, ctx: CliContext): void {
           : await client.getLikes(count, timelineOptions);
 
         if (result.success) {
-          const isJson = Boolean(cmdOpts.json || cmdOpts.jsonFull);
           ctx.printTweetsResult(result, {
-            json: isJson,
+            format: resolveTweetOutputFormat(cmdOpts),
             usePagination: Boolean(usePagination),
             emptyMessage: 'No liked tweets found.',
           });

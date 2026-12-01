@@ -40,6 +40,28 @@ describe('search command', () => {
     }
   });
 
+  // People results are user profiles; Markdown output exists only for posts, so the flags must not be silently ignored.
+  it.each(['--markdown', '--obsidian'])('rejects %s with --type people before any request', async (flag) => {
+    const resolveCredentials = vi.fn(mockContext.resolveCredentialsFromOptions);
+    mockContext.resolveCredentialsFromOptions = resolveCredentials;
+    registerSearchCommands(program, mockContext as CliContext);
+    const exitSpy = vi.spyOn(process, 'exit').mockImplementation(((code?: number) => {
+      throw new Error(`exit ${code}`);
+    }) as never);
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+
+    try {
+      await expect(program.parseAsync(['node', 'bird', 'search', 'cats', '--type', 'people', flag])).rejects.toThrow(
+        'exit 1',
+      );
+      expect(errorSpy).toHaveBeenCalledWith(expect.stringContaining(`${flag} is not supported with --type people`));
+      expect(resolveCredentials).not.toHaveBeenCalled();
+    } finally {
+      exitSpy.mockRestore();
+      errorSpy.mockRestore();
+    }
+  });
+
   it('requires positive --count when not paging', async () => {
     registerSearchCommands(program, mockContext as CliContext);
     const exitSpy = vi.spyOn(process, 'exit').mockImplementation(((code?: number) => {
@@ -88,7 +110,7 @@ describe('search command', () => {
       expect(getAllSpy).toHaveBeenCalledWith('cats', expect.objectContaining({ includeRaw: false }));
       expect(searchSpy).not.toHaveBeenCalled();
       expect(mockContext.printTweetsResult).toHaveBeenCalledWith(expect.objectContaining({ tweets: [] }), {
-        json: true,
+        format: 'json',
         usePagination: true,
         emptyMessage: 'No tweets found.',
       });
@@ -108,12 +130,137 @@ describe('search command', () => {
       await program.parseAsync(['node', 'bird', 'search', 'cats', '--cursor', 'cursor-1']);
       expect(getAllSpy).toHaveBeenCalledWith('cats', expect.objectContaining({ cursor: 'cursor-1' }));
       expect(mockContext.printTweetsResult).toHaveBeenCalledWith(expect.objectContaining({ tweets: [] }), {
-        json: false,
+        format: 'text',
         usePagination: true,
         emptyMessage: 'No tweets found.',
       });
     } finally {
       getAllSpy.mockRestore();
+    }
+  });
+
+  it('passes the chosen tweet result type to search (--type photos)', async () => {
+    registerSearchCommands(program, mockContext as CliContext);
+    const searchSpy = vi.spyOn(TwitterClient.prototype, 'search').mockResolvedValue({ success: true, tweets: [] });
+
+    try {
+      await program.parseAsync(['node', 'bird', 'search', 'cats', '--type', 'photos']);
+      expect(searchSpy).toHaveBeenCalledWith('cats', 10, expect.objectContaining({ type: 'photos' }));
+    } finally {
+      searchSpy.mockRestore();
+    }
+  });
+
+  it('defaults to the latest result type so existing behavior is unchanged', async () => {
+    registerSearchCommands(program, mockContext as CliContext);
+    const searchSpy = vi.spyOn(TwitterClient.prototype, 'search').mockResolvedValue({ success: true, tweets: [] });
+
+    try {
+      await program.parseAsync(['node', 'bird', 'search', 'cats']);
+      expect(searchSpy).toHaveBeenCalledWith('cats', 10, expect.objectContaining({ type: 'latest' }));
+    } finally {
+      searchSpy.mockRestore();
+    }
+  });
+
+  it('rejects an unknown --type value', async () => {
+    registerSearchCommands(program, mockContext as CliContext);
+    const exitSpy = vi.spyOn(process, 'exit').mockImplementation(((code?: number) => {
+      throw new Error(`exit ${code}`);
+    }) as never);
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const searchSpy = vi.spyOn(TwitterClient.prototype, 'search').mockResolvedValue({ success: true, tweets: [] });
+
+    try {
+      await expect(program.parseAsync(['node', 'bird', 'search', 'cats', '--type', 'gifs'])).rejects.toThrow('exit 1');
+      expect(errorSpy).toHaveBeenCalledWith(expect.stringContaining('Invalid --type "gifs"'));
+      expect(searchSpy).not.toHaveBeenCalled();
+    } finally {
+      exitSpy.mockRestore();
+      errorSpy.mockRestore();
+      searchSpy.mockRestore();
+    }
+  });
+
+  it('prints people results as a JSON array of user profiles (--type people --json)', async () => {
+    registerSearchCommands(program, mockContext as CliContext);
+    const users = [{ id: '42', username: 'cat', name: 'Cat', followersCount: 7 }];
+    const usersSpy = vi.spyOn(TwitterClient.prototype, 'searchUsers').mockResolvedValue({ success: true, users });
+    const searchSpy = vi.spyOn(TwitterClient.prototype, 'search').mockResolvedValue({ success: true, tweets: [] });
+    const logSpy = vi.spyOn(console, 'log').mockImplementation(() => undefined);
+
+    try {
+      await program.parseAsync(['node', 'bird', 'search', 'cats', '--type', 'people', '-n', '5', '--json']);
+      expect(usersSpy).toHaveBeenCalledWith('cats', 5);
+      expect(searchSpy).not.toHaveBeenCalled();
+      expect(JSON.parse(logSpy.mock.calls[0][0] as string)).toEqual(users);
+      expect(mockContext.printTweetsResult).not.toHaveBeenCalled();
+    } finally {
+      usersSpy.mockRestore();
+      searchSpy.mockRestore();
+      logSpy.mockRestore();
+    }
+  });
+
+  it('pages people results and prints users with nextCursor (--type people --all --max-pages)', async () => {
+    registerSearchCommands(program, mockContext as CliContext);
+    const users = [{ id: '42', username: 'cat', name: 'Cat' }];
+    const allSpy = vi
+      .spyOn(TwitterClient.prototype, 'getAllSearchUsers')
+      .mockResolvedValue({ success: true, users, nextCursor: 'cursor-2' });
+    const logSpy = vi.spyOn(console, 'log').mockImplementation(() => undefined);
+
+    try {
+      await program.parseAsync([
+        'node',
+        'bird',
+        'search',
+        'cats',
+        '--type',
+        'people',
+        '--all',
+        '--max-pages',
+        '2',
+        '--cursor',
+        'cursor-1',
+        '--json',
+      ]);
+      expect(allSpy).toHaveBeenCalledWith('cats', { maxPages: 2, cursor: 'cursor-1' });
+      expect(JSON.parse(logSpy.mock.calls[0][0] as string)).toEqual({ users, nextCursor: 'cursor-2' });
+    } finally {
+      allSpy.mockRestore();
+      logSpy.mockRestore();
+    }
+  });
+
+  it('prints people results as text profiles', async () => {
+    registerSearchCommands(program, mockContext as CliContext);
+    const users = [{ id: '42', username: 'cat', name: 'Cat', description: 'meow', followersCount: 7 }];
+    const usersSpy = vi.spyOn(TwitterClient.prototype, 'searchUsers').mockResolvedValue({ success: true, users });
+    const logSpy = vi.spyOn(console, 'log').mockImplementation(() => undefined);
+
+    try {
+      await program.parseAsync(['node', 'bird', 'search', 'cats', '--type', 'people']);
+      const printed = logSpy.mock.calls.map((call) => String(call[0])).join('\n');
+      expect(printed).toContain('@cat (Cat)');
+      expect(printed).toContain('meow');
+    } finally {
+      usersSpy.mockRestore();
+      logSpy.mockRestore();
+    }
+  });
+
+  it('prints an empty-people message when no users match', async () => {
+    registerSearchCommands(program, mockContext as CliContext);
+    const usersSpy = vi.spyOn(TwitterClient.prototype, 'searchUsers').mockResolvedValue({ success: true, users: [] });
+    const logSpy = vi.spyOn(console, 'log').mockImplementation(() => undefined);
+
+    try {
+      await program.parseAsync(['node', 'bird', 'search', 'cats', '--type', 'people']);
+      expect(logSpy).toHaveBeenCalledWith('No users found.');
+    } finally {
+      usersSpy.mockRestore();
+      logSpy.mockRestore();
     }
   });
 });

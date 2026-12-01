@@ -1,7 +1,8 @@
 import type { Command } from 'commander';
 import { parsePaginationFlags } from '../cli/pagination.js';
-import type { CliContext } from '../cli/shared.js';
+import { type CliContext, markdownOption, obsidianOption } from '../cli/shared.js';
 import { extractBookmarkFolderId } from '../lib/extract-bookmark-folder-id.js';
+import { resolveTweetOutputFormat } from '../lib/output.js';
 import { addThreadMetadata, filterAuthorChain, filterAuthorOnly, filterFullChain } from '../lib/thread-filters.js';
 import { TwitterClient } from '../lib/twitter-client.js';
 import type { TweetData, TweetWithMeta } from '../lib/twitter-client-types.js';
@@ -25,6 +26,8 @@ export function registerBookmarksCommand(program: Command, ctx: CliContext): voi
     .option('--sort-chronological', 'Sort output globally oldest -> newest')
     .option('--json', 'Output as JSON')
     .option('--json-full', 'Output as JSON with full raw API response in _raw field')
+    .addOption(markdownOption())
+    .addOption(obsidianOption())
     .action(
       async (cmdOpts: {
         count?: string;
@@ -110,8 +113,7 @@ export function registerBookmarksCommand(program: Command, ctx: CliContext): voi
         const bookmarks = result.tweets;
         if (!bookmarks || bookmarks.length === 0) {
           const emptyMessage = folderId ? 'No bookmarks found in folder.' : 'No bookmarks found.';
-          const isJson = Boolean(cmdOpts.json || cmdOpts.jsonFull);
-          ctx.printTweetsResult(result, { json: isJson, usePagination, emptyMessage });
+          ctx.printTweetsResult(result, { format: resolveTweetOutputFormat(cmdOpts), usePagination, emptyMessage });
           return;
         }
 
@@ -229,10 +231,9 @@ export function registerBookmarksCommand(program: Command, ctx: CliContext): voi
         }
 
         const emptyMessage = folderId ? 'No bookmarks found in folder.' : 'No bookmarks found.';
-        const isJson = Boolean(cmdOpts.json || cmdOpts.jsonFull);
         ctx.printTweetsResult(
-          { tweets: uniqueTweets, nextCursor: result.nextCursor },
-          { json: isJson, usePagination, emptyMessage },
+          { tweets: uniqueTweets, nextCursor: result.nextCursor, limitCutPage: result.limitCutPage },
+          { format: resolveTweetOutputFormat(cmdOpts), usePagination, emptyMessage },
         );
       },
     );

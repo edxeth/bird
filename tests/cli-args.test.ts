@@ -26,6 +26,18 @@ describe('cli-args', () => {
     expect(looksLikeTweetInput('x.com/user/status/1234567890')).toBe(true);
   });
 
+  // Requirement: the `bird <url>` shorthand accepts t.co links and mobile/fixer hosts like other post URLs.
+  it('detects t.co links and alternative post hosts', () => {
+    expect(looksLikeTweetInput('https://t.co/AbC123xyz')).toBe(true);
+    expect(looksLikeTweetInput('t.co/AbC123xyz')).toBe(true);
+    expect(looksLikeTweetInput('https://mobile.twitter.com/user/status/1234567890')).toBe(true);
+    expect(looksLikeTweetInput('https://mobile.x.com/user/status/1234567890')).toBe(true);
+    expect(looksLikeTweetInput('https://fxtwitter.com/user/status/1234567890')).toBe(true);
+    expect(looksLikeTweetInput('https://vxtwitter.com/user/status/1234567890')).toBe(true);
+    expect(looksLikeTweetInput('https://fixupx.com/user/status/1234567890')).toBe(true);
+    expect(looksLikeTweetInput('https://t.co/')).toBe(false);
+  });
+
   it('detects numeric tweet ids', () => {
     expect(looksLikeTweetInput('1234567890')).toBe(true);
     expect(looksLikeTweetInput('123')).toBe(false);

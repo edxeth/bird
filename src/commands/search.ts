@@ -1,36 +1,65 @@
 import type { Command } from 'commander';
 import { parsePaginationFlags } from '../cli/pagination.js';
-import type { CliContext } from '../cli/shared.js';
+import { type CliContext, markdownOption, obsidianOption, resumeHint } from '../cli/shared.js';
 import { mentionsQueryFromUserOption, normalizeHandle } from '../lib/normalize-handle.js';
+import { resolveTweetOutputFormat } from '../lib/output.js';
 import { TwitterClient } from '../lib/twitter-client.js';
+import { SEARCH_RESULT_TYPES, type SearchResultType } from '../lib/twitter-client-search.js';
+import { printUsers } from './users.js';
+
+function parseSearchResultType(raw: string | undefined): SearchResultType | undefined {
+  const value = (raw ?? 'latest').trim().toLowerCase();
+  return SEARCH_RESULT_TYPES.find((type) => type === value);
+}
 
 export function registerSearchCommands(program: Command, ctx: CliContext): void {
   program
     .command('search')
-    .description('Search for tweets')
+    .description('Search for tweets (or people)')
     .argument('<query>', 'Search query (e.g., "@clawdbot" or "from:clawdbot")')
-    .option('-n, --count <number>', 'Number of tweets to fetch', '10')
+    .option('-t, --type <type>', `Result type, like the X search tabs: ${SEARCH_RESULT_TYPES.join('|')}`, 'latest')
+    .option('-n, --count <number>', 'Number of results to fetch', '10')
     .option('--all', 'Fetch all search results (paged)')
     .option('--max-pages <number>', 'Stop after N pages when using --all')
     .option('--cursor <string>', 'Resume pagination from a cursor')
     .option('--json', 'Output as JSON')
     .option('--json-full', 'Output as JSON with full raw API response in _raw field')
+    .addOption(markdownOption())
+    .addOption(obsidianOption())
     .action(
       async (
         query: string,
         cmdOpts: {
+          type?: string;
           count?: string;
           all?: boolean;
           maxPages?: string;
           cursor?: string;
           json?: boolean;
           jsonFull?: boolean;
+          markdown?: boolean;
+          obsidian?: boolean;
         },
       ) => {
         const opts = program.opts();
         const timeoutMs = ctx.resolveTimeoutFromOptions(opts);
         const quoteDepth = ctx.resolveQuoteDepthFromOptions(opts);
         const count = Number.parseInt(cmdOpts.count || '10', 10);
+
+        const type = parseSearchResultType(cmdOpts.type);
+        if (!type) {
+          console.error(
+            `${ctx.p('err')}Invalid --type "${cmdOpts.type}". Expected one of: ${SEARCH_RESULT_TYPES.join(', ')}.`,
+          );
+          process.exit(1);
+        }
+        const markdownFlag = cmdOpts.markdown ? '--markdown' : cmdOpts.obsidian ? '--obsidian' : undefined;
+        if (type === 'people' && markdownFlag) {
+          console.error(
+            `${ctx.p('err')}${markdownFlag} is not supported with --type people (it formats posts, not profiles). Use --json or the default text output.`,
+          );
+          process.exit(1);
+        }
 
         const pagination = parsePaginationFlags(cmdOpts);
         if (!pagination.ok) {
@@ -61,17 +90,47 @@ export function registerSearchCommands(program: Command, ctx: CliContext): void 
         }
 
         const client = new TwitterClient({ cookies, timeoutMs, quoteDepth });
+        const isJson = Boolean(cmdOpts.json || cmdOpts.jsonFull);
+
+        if (type === 'people') {
+          // People results are user profiles, printed like followers/following.
+          const usersResult = usePagination
+            ? await client.getAllSearchUsers(query, { maxPages, cursor: pagination.cursor })
+            : await client.searchUsers(query, count);
+          if (!usersResult.success) {
+            console.error(`${ctx.p('err')}Search failed: ${usersResult.error}`);
+            process.exit(1);
+          }
+          const { users, nextCursor } = usersResult;
+          if (isJson) {
+            const payload = usePagination ? { users, nextCursor: nextCursor ?? null } : users;
+            console.log(JSON.stringify(payload, null, 2));
+          } else if (users.length === 0) {
+            console.log('No users found.');
+          } else {
+            printUsers(users, ctx);
+          }
+          const hint = resumeHint(usersResult, {
+            noun: 'users',
+            stdoutHasCursor: isJson && Boolean(usePagination),
+            startCursor: pagination.cursor,
+          });
+          if (hint) {
+            console.error(`${ctx.p('info')}${hint}`);
+          }
+          return;
+        }
+
         const includeRaw = cmdOpts.jsonFull ?? false;
-        const searchOptions = { includeRaw };
-        const paginationOptions = { includeRaw, maxPages, cursor: pagination.cursor };
+        const searchOptions = { includeRaw, type };
+        const paginationOptions = { includeRaw, type, maxPages, cursor: pagination.cursor };
         const result = usePagination
           ? await client.getAllSearchResults(query, paginationOptions)
           : await client.search(query, count, searchOptions);
 
         if (result.success) {
-          const isJson = Boolean(cmdOpts.json || cmdOpts.jsonFull);
           ctx.printTweetsResult(result, {
-            json: isJson,
+            format: resolveTweetOutputFormat(cmdOpts),
             usePagination: Boolean(usePagination),
             emptyMessage: 'No tweets found.',
           });
@@ -89,6 +148,8 @@ export function registerSearchCommands(program: Command, ctx: CliContext): void 
     .option('-n, --count <number>', 'Number of tweets to fetch', '10')
     .option('--json', 'Output as JSON')
     .option('--json-full', 'Output as JSON with full raw API response in _raw field')
+    .addOption(markdownOption())
+    .addOption(obsidianOption())
     .action(async (cmdOpts: { user?: string; count?: string; json?: boolean; jsonFull?: boolean }) => {
       const opts = program.opts();
       const timeoutMs = ctx.resolveTimeoutFromOptions(opts);
@@ -134,9 +195,14 @@ export function registerSearchCommands(program: Command, ctx: CliContext): void 
 
       if (result.success) {
         ctx.printTweets(result.tweets, {
-          json: cmdOpts.json || cmdOpts.jsonFull,
+          format: resolveTweetOutputFormat(cmdOpts),
           emptyMessage: 'No mentions found.',
         });
+        // mentions has no --cursor, so a cut page is reached only with a larger -n; no cursor is given.
+        const hint = resumeHint({ limitCutPage: result.limitCutPage }, { noun: 'mentions', stdoutHasCursor: false });
+        if (hint) {
+          console.error(`${ctx.p('info')}${hint}`);
+        }
       } else {
         console.error(`${ctx.p('err')}Failed to fetch mentions: ${result.error}`);
         process.exit(1);

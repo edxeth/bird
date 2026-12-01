@@ -1,8 +1,52 @@
+import { normalizeHandle } from './normalize-handle.js';
+import { takePageItems } from './paginate-cursor.js';
 import type { AbstractConstructor, Mixin, TwitterClientBase } from './twitter-client-base.js';
 import { TWITTER_API_BASE } from './twitter-client-constants.js';
 import { buildUserTweetsFeatures } from './twitter-client-features.js';
+import type { TwitterClientSearchMethods } from './twitter-client-search.js';
 import type { GraphqlTweetResult, SearchResult, TweetData } from './twitter-client-types.js';
 import { extractCursorFromInstructions, parseTweetsFromInstructions } from './twitter-client-utils.js';
+
+/** Safety cap on pages per run (20 posts each, so about 2000 posts). Use the returned cursor to read on. */
+export const USER_TWEETS_MAX_PAGES = 100;
+const USER_TWEETS_PAGE_SIZE = 20;
+const SEARCH_DATE_REGEX = /^(\d{4})-(\d{2})-(\d{2})$/;
+
+/** Date bounds with X search operator semantics: `since` is inclusive, `until` is exclusive, both YYYY-MM-DD in UTC. */
+export interface UserTweetsDateRange {
+  since?: string;
+  until?: string;
+}
+
+function isSearchDate(value: string): boolean {
+  const match = SEARCH_DATE_REGEX.exec(value);
+  if (!match) {
+    return false;
+  }
+  const [year, month, day] = [Number(match[1]), Number(match[2]), Number(match[3])];
+  // setUTCFullYear, not Date.UTC: Date.UTC maps years 0–99 to 1900–1999.
+  const date = new Date(0);
+  date.setUTCFullYear(year, month - 1, day);
+  return date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day;
+}
+
+/** Returns an error message naming the bad value, or null when the range is valid. */
+export function userTweetsDateRangeError(
+  range: UserTweetsDateRange,
+  labels: { since: string; until: string } = { since: 'since', until: 'until' },
+): string | null {
+  for (const key of ['since', 'until'] as const) {
+    const value = range[key];
+    if (value !== undefined && !isSearchDate(value)) {
+      return `Invalid ${labels[key]} ${JSON.stringify(value)}. Expected a date as YYYY-MM-DD (UTC).`;
+    }
+  }
+  // ISO dates of equal length compare correctly as strings.
+  if (range.since !== undefined && range.until !== undefined && range.since >= range.until) {
+    return `Invalid date range: ${labels.since} ${range.since} must be before ${labels.until} ${range.until} (${labels.until} is exclusive).`;
+  }
+  return null;
+}
 
 /** Options for user tweets fetch methods */
 export interface UserTweetsFetchOptions {
@@ -20,16 +64,36 @@ export interface UserTweetsPaginationOptions extends UserTweetsFetchOptions {
   pageDelayMs?: number;
   /**
    * Return every tweet of each fetched page instead of cutting the last page at `limit`;
-   * `limit` then only decides when to stop fetching pages. X often returns more tweets than requested,
-   * and nextCursor points after the whole page, so without this option resuming from nextCursor
-   * skips the tweets that were cut.
+   * `limit` then only decides when to stop fetching pages, and nextCursor always points after the last page.
+   * X often returns more tweets than requested.
    */
   wholePages?: boolean;
 }
 
+/** Options for searchUserTweets: date bounds plus pagination. `cursor` must come from a search with the same bounds. */
+export interface UserTweetsSearchOptions extends UserTweetsDateRange, UserTweetsFetchOptions {
+  /** Maximum number of pages to fetch (default and cap: USER_TWEETS_MAX_PAGES) */
+  maxPages?: number;
+  /** Starting search cursor (resume from a previous searchUserTweets call) */
+  cursor?: string;
+  /** Delay in milliseconds between page fetches (default: 1000) */
+  pageDelayMs?: number;
+}
+
 export interface TwitterClientUserTweetsMethods {
   getUserTweets(userId: string, count?: number, options?: UserTweetsFetchOptions): Promise<SearchResult>;
+  /**
+   * Profile timeline posts, at most `limit` (unless `wholePages`). When the limit cuts a page, nextCursor fetches that
+   * page again, so resuming may repeat posts but skips none; see SearchResult.limitCutPage.
+   */
   getUserTweetsPaged(userId: string, limit: number, options?: UserTweetsPaginationOptions): Promise<SearchResult>;
+  /**
+   * Posts by a user via X search (`from:handle since:... until:...`), newest first.
+   * Reaches dates that the profile timeline does not page back to. Search results differ from the
+   * profile timeline: replies are included, reposts are not. Returns at most `limit` posts; like getUserTweetsPaged,
+   * a cut page is fetched again on resume (see SearchResult.limitCutPage).
+   */
+  searchUserTweets(username: string, limit: number, options?: UserTweetsSearchOptions): Promise<SearchResult>;
 }
 
 export function withUserTweets<TBase extends AbstractConstructor<TwitterClientBase>>(
@@ -68,15 +132,14 @@ export function withUserTweets<TBase extends AbstractConstructor<TwitterClientBa
 
       const { includeRaw = false, maxPages, pageDelayMs = 1000, wholePages = false } = options;
       const features = buildUserTweetsFeatures();
-      const pageSize = 20;
+      const pageSize = USER_TWEETS_PAGE_SIZE;
       const seen = new Set<string>();
       const tweets: TweetData[] = [];
       let cursor: string | undefined = options.cursor;
       let nextCursor: string | undefined;
       let pagesFetched = 0;
-      const hardMaxPages = 10;
       const computedMaxPages = Math.max(1, Math.ceil(limit / pageSize));
-      const effectiveMaxPages = Math.min(hardMaxPages, maxPages ?? computedMaxPages);
+      const effectiveMaxPages = Math.min(USER_TWEETS_MAX_PAGES, maxPages ?? computedMaxPages);
 
       const fetchPage = async (pageCount: number, pageCursor?: string) => {
         let lastError: string | undefined;
@@ -233,17 +296,16 @@ export function withUserTweets<TBase extends AbstractConstructor<TwitterClientBa
         }
         pagesFetched += 1;
 
-        let added = 0;
-        for (const tweet of page.tweets) {
-          if (seen.has(tweet.id)) {
-            continue;
-          }
-          seen.add(tweet.id);
-          tweets.push(tweet);
-          added += 1;
-          if (!wholePages && tweets.length >= limit) {
-            break;
-          }
+        const { added, cut } = takePageItems(
+          page.tweets,
+          tweets,
+          seen,
+          wholePages ? Number.POSITIVE_INFINITY : limit,
+          (tweet) => tweet.id,
+        );
+        if (cut) {
+          // Resume from the cursor that fetched this page; none when it was the first page from the start.
+          return { success: true, tweets, nextCursor: cursor, limitCutPage: true };
         }
 
         const pageCursor = page.cursor;
@@ -259,6 +321,72 @@ export function withUserTweets<TBase extends AbstractConstructor<TwitterClientBa
 
         cursor = pageCursor;
         nextCursor = pageCursor;
+      }
+
+      return { success: true, tweets, nextCursor };
+    }
+
+    async searchUserTweets(
+      username: string,
+      limit: number,
+      options: UserTweetsSearchOptions = {},
+    ): Promise<SearchResult> {
+      if (!Number.isFinite(limit) || limit <= 0) {
+        return { success: false, error: `Invalid limit: ${limit}` };
+      }
+      const handle = normalizeHandle(username);
+      if (!handle) {
+        return { success: false, error: `Invalid username: ${username}` };
+      }
+      const rangeError = userTweetsDateRangeError(options);
+      if (rangeError) {
+        return { success: false, error: rangeError };
+      }
+      // The search mixin is applied to TwitterClient; the mixin types do not carry it here.
+      const search = (this as unknown as Partial<TwitterClientSearchMethods>).getAllSearchResults;
+      if (typeof search !== 'function') {
+        return { success: false, error: 'searchUserTweets needs a client with search support' };
+      }
+
+      const { includeRaw = false, maxPages, pageDelayMs = 1000, since, until } = options;
+      const query = [`from:${handle}`, since ? `since:${since}` : '', until ? `until:${until}` : '']
+        .filter(Boolean)
+        .join(' ');
+      // Search pages often hold fewer than 20 posts, so read on until `limit` instead of a page count derived from it.
+      const effectiveMaxPages = Math.min(USER_TWEETS_MAX_PAGES, maxPages ?? USER_TWEETS_MAX_PAGES);
+      const seen = new Set<string>();
+      const tweets: TweetData[] = [];
+      let cursor = options.cursor;
+      let nextCursor: string | undefined;
+      let pagesFetched = 0;
+
+      while (tweets.length < limit) {
+        if (pagesFetched > 0 && pageDelayMs > 0) {
+          await this.sleep(pageDelayMs);
+        }
+        // One page per call, so the delay above runs between pages.
+        const page = await search.call(this, query, { includeRaw, maxPages: 1, cursor });
+        if (!page.success) {
+          return { success: false, error: page.error };
+        }
+        pagesFetched += 1;
+
+        const { added, cut } = takePageItems(page.tweets ?? [], tweets, seen, limit, (tweet) => tweet.id);
+        if (cut) {
+          // Resume from the cursor that fetched this page; none when it was the first page from the start.
+          return { success: true, tweets, nextCursor: cursor, limitCutPage: true };
+        }
+
+        const pageCursor = page.nextCursor;
+        if (!pageCursor || pageCursor === cursor || added === 0) {
+          nextCursor = undefined;
+          break;
+        }
+        nextCursor = pageCursor;
+        if (pagesFetched >= effectiveMaxPages) {
+          break;
+        }
+        cursor = pageCursor;
       }
 
       return { success: true, tweets, nextCursor };

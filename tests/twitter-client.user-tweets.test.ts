@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { TwitterClient } from '../src/lib/twitter-client.js';
+import { userTweetsDateRangeError } from '../src/lib/twitter-client-user-tweets.js';
 import { validCookies } from './twitter-client-fixtures.js';
 
 const originalFetch = global.fetch;
@@ -261,8 +262,9 @@ describe('TwitterClient getUserTweetsPaged', () => {
     expect(variables.count).toBe(5);
   });
 
-  it('enforces a hard 10 page cap by default', async () => {
-    for (let page = 1; page <= 10; page += 1) {
+  // The per-run safety cap was raised from 10 to 100 pages (about 2000 posts) so a run can read further back.
+  it('enforces a hard 100 page cap by default', async () => {
+    for (let page = 1; page <= 101; page += 1) {
       const startId = (page - 1) * 20 + 1;
       const tweets = Array.from({ length: 20 }, (_v, index) => {
         const id = String(startId + index);
@@ -279,9 +281,34 @@ describe('TwitterClient getUserTweetsPaged', () => {
     const result = await client.getUserTweetsPaged('12345', 9999, { pageDelayMs: 0 });
 
     expect(result.success).toBe(true);
-    expect(mockFetch).toHaveBeenCalledTimes(10);
-    expect(result.tweets?.length).toBe(200);
-    expect(result.nextCursor).toBe('cursor-11');
+    expect(mockFetch).toHaveBeenCalledTimes(100);
+    expect(result.tweets?.length).toBe(2000);
+    expect(result.nextCursor).toBe('cursor-101');
+  });
+
+  it('reads 2000 posts over 100 pages with the polite delay between every page', async () => {
+    for (let page = 1; page <= 100; page += 1) {
+      const tweets = Array.from({ length: 20 }, (_v, index) => {
+        const id = String((page - 1) * 20 + index + 1);
+        return makeTweetResult(id, `Tweet ${id}`);
+      });
+      mockFetch.mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        json: async () => makeTimelineResponse(tweets, `cursor-${page + 1}`),
+      });
+    }
+    const sleepSpy = vi
+      .spyOn(TwitterClient.prototype as unknown as { sleep: (ms: number) => Promise<void> }, 'sleep')
+      .mockResolvedValue(undefined);
+
+    const client = new TwitterClient({ cookies: validCookies });
+    const result = await client.getUserTweetsPaged('12345', 2000, { pageDelayMs: 1000 });
+
+    expect(result.tweets?.length).toBe(2000);
+    expect(mockFetch).toHaveBeenCalledTimes(100);
+    expect(sleepSpy).toHaveBeenCalledTimes(99);
+    expect(sleepSpy).toHaveBeenCalledWith(1000);
   });
 
   it('returns error for invalid limit', async () => {
@@ -446,6 +473,54 @@ describe('TwitterClient getUserTweetsPaged', () => {
       expect(result.tweets?.map((tweet) => tweet.id)).toEqual(['1', '2', '3']);
     });
 
+    // F1: a cut first page of a run from the start has no cursor to re-read it; only a larger limit reaches 4 and 5.
+    it('returns no cursor and flags the cut when the first page of a run without a cursor is cut', async () => {
+      mockFetch.mockResolvedValueOnce({ ok: true, status: 200, json: async () => pageOfFive() });
+
+      const client = new TwitterClient({ cookies: validCookies });
+      const result = await client.getUserTweetsPaged('12345', 3, { pageDelayMs: 0 });
+
+      expect(result).toMatchObject({ success: true, nextCursor: undefined, limitCutPage: true });
+    });
+
+    // F1: a cut later page is re-read from the cursor that fetched it, so resuming repeats posts but skips none.
+    it('returns the cursor that fetched a cut later page', async () => {
+      mockFetch
+        .mockResolvedValueOnce({
+          ok: true,
+          status: 200,
+          json: async () => makeTimelineResponse([makeTweetResult('0', 'Tweet 0')], 'cursor-page-2'),
+        })
+        .mockResolvedValueOnce({ ok: true, status: 200, json: async () => pageOfFive() });
+
+      const client = new TwitterClient({ cookies: validCookies });
+      const result = await client.getUserTweetsPaged('12345', 3, { pageDelayMs: 0, maxPages: 5 });
+
+      expect(result.tweets?.map((tweet) => tweet.id)).toEqual(['0', '1', '2']);
+      expect(result).toMatchObject({ nextCursor: 'cursor-page-2', limitCutPage: true });
+    });
+
+    // F1: when the run's first page was fetched from --cursor and is cut, that same cursor is returned.
+    it('returns the starting cursor when the first page of a resumed run is cut', async () => {
+      mockFetch.mockResolvedValueOnce({ ok: true, status: 200, json: async () => pageOfFive() });
+
+      const client = new TwitterClient({ cookies: validCookies });
+      const result = await client.getUserTweetsPaged('12345', 3, { pageDelayMs: 0, cursor: 'start-cursor' });
+
+      expect(result).toMatchObject({ nextCursor: 'start-cursor', limitCutPage: true });
+    });
+
+    // F1: a page that ends exactly at the limit is not cut, so its own next cursor is returned.
+    it('returns the page cursor when the limit ends exactly at the page end', async () => {
+      mockFetch.mockResolvedValueOnce({ ok: true, status: 200, json: async () => pageOfFive() });
+
+      const client = new TwitterClient({ cookies: validCookies });
+      const result = await client.getUserTweetsPaged('12345', 5, { pageDelayMs: 0 });
+
+      expect(result.nextCursor).toBe('cursor-after-5');
+      expect(result.limitCutPage).toBeUndefined();
+    });
+
     it('fetches further pages while fewer tweets than the limit were read, within ceil(limit / 20) pages', async () => {
       mockFetch.mockResolvedValueOnce({ ok: true, status: 200, json: async () => pageOfFive() }).mockResolvedValueOnce({
         ok: true,
@@ -464,5 +539,195 @@ describe('TwitterClient getUserTweetsPaged', () => {
       expect(result.nextCursor).toBe('cursor-after-8');
       expect(mockFetch).toHaveBeenCalledTimes(2);
     });
+  });
+});
+
+// Date jump for user-tweets: X search "from:handle since:... until:..." reaches posts the profile timeline does not.
+describe('TwitterClient searchUserTweets', () => {
+  let mockFetch: ReturnType<typeof vi.fn>;
+
+  const makeSearchTweet = (id: string) => ({
+    rest_id: id,
+    legacy: {
+      full_text: `Post ${id}`,
+      created_at: 'Mon Jan 15 12:00:00 +0000 2024',
+      reply_count: 0,
+      retweet_count: 0,
+      favorite_count: 0,
+      conversation_id_str: id,
+    },
+    core: { user_results: { result: { rest_id: '12345', legacy: { screen_name: 'alpha', name: 'Alpha' } } } },
+  });
+
+  const makeSearchResponse = (ids: string[], cursor?: string) => ({
+    ok: true,
+    status: 200,
+    json: async () => ({
+      data: {
+        search_by_raw_query: {
+          search_timeline: {
+            timeline: {
+              instructions: [
+                {
+                  type: 'TimelineAddEntries',
+                  entries: [
+                    ...ids.map((id) => ({
+                      entryId: `tweet-${id}`,
+                      content: { itemContent: { tweet_results: { result: makeSearchTweet(id) } } },
+                    })),
+                    ...(cursor
+                      ? [{ entryId: 'cursor-bottom-1', content: { cursorType: 'Bottom', value: cursor } }]
+                      : []),
+                  ],
+                },
+              ],
+            },
+          },
+        },
+      },
+    }),
+  });
+
+  const rawQueryOf = (call: unknown[]) => {
+    const variables = JSON.parse(String(new URL(String(call[0])).searchParams.get('variables'))) as {
+      rawQuery?: string;
+      cursor?: string;
+    };
+    return variables;
+  };
+
+  beforeEach(() => {
+    mockFetch = vi.fn();
+    global.fetch = mockFetch as unknown as typeof fetch;
+  });
+
+  it('searches from:handle with since/until operators', async () => {
+    mockFetch.mockResolvedValueOnce(makeSearchResponse(['1', '2']));
+
+    const client = new TwitterClient({ cookies: validCookies });
+    const result = await client.searchUserTweets('@alpha', 20, { since: '2024-01-01', until: '2024-02-01' });
+
+    expect(result.success).toBe(true);
+    expect(result.tweets?.map((tweet) => tweet.id)).toEqual(['1', '2']);
+    expect(rawQueryOf(mockFetch.mock.calls[0]).rawQuery).toBe('from:alpha since:2024-01-01 until:2024-02-01');
+  });
+
+  it('pages with the cursor and waits the delay between pages, stopping at the limit with the cursor of the cut page', async () => {
+    mockFetch
+      .mockResolvedValueOnce(makeSearchResponse(['1', '2'], 'c2'))
+      .mockResolvedValueOnce(makeSearchResponse(['3', '4'], 'c3'));
+    const sleepSpy = vi
+      .spyOn(TwitterClient.prototype as unknown as { sleep: (ms: number) => Promise<void> }, 'sleep')
+      .mockResolvedValue(undefined);
+
+    const client = new TwitterClient({ cookies: validCookies });
+    const result = await client.searchUserTweets('alpha', 3, { until: '2020-01-01', pageDelayMs: 700 });
+
+    expect(result.tweets?.map((tweet) => tweet.id)).toEqual(['1', '2', '3']);
+    expect(result.nextCursor).toBe('c2');
+    expect(mockFetch).toHaveBeenCalledTimes(2);
+    expect(rawQueryOf(mockFetch.mock.calls[0]).rawQuery).toBe('from:alpha until:2020-01-01');
+    expect(rawQueryOf(mockFetch.mock.calls[1]).cursor).toBe('c2');
+    expect(sleepSpy).toHaveBeenCalledTimes(1);
+    expect(sleepSpy).toHaveBeenCalledWith(700);
+  });
+
+  // F1 regression: a limit inside a page used to return the cursor after that page, so resuming skipped post 4.
+  it('loses no post when a run stops inside a page and the next run resumes from nextCursor', async () => {
+    const pages: Record<string, ReturnType<typeof makeSearchResponse>> = {
+      start: makeSearchResponse(['1', '2'], 'c2'),
+      c2: makeSearchResponse(['3', '4', '5'], 'c3'),
+      c3: makeSearchResponse(['6']),
+    };
+    mockFetch.mockImplementation(async (url: string) => pages[rawQueryOf([url]).cursor ?? 'start']);
+
+    const client = new TwitterClient({ cookies: validCookies });
+    const first = await client.searchUserTweets('alpha', 3, { since: '2024-01-01', pageDelayMs: 0 });
+    const second = await client.searchUserTweets('alpha', 3, {
+      since: '2024-01-01',
+      cursor: first.nextCursor,
+      pageDelayMs: 0,
+    });
+
+    expect(first.tweets?.map((tweet) => tweet.id)).toEqual(['1', '2', '3']);
+    expect(first.nextCursor).toBe('c2');
+    // Post 3 repeats; 4 and 5 are not skipped.
+    expect(second.tweets?.map((tweet) => tweet.id)).toEqual(['3', '4', '5']);
+  });
+
+  // F1: no cursor can re-read the first page of a run from the start, so the result says a larger limit is needed.
+  it('returns no cursor and flags the cut when the first search page is cut', async () => {
+    mockFetch.mockResolvedValueOnce(makeSearchResponse(['1', '2', '3', '4'], 'page2'));
+
+    const client = new TwitterClient({ cookies: validCookies });
+    const result = await client.searchUserTweets('alpha', 3, { since: '2024-01-01', pageDelayMs: 0 });
+
+    expect(result).toMatchObject({ success: true, nextCursor: undefined, limitCutPage: true });
+    expect(result.tweets).toHaveLength(3);
+  });
+
+  it('stops at maxPages and returns the cursor to continue', async () => {
+    mockFetch.mockResolvedValueOnce(makeSearchResponse(['1'], 'c2'));
+
+    const client = new TwitterClient({ cookies: validCookies });
+    const result = await client.searchUserTweets('alpha', 100, { since: '2024-01-01', maxPages: 1, pageDelayMs: 0 });
+
+    expect(result.tweets?.map((tweet) => tweet.id)).toEqual(['1']);
+    expect(result.nextCursor).toBe('c2');
+    expect(mockFetch).toHaveBeenCalledTimes(1);
+  });
+
+  it('ends without a cursor when search has no more results', async () => {
+    mockFetch.mockResolvedValueOnce(makeSearchResponse(['1'], 'c2')).mockResolvedValueOnce(makeSearchResponse([]));
+
+    const client = new TwitterClient({ cookies: validCookies });
+    const result = await client.searchUserTweets('alpha', 100, { since: '2024-01-01', pageDelayMs: 0 });
+
+    expect(result.tweets?.map((tweet) => tweet.id)).toEqual(['1']);
+    expect(result.nextCursor).toBeUndefined();
+  });
+
+  it('rejects a malformed date without a request, naming the bad value', async () => {
+    const client = new TwitterClient({ cookies: validCookies });
+    const result = await client.searchUserTweets('alpha', 20, { since: '2024-02-30' });
+
+    expect(result.success).toBe(false);
+    expect(result.error).toContain('"2024-02-30"');
+    expect(mockFetch).not.toHaveBeenCalled();
+  });
+
+  it('passes a search HTTP error through', async () => {
+    mockFetch.mockResolvedValueOnce({ ok: false, status: 500, text: async () => 'boom' });
+
+    const client = new TwitterClient({ cookies: validCookies });
+    const result = await client.searchUserTweets('alpha', 20, { until: '2024-01-01' });
+
+    expect(result.success).toBe(false);
+    expect(result.error).toContain('HTTP 500');
+  });
+});
+
+describe('userTweetsDateRangeError', () => {
+  it('accepts YYYY-MM-DD calendar dates and an empty range', () => {
+    expect(userTweetsDateRangeError({})).toBeNull();
+    expect(userTweetsDateRangeError({ since: '2024-02-29', until: '2024-03-01' })).toBeNull();
+  });
+
+  // Found by the date property test: Date.UTC maps years 0-99 to 1900-1999, which rejected valid YYYY-MM-DD dates.
+  it('accepts calendar dates in years 0000-0099', () => {
+    expect(userTweetsDateRangeError({ since: '0050-01-01', until: '0099-12-31' })).toBeNull();
+  });
+
+  it('rejects other formats and impossible dates, naming flag and value', () => {
+    expect(userTweetsDateRangeError({ since: '2024-1-5' }, { since: '--since', until: '--until' })).toBe(
+      'Invalid --since "2024-1-5". Expected a date as YYYY-MM-DD (UTC).',
+    );
+    expect(userTweetsDateRangeError({ until: '2023-02-29' })).toContain('"2023-02-29"');
+    expect(userTweetsDateRangeError({ until: '2024-01-01T00:00:00Z' })).toContain('"2024-01-01T00:00:00Z"');
+  });
+
+  it('rejects since on or after until, because until is exclusive', () => {
+    expect(userTweetsDateRangeError({ since: '2024-01-01', until: '2024-01-01' })).toContain('before');
+    expect(userTweetsDateRangeError({ since: '2024-02-01', until: '2024-01-01' })).toContain('before');
   });
 });

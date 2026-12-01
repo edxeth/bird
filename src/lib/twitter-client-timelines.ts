@@ -1,3 +1,4 @@
+import { takePageItems } from './paginate-cursor.js';
 import type { AbstractConstructor, Mixin, TwitterClientBase } from './twitter-client-base.js';
 import { TWITTER_API_BASE } from './twitter-client-constants.js';
 import { buildBookmarksFeatures, buildLikesFeatures } from './twitter-client-features.js';
@@ -213,17 +214,10 @@ export function withTimelines<TBase extends AbstractConstructor<TwitterClientBas
         }
         pagesFetched += 1;
 
-        let added = 0;
-        for (const tweet of page.tweets) {
-          if (seen.has(tweet.id)) {
-            continue;
-          }
-          seen.add(tweet.id);
-          tweets.push(tweet);
-          added += 1;
-          if (!unlimited && tweets.length >= limit) {
-            break;
-          }
+        const { added, cut } = takePageItems(page.tweets, tweets, seen, limit, (tweet) => tweet.id);
+        if (cut) {
+          // Resume from the cursor that fetched this page; none when it was the first page from the start.
+          return { success: true, tweets, nextCursor: cursor, limitCutPage: true };
         }
 
         const pageCursor = page.cursor;
@@ -391,17 +385,10 @@ export function withTimelines<TBase extends AbstractConstructor<TwitterClientBas
         }
         pagesFetched += 1;
 
-        let added = 0;
-        for (const tweet of page.tweets) {
-          if (seen.has(tweet.id)) {
-            continue;
-          }
-          seen.add(tweet.id);
-          tweets.push(tweet);
-          added += 1;
-          if (!unlimited && tweets.length >= limit) {
-            break;
-          }
+        const { added, cut } = takePageItems(page.tweets, tweets, seen, limit, (tweet) => tweet.id);
+        if (cut) {
+          // Resume from the cursor that fetched this page; none when it was the first page from the start.
+          return { success: true, tweets, nextCursor: cursor, limitCutPage: true };
         }
 
         const pageCursor = page.cursor;
@@ -574,17 +561,10 @@ export function withTimelines<TBase extends AbstractConstructor<TwitterClientBas
         }
         pagesFetched += 1;
 
-        let added = 0;
-        for (const tweet of page.tweets) {
-          if (seen.has(tweet.id)) {
-            continue;
-          }
-          seen.add(tweet.id);
-          tweets.push(tweet);
-          added += 1;
-          if (!unlimited && tweets.length >= limit) {
-            break;
-          }
+        const { added, cut } = takePageItems(page.tweets, tweets, seen, limit, (tweet) => tweet.id);
+        if (cut) {
+          // Resume from the cursor that fetched this page; none when it was the first page from the start.
+          return { success: true, tweets, nextCursor: cursor, limitCutPage: true };
         }
 
         const pageCursor = page.cursor;
