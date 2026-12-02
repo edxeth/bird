@@ -331,19 +331,20 @@ bird read https://x.com/steipete/status/1234567890123456789 --obsidian > note.md
 bird thread 1234567890123456789 --markdown | pbcopy
 ```
 
+<!-- prettier-ignore -->
 ```markdown
 ---
-type: 'x-post'
-id: '1234567890123456789'
-url: 'https://x.com/steipete/status/1234567890123456789'
-author: 'Peter: "the" #1'
-handle: 'steipete'
-created: '2026-12-01T20:19:24.000Z'
+type: "x-post"
+id: "1234567890123456789"
+url: "https://x.com/steipete/status/1234567890123456789"
+author: "Peter: \"the\" #1"
+handle: "steipete"
+created: "2026-12-01T20:19:24.000Z"
 likes: 42
 retweets: 5
 replies: 3
 tags:
-  - 'x'
+  - "x"
 ---
 
 ### Peter: "the" \#1 (@steipete)
@@ -474,8 +475,8 @@ bun run build       # dist/ + bun binary
 bun run build:dist  # dist/ only
 bun run build:binary
 
-bun run dev tweet "Test"
-bun run dev -- --plain check
+bun run dev tweet "Test"     # runs src/cli.ts with tsx
+bun run dev --plain check
 
 bun run test          # vitest (not `bun test`, which is bun's own runner)
 bun run typecheck     # tsc --noEmit

@@ -5,7 +5,10 @@
   },
   "rules": {
     "unicorn/no-array-for-each": "error",
-    "import/extensions": ["error", "always", { "ignorePackages": true }],
+    "import/extensions": ["error", "always", { "ignorePackages": true, "ts": "never", "tsx": "never" }],
+    "eslint/eqeqeq": "error",
+    "eslint/no-fallthrough": "error",
+    "eslint/no-case-declarations": "error",
     "eslint/no-negated-condition": "error",
     "typescript/no-non-null-assertion": "error",
     "eslint/curly": ["error", "all"],
