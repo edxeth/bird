@@ -28,6 +28,8 @@ export type BirdConfig = {
   cookieTimeoutMs?: number;
   timeoutMs?: number;
   quoteDepth?: number;
+  /** Read backend: auto, cookies or fxtwitter (checked when a command runs; --backend overrides it). */
+  backend?: string;
 };
 
 export type MediaSpec = { path: string; alt?: string; mime: string; buffer: Buffer };
@@ -56,12 +58,12 @@ export type CliContext = {
   resolveCredentialsFromOptions: (opts: CredentialsOptions) => ReturnType<typeof resolveCredentials>;
   loadMedia: (opts: { media: string[]; alts: string[] }) => MediaSpec[];
   printTweets: (
-    tweets: TweetData[],
+    tweets: TweetData<unknown>[],
     opts?: { format?: TweetOutputFormat; emptyMessage?: string; showSeparator?: boolean },
   ) => void;
   printTweetsResult: (
     result: {
-      tweets?: TweetData[];
+      tweets?: TweetData<unknown>[];
       nextCursor?: string;
       limitCutPage?: boolean;
     },
@@ -399,7 +401,7 @@ export function createCliContext(normalizedArgs: string[], env: NodeJS.ProcessEn
   }
 
   function printTweets(
-    tweets: TweetData[],
+    tweets: TweetData<unknown>[],
     opts: { format?: TweetOutputFormat; emptyMessage?: string; showSeparator?: boolean } = {},
   ) {
     if (opts.format === 'json') {
@@ -489,7 +491,7 @@ export function createCliContext(normalizedArgs: string[], env: NodeJS.ProcessEn
   }
 
   function printTweetsResult(
-    result: { tweets?: TweetData[]; nextCursor?: string; limitCutPage?: boolean },
+    result: { tweets?: TweetData<unknown>[]; nextCursor?: string; limitCutPage?: boolean },
     opts: {
       format: TweetOutputFormat;
       usePagination: boolean;

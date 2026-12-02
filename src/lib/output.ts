@@ -77,21 +77,38 @@ export function labelPrefix(kind: LabelKind, cfg: OutputConfig): string {
   return `${LABELS[kind].text} `;
 }
 
+/**
+ * The counts line of `read`. Likes, retweets and replies show 0 when unknown (as before); quotes and views are shown
+ * only when the backend sent them, since X has no view count for older posts.
+ */
 export function formatStatsLine(
-  stats: { likeCount?: number | null; retweetCount?: number | null; replyCount?: number | null },
+  stats: {
+    likeCount?: number | null;
+    retweetCount?: number | null;
+    replyCount?: number | null;
+    quoteCount?: number | null;
+    viewCount?: number | null;
+  },
   cfg: OutputConfig,
 ): string {
-  const likeCount = stats.likeCount ?? 0;
-  const retweetCount = stats.retweetCount ?? 0;
-  const replyCount = stats.replyCount ?? 0;
-
-  if (cfg.plain) {
-    return `likes: ${likeCount}  retweets: ${retweetCount}  replies: ${replyCount}`;
+  const style = cfg.plain ? 'plain' : cfg.emoji ? 'emoji' : 'text';
+  const labels = {
+    plain: { likes: 'likes:', retweets: 'retweets:', replies: 'replies:', quotes: 'quotes:', views: 'views:' },
+    text: { likes: 'Likes', retweets: 'Retweets', replies: 'Replies', quotes: 'Quotes', views: 'Views' },
+    emoji: { likes: '❤️', retweets: '🔁', replies: '💬', quotes: '💭', views: '📊' },
+  }[style];
+  const parts = [
+    `${labels.likes} ${stats.likeCount ?? 0}`,
+    `${labels.retweets} ${stats.retweetCount ?? 0}`,
+    `${labels.replies} ${stats.replyCount ?? 0}`,
+  ];
+  if (typeof stats.quoteCount === 'number') {
+    parts.push(`${labels.quotes} ${stats.quoteCount}`);
   }
-  if (!cfg.emoji) {
-    return `Likes ${likeCount}  Retweets ${retweetCount}  Replies ${replyCount}`;
+  if (typeof stats.viewCount === 'number') {
+    parts.push(`${labels.views} ${stats.viewCount}`);
   }
-  return `❤️ ${likeCount}  🔁 ${retweetCount}  💬 ${replyCount}`;
+  return parts.join('  ');
 }
 
 function formatTweetUrl(tweetId: string): string {
@@ -230,7 +247,7 @@ export function stripControlChars(value: string): string {
 }
 
 /** A copy of a post whose text fields (written by other people) hold no terminal control characters. */
-export function sanitizeTweetForTerminal(tweet: TweetData): TweetData {
+export function sanitizeTweetForTerminal<TRaw>(tweet: TweetData<TRaw>): TweetData<TRaw> {
   return {
     ...tweet,
     id: stripControlChars(tweet.id),
@@ -258,7 +275,7 @@ function markdownUrl(url: string): string {
   return URL_NEEDS_BRACKETS_REGEX.test(url) ? `<${url.replaceAll('<', '%3C').replaceAll('>', '%3E')}>` : url;
 }
 
-function tweetPermalink(tweet: TweetData): string {
+function tweetPermalink(tweet: TweetData<unknown>): string {
   return `https://x.com/${tweet.author.username}/status/${tweet.id}`;
 }
 
@@ -304,7 +321,7 @@ function articleBlocks(text: string, article: NonNullable<TweetData['article']>)
   return blocks;
 }
 
-function renderTweetMarkdown(tweet: TweetData, heading: string): string {
+function renderTweetMarkdown(tweet: TweetData<unknown>, heading: string): string {
   const blocks: string[] = [heading];
 
   if (tweet.article) {
@@ -350,6 +367,8 @@ function renderTweetMarkdown(tweet: TweetData, heading: string): string {
     ['Likes', tweet.likeCount],
     ['Retweets', tweet.retweetCount],
     ['Replies', tweet.replyCount],
+    ['Quotes', tweet.quoteCount],
+    ['Views', tweet.viewCount],
   ];
   const stats = counts.flatMap(([label, count]) =>
     typeof count === 'number' && Number.isFinite(count) ? [`${label}: ${count}`] : [],
@@ -367,7 +386,7 @@ function yamlList(key: string, values: string[]): string[] {
   return [`${key}:`, ...values.map((value) => `  - ${yamlString(value)}`)];
 }
 
-function obsidianFrontmatter(tweets: TweetData[]): string {
+function obsidianFrontmatter(tweets: TweetData<unknown>[]): string {
   const lines: string[] = [];
   const [first] = tweets;
   if (tweets.length === 1 && first) {
@@ -385,6 +404,8 @@ function obsidianFrontmatter(tweets: TweetData[]): string {
       ['likes', first.likeCount],
       ['retweets', first.retweetCount],
       ['replies', first.replyCount],
+      ['quotes', first.quoteCount],
+      ['views', first.viewCount],
     ] as const) {
       if (typeof value === 'number' && Number.isFinite(value)) {
         lines.push(`${key}: ${value}`);
@@ -411,7 +432,7 @@ function obsidianFrontmatter(tweets: TweetData[]): string {
  * block around bird's own lines; article bodies are already Markdown and are kept. Control characters such as ESC are
  * removed from every field before it is escaped. With obsidian, the document starts with YAML frontmatter.
  */
-export function formatTweetsMarkdown(tweets: TweetData[], options: { obsidian?: boolean } = {}): string {
+export function formatTweetsMarkdown(tweets: TweetData<unknown>[], options: { obsidian?: boolean } = {}): string {
   const clean = tweets.map(sanitizeTweetForTerminal);
   const body = clean
     .map((tweet) =>

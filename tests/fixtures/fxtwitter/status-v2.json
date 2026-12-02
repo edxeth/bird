@@ -1,0 +1,158 @@
+{
+  "status": {
+    "type": "status",
+    "url": "https://x.com/samuelxzhang/status/2126342689159344501",
+    "id": "2126342689159344501",
+    "text": "introducing rsrc\n\nlet your agents read x, reddit, and 5 other sites web search misses\n\nfree and open source. cli + agent skill",
+    "raw_text": {
+      "text": "introducing rsrc\n\nlet your agents read x, reddit, and 5 other sites web search misses\n\nfree and open source. cli + agent skill https://t.co/QJOzhr05dn",
+      "display_text_range": [0, 126],
+      "facets": [
+        {
+          "type": "media",
+          "indices": [127, 150],
+          "id": "2126342672277241856",
+          "display": "pic.x.com/QJOzhr05dn",
+          "original": "https://t.co/QJOzhr05dn",
+          "replacement": "https://x.com/samuelxzhang/status/2126342689159344501/video/1"
+        }
+      ]
+    },
+    "author": {
+      "screen_name": "samuelxzhang",
+      "url": "https://x.com/samuelxzhang",
+      "id": "1685436190621634560",
+      "followers": 1862,
+      "following": 683,
+      "likes": 1167,
+      "media_count": 54,
+      "statuses": 287,
+      "name": "Samuel Zhang",
+      "description": "20 | cs @uwaterloo",
+      "raw_description": { "text": "20 | cs @uwaterloo", "facets": [] },
+      "location": "sf / nyc / tor",
+      "banner_url": "https://pbs.twimg.com/profile_banners/1685436190621634560/1791514378",
+      "avatar_url": "https://pbs.twimg.com/profile_images/2097331394565603328/-BZNA0Dr_200x200.jpg",
+      "joined": "Sat Jul 29 23:44:47 +0000 2023",
+      "protected": false,
+      "website": { "url": "http://samuelzhang.ca", "display_url": "samuelzhang.ca" },
+      "verification": { "verified": true, "verified_at": null, "type": "individual" },
+      "type": "profile"
+    },
+    "replies": 62,
+    "reposts": 77,
+    "likes": 1632,
+    "bookmarks": 2407,
+    "quotes": 18,
+    "embed_card": "player",
+    "created_at": "Fri Nov 27 15:49:37 +0000 2026",
+    "created_timestamp": 1795794577,
+    "possibly_sensitive": false,
+    "views": 114165,
+    "is_note_tweet": false,
+    "community_note": null,
+    "lang": "en",
+    "replying_to": null,
+    "media": {
+      "all": [
+        {
+          "id": "2126342672277241856",
+          "url": "https://video.twimg.com/amplify_video/2126342672277241856/vid/avc1/1280x720/UY-b10fzzj8PLfC5.mp4?tag=29",
+          "thumbnail_url": "https://pbs.twimg.com/amplify_video_thumb/2126342672277241856/img/A2neA1aAKZZXJ34R.jpg",
+          "duration": 24.298,
+          "width": 1280,
+          "height": 720,
+          "format": "video/mp4",
+          "type": "video",
+          "formats": [
+            {
+              "url": "https://video.twimg.com/amplify_video/2126342672277241856/pl/xBcPT-f9MkTXRBHA.m3u8?tag=29&v=cfc",
+              "container": "m3u8"
+            },
+            {
+              "url": "https://video.twimg.com/amplify_video/2126342672277241856/vid/avc1/480x270/s_yHVd_YjZZObJEw.mp4?tag=29",
+              "bitrate": 256000,
+              "container": "mp4",
+              "codec": "h264"
+            },
+            {
+              "url": "https://video.twimg.com/amplify_video/2126342672277241856/vid/avc1/640x360/uAwsix6XUy-UCX9i.mp4?tag=29",
+              "bitrate": 832000,
+              "container": "mp4",
+              "codec": "h264"
+            },
+            {
+              "url": "https://video.twimg.com/amplify_video/2126342672277241856/vid/avc1/1280x720/UY-b10fzzj8PLfC5.mp4?tag=29",
+              "bitrate": 2176000,
+              "container": "mp4",
+              "codec": "h264"
+            }
+          ],
+          "publisher": null
+        }
+      ],
+      "videos": [
+        {
+          "id": "2126342672277241856",
+          "url": "https://video.twimg.com/amplify_video/2126342672277241856/vid/avc1/1280x720/UY-b10fzzj8PLfC5.mp4?tag=29",
+          "thumbnail_url": "https://pbs.twimg.com/amplify_video_thumb/2126342672277241856/img/A2neA1aAKZZXJ34R.jpg",
+          "duration": 24.298,
+          "width": 1280,
+          "height": 720,
+          "format": "video/mp4",
+          "type": "video",
+          "formats": [
+            {
+              "url": "https://video.twimg.com/amplify_video/2126342672277241856/pl/xBcPT-f9MkTXRBHA.m3u8?tag=29&v=cfc",
+              "container": "m3u8"
+            },
+            {
+              "url": "https://video.twimg.com/amplify_video/2126342672277241856/vid/avc1/480x270/s_yHVd_YjZZObJEw.mp4?tag=29",
+              "bitrate": 256000,
+              "container": "mp4",
+              "codec": "h264"
+            },
+            {
+              "url": "https://video.twimg.com/amplify_video/2126342672277241856/vid/avc1/640x360/uAwsix6XUy-UCX9i.mp4?tag=29",
+              "bitrate": 832000,
+              "container": "mp4",
+              "codec": "h264"
+            },
+            {
+              "url": "https://video.twimg.com/amplify_video/2126342672277241856/vid/avc1/1280x720/UY-b10fzzj8PLfC5.mp4?tag=29",
+              "bitrate": 2176000,
+              "container": "mp4",
+              "codec": "h264"
+            }
+          ],
+          "publisher": null
+        }
+      ]
+    },
+    "provider": "twitter",
+    "reposted_by": null
+  },
+  "thread": null,
+  "author": {
+    "screen_name": "samuelxzhang",
+    "url": "https://x.com/samuelxzhang",
+    "id": "1685436190621634560",
+    "followers": 1862,
+    "following": 683,
+    "likes": 1167,
+    "media_count": 54,
+    "statuses": 287,
+    "name": "Samuel Zhang",
+    "description": "20 | cs @uwaterloo",
+    "raw_description": { "text": "20 | cs @uwaterloo", "facets": [] },
+    "location": "sf / nyc / tor",
+    "banner_url": "https://pbs.twimg.com/profile_banners/1685436190621634560/1791514378",
+    "avatar_url": "https://pbs.twimg.com/profile_images/2097331394565603328/-BZNA0Dr_200x200.jpg",
+    "joined": "Sat Jul 29 23:44:47 +0000 2023",
+    "protected": false,
+    "website": { "url": "http://samuelzhang.ca", "display_url": "samuelzhang.ca" },
+    "verification": { "verified": true, "verified_at": null, "type": "individual" },
+    "type": "profile"
+  },
+  "code": 200
+}

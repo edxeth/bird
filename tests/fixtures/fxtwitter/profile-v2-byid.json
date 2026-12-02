@@ -1,0 +1,25 @@
+{
+  "code": 200,
+  "message": "OK",
+  "user": {
+    "screen_name": "samuelxzhang",
+    "url": "https://x.com/samuelxzhang",
+    "id": "1685436190621634560",
+    "followers": 1862,
+    "following": 683,
+    "likes": 1167,
+    "media_count": 54,
+    "statuses": 287,
+    "name": "Samuel Zhang",
+    "description": "20 | cs @uwaterloo",
+    "raw_description": { "text": "20 | cs @uwaterloo", "facets": [] },
+    "location": "sf / nyc / tor",
+    "banner_url": "https://pbs.twimg.com/profile_banners/1685436190621634560/1791514378",
+    "avatar_url": "https://pbs.twimg.com/profile_images/2097331394565603328/-BZNA0Dr_normal.jpg",
+    "joined": "Sat Jul 29 23:44:47 +0000 2023",
+    "protected": false,
+    "website": { "url": "http://samuelzhang.ca", "display_url": "samuelzhang.ca" },
+    "verification": { "verified": true, "verified_at": null, "type": "individual" },
+    "type": "profile"
+  }
+}

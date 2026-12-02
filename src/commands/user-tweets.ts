@@ -1,10 +1,11 @@
 import type { Command } from 'commander';
+import { resolveReadBackendOrExit } from '../cli/backend.js';
 import { parseCountFlag, parseNonNegativeIntFlag, parsePositiveIntFlag } from '../cli/pagination.js';
 import { type CliContext, markdownOption, obsidianOption } from '../cli/shared.js';
 import { normalizeHandle } from '../lib/normalize-handle.js';
 import { resolveTweetOutputFormat, stripControlChars } from '../lib/output.js';
+import type { SearchResult } from '../lib/twitter-client-types.js';
 import { USER_TWEETS_MAX_PAGES, userTweetsDateRangeError } from '../lib/twitter-client-user-tweets.js';
-import { TwitterClient } from '../lib/twitter-client.js';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -24,7 +25,7 @@ export function registerUserTweetsCommand(program: Command, ctx: CliContext): vo
 
   program
     .command('user-tweets')
-    .description("Get tweets from a user's profile timeline")
+    .description("Get tweets from a user's profile timeline (works without login)")
     .argument('<handle>', 'Username to fetch tweets from (e.g., @steipete or steipete)')
     .option('-n, --count <number>', 'Number of tweets to fetch', '20')
     .option('--max-pages <number>', `Stop after N pages (max: ${USER_TWEETS_MAX_PAGES})`)
@@ -121,18 +122,12 @@ export function registerUserTweetsCommand(program: Command, ctx: CliContext): vo
           process.exit(2);
         }
 
-        const { cookies, warnings } = await ctx.resolveCredentialsFromOptions(opts);
-
-        for (const warning of warnings) {
-          console.error(`${ctx.p('warn')}${warning}`);
-        }
-
-        if (!cookies.authToken || !cookies.ct0) {
-          console.error(`${ctx.p('err')}Missing required credentials`);
-          process.exit(1);
-        }
-
-        const client = new TwitterClient({ cookies, timeoutMs, quoteDepth });
+        const backend = await resolveReadBackendOrExit(ctx, opts, {
+          timeoutMs,
+          quoteDepth,
+          cookiesOnlyReason: useSearch ? '--since/--until use X search' : undefined,
+        });
+        const { client } = backend;
 
         // Look up user ID from username
         console.error(`${ctx.p('info')}Looking up @${username}...`);
@@ -150,13 +145,18 @@ export function registerUserTweetsCommand(program: Command, ctx: CliContext): vo
         const includeRaw = cmdOpts.jsonFull ?? false;
         const wantsPaginationOutput = Boolean(cmdOpts.cursor) || maxPages !== undefined || count > pageSize;
         const pagingOptions = { includeRaw, maxPages, cursor: cmdOpts.cursor, pageDelayMs };
-        let result: Awaited<ReturnType<typeof client.getUserTweetsPaged>>;
+        let result: SearchResult<unknown>;
         if (useSearch) {
+          if (backend.kind !== 'cookies') {
+            throw new Error(
+              'Defect: --since/--until reached the FxTwitter backend; resolveReadBackendOrExit rejects that.',
+            );
+          }
           const bounds = [dateRange.since && `since ${dateRange.since}`, dateRange.until && `until ${dateRange.until}`]
             .filter(Boolean)
             .join(', ');
           console.error(`${ctx.p('info')}Searching posts from ${displayName} (${bounds})...`);
-          result = await client.searchUserTweets(userLookup.username ?? username, count, {
+          result = await backend.client.searchUserTweets(userLookup.username ?? username, count, {
             ...pagingOptions,
             ...dateRange,
           });
@@ -181,7 +181,14 @@ export function registerUserTweetsCommand(program: Command, ctx: CliContext): vo
           const tweets = result.tweets ?? [];
           const until = untilForOlderPosts(tweets);
           // Only for multi-page runs, so the default one-page output stays unchanged.
-          if (!useSearch && count > pageSize && !result.nextCursor && tweets.length < count && until) {
+          if (
+            backend.kind === 'cookies' &&
+            !useSearch &&
+            count > pageSize &&
+            !result.nextCursor &&
+            tweets.length < count &&
+            until
+          ) {
             console.error(
               `${ctx.p('info')}The profile timeline returned no older posts. For older posts use X search: --until ${until} (may repeat posts from that day).`,
             );

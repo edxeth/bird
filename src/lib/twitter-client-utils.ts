@@ -1,4 +1,10 @@
-import type { GraphqlTweetResult, TweetData, TweetMedia, TwitterUser } from './twitter-client-types.js';
+import type {
+  GraphqlTweetResult,
+  GraphqlUrlEntity,
+  TweetData,
+  TweetMedia,
+  TwitterUser,
+} from './twitter-client-types.js';
 
 export function normalizeQuoteDepth(value?: number): number {
   if (value === undefined || value === null) {
@@ -420,8 +426,48 @@ function extractNoteTweetText(result: GraphqlTweetResult | undefined): string | 
   );
 }
 
+// A t.co link as X writes it in post text; the code is alphanumeric, so the match ends at the first other character.
+const SHORT_LINK_REGEX = /https?:\/\/t\.co\/[A-Za-z0-9]+/g;
+
+/**
+ * Replaces each t.co link in `text` that `urls` lists with its destination (`expanded_url`), in one pass, so a
+ * destination is never rewritten again. A link that `urls` does not list, such as a media link, stays as it is.
+ */
+export function expandShortLinks(text: string, urls: readonly GraphqlUrlEntity[] | undefined): string {
+  const destinations = new Map<string, string>();
+  for (const entity of urls ?? []) {
+    if (entity.url && entity.expanded_url) {
+      destinations.set(entity.url, entity.expanded_url);
+    }
+  }
+  if (destinations.size === 0) {
+    return text;
+  }
+  return text.replace(SHORT_LINK_REGEX, (link) => destinations.get(link) ?? link);
+}
+
 function extractTweetText(result: GraphqlTweetResult | undefined): string | undefined {
-  return extractArticleText(result) ?? extractNoteTweetText(result) ?? firstText(result?.legacy?.full_text);
+  const articleText = extractArticleText(result);
+  if (articleText) {
+    return articleText;
+  }
+  const noteText = extractNoteTweetText(result);
+  if (noteText) {
+    return expandShortLinks(noteText, result?.note_tweet?.note_tweet_results?.result?.entity_set?.urls);
+  }
+  const text = firstText(result?.legacy?.full_text);
+  return text === undefined ? undefined : expandShortLinks(text, result?.legacy?.entities?.urls);
+}
+
+const VIEW_COUNT_REGEX = /^\d+$/;
+
+/** X's view count (a decimal string) as a number, or undefined when X sent none. */
+function parseViewCount(count: string | undefined): number | undefined {
+  if (count === undefined || !VIEW_COUNT_REGEX.test(count)) {
+    return undefined;
+  }
+  const value = Number(count);
+  return Number.isSafeInteger(value) ? value : undefined;
 }
 
 export function extractArticleMetadata(
@@ -566,6 +612,8 @@ export function mapTweetResult(
     replyCount: result.legacy?.reply_count,
     retweetCount: result.legacy?.retweet_count,
     likeCount: result.legacy?.favorite_count,
+    quoteCount: result.legacy?.quote_count,
+    viewCount: parseViewCount(result.views?.count),
     conversationId: result.legacy?.conversation_id_str,
     inReplyToStatusId: result.legacy?.in_reply_to_status_id_str ?? undefined,
     author: {

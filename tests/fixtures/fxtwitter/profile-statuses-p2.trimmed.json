@@ -1,0 +1,314 @@
+{
+  "code": 200,
+  "results": [
+    {
+      "type": "status",
+      "url": "https://x.com/samuelxzhang/status/2124652750227329244",
+      "id": "2124652750227329244",
+      "text": "benchmarked my own tool against plain ffmpeg. ffmpeg tied it and cost less, so i deleted half of it\n🧵",
+      "raw_text": {
+        "text": "benchmarked my own tool against plain ffmpeg. ffmpeg tied it and cost less, so i deleted half of it\n🧵 https://t.co/GBzEINxZOK",
+        "display_text_range": [0, 101],
+        "facets": [
+          {
+            "type": "media",
+            "indices": [102, 125],
+            "id": "2124651743619260416",
+            "display": "pic.x.com/GBzEINxZOK",
+            "original": "https://t.co/GBzEINxZOK",
+            "replacement": "https://x.com/samuelxzhang/status/2124652750227329244/photo/1"
+          }
+        ]
+      },
+      "author": {
+        "screen_name": "samuelxzhang",
+        "url": "https://x.com/samuelxzhang",
+        "id": "1685436190621634560",
+        "followers": 1862,
+        "following": 683,
+        "likes": 1167,
+        "media_count": 54,
+        "statuses": 287,
+        "name": "Samuel Zhang",
+        "description": "20 | cs @uwaterloo",
+        "raw_description": {
+          "text": "20 | cs @uwaterloo",
+          "facets": []
+        },
+        "location": "sf / nyc / tor",
+        "banner_url": "https://pbs.twimg.com/profile_banners/1685436190621634560/1791514378",
+        "avatar_url": "https://pbs.twimg.com/profile_images/2097331394565603328/-BZNA0Dr_200x200.jpg",
+        "joined": "Sat Jul 29 23:44:47 +0000 2023",
+        "protected": false,
+        "website": {
+          "url": "http://samuelzhang.ca",
+          "display_url": "samuelzhang.ca"
+        },
+        "verification": {
+          "verified": true,
+          "verified_at": null,
+          "type": "individual"
+        },
+        "type": "profile"
+      },
+      "replies": 2,
+      "reposts": 0,
+      "likes": 8,
+      "bookmarks": 2,
+      "quotes": 0,
+      "embed_card": "summary_large_image",
+      "created_at": "Sun Nov 22 23:54:24 +0000 2026",
+      "created_timestamp": 1795391664,
+      "possibly_sensitive": false,
+      "views": 775,
+      "is_note_tweet": false,
+      "community_note": null,
+      "lang": "en",
+      "replying_to": null,
+      "media": {
+        "all": [
+          {
+            "type": "photo",
+            "id": "2124651743619260416",
+            "url": "https://pbs.twimg.com/media/HXxHgQHXIAAvKDf.jpg?name=orig",
+            "width": 3200,
+            "height": 1800
+          }
+        ],
+        "photos": [
+          {
+            "type": "photo",
+            "id": "2124651743619260416",
+            "url": "https://pbs.twimg.com/media/HXxHgQHXIAAvKDf.jpg?name=orig",
+            "width": 3200,
+            "height": 1800
+          }
+        ]
+      },
+      "quote": {
+        "type": "status",
+        "url": "https://x.com/samuelxzhang/status/2122058913692746224",
+        "id": "2122058913692746224",
+        "text": "introducing /vidscribe\n\nlet your agents watch videos",
+        "raw_text": {
+          "text": "introducing /vidscribe\n\nlet your agents watch videos https://t.co/UC9yZbG5MP",
+          "display_text_range": [0, 52],
+          "facets": [
+            {
+              "type": "media",
+              "indices": [53, 76],
+              "id": "2122058717097078784",
+              "display": "pic.x.com/UC9yZbG5MP",
+              "original": "https://t.co/UC9yZbG5MP",
+              "replacement": "https://x.com/samuelxzhang/status/2122058913692746224/video/1"
+            }
+          ]
+        },
+        "author": {
+          "screen_name": "samuelxzhang",
+          "url": "https://x.com/samuelxzhang",
+          "id": "1685436190621634560",
+          "followers": 1862,
+          "following": 683,
+          "likes": 1167,
+          "media_count": 54,
+          "statuses": 287,
+          "name": "Samuel Zhang",
+          "description": "20 | cs @uwaterloo",
+          "raw_description": {
+            "text": "20 | cs @uwaterloo",
+            "facets": []
+          },
+          "location": "sf / nyc / tor",
+          "banner_url": "https://pbs.twimg.com/profile_banners/1685436190621634560/1791514378",
+          "avatar_url": "https://pbs.twimg.com/profile_images/2097331394565603328/-BZNA0Dr_200x200.jpg",
+          "joined": "Sat Jul 29 23:44:47 +0000 2023",
+          "protected": false,
+          "website": {
+            "url": "http://samuelzhang.ca",
+            "display_url": "samuelzhang.ca"
+          },
+          "verification": {
+            "verified": true,
+            "verified_at": null,
+            "type": "individual"
+          },
+          "type": "profile"
+        },
+        "replies": 36,
+        "reposts": 58,
+        "likes": 1283,
+        "bookmarks": 1442,
+        "quotes": 10,
+        "embed_card": "player",
+        "created_at": "Sun Nov 15 20:07:25 +0000 2026",
+        "created_timestamp": 1794773245,
+        "possibly_sensitive": false,
+        "views": 48913,
+        "is_note_tweet": false,
+        "community_note": null,
+        "lang": "en",
+        "replying_to": null,
+        "media": {
+          "all": [
+            {
+              "id": "2122058717097078784",
+              "url": "https://video.twimg.com/amplify_video/2122058717097078784/vid/avc1/1920x1080/kq1ibRrE7-Mix8xt.mp4?tag=29",
+              "thumbnail_url": "https://pbs.twimg.com/amplify_video_thumb/2122058717097078784/img/f8ZrpE0qsOmG5Mft.jpg",
+              "duration": 22,
+              "width": 1920,
+              "height": 1080,
+              "format": "video/mp4",
+              "type": "video",
+              "formats": [
+                {
+                  "url": "https://video.twimg.com/amplify_video/2122058717097078784/pl/fwghXECBWIbYlVyj.m3u8?tag=29&v=cfc",
+                  "container": "m3u8"
+                },
+                {
+                  "url": "https://video.twimg.com/amplify_video/2122058717097078784/vid/avc1/480x270/j1r21FGJlM3lIlgt.mp4?tag=29",
+                  "bitrate": 256000,
+                  "container": "mp4",
+                  "codec": "h264"
+                },
+                {
+                  "url": "https://video.twimg.com/amplify_video/2122058717097078784/vid/avc1/640x360/3v4dp0NDZGFQ_wDh.mp4?tag=29",
+                  "bitrate": 832000,
+                  "container": "mp4",
+                  "codec": "h264"
+                },
+                {
+                  "url": "https://video.twimg.com/amplify_video/2122058717097078784/vid/avc1/1280x720/mdWeGBveAAYZLMso.mp4?tag=29",
+                  "bitrate": 2176000,
+                  "container": "mp4",
+                  "codec": "h264"
+                },
+                {
+                  "url": "https://video.twimg.com/amplify_video/2122058717097078784/vid/avc1/1920x1080/kq1ibRrE7-Mix8xt.mp4?tag=29",
+                  "bitrate": 10368000,
+                  "container": "mp4",
+                  "codec": "h264"
+                }
+              ],
+              "publisher": null
+            }
+          ],
+          "videos": [
+            {
+              "id": "2122058717097078784",
+              "url": "https://video.twimg.com/amplify_video/2122058717097078784/vid/avc1/1920x1080/kq1ibRrE7-Mix8xt.mp4?tag=29",
+              "thumbnail_url": "https://pbs.twimg.com/amplify_video_thumb/2122058717097078784/img/f8ZrpE0qsOmG5Mft.jpg",
+              "duration": 22,
+              "width": 1920,
+              "height": 1080,
+              "format": "video/mp4",
+              "type": "video",
+              "formats": [
+                {
+                  "url": "https://video.twimg.com/amplify_video/2122058717097078784/pl/fwghXECBWIbYlVyj.m3u8?tag=29&v=cfc",
+                  "container": "m3u8"
+                },
+                {
+                  "url": "https://video.twimg.com/amplify_video/2122058717097078784/vid/avc1/480x270/j1r21FGJlM3lIlgt.mp4?tag=29",
+                  "bitrate": 256000,
+                  "container": "mp4",
+                  "codec": "h264"
+                },
+                {
+                  "url": "https://video.twimg.com/amplify_video/2122058717097078784/vid/avc1/640x360/3v4dp0NDZGFQ_wDh.mp4?tag=29",
+                  "bitrate": 832000,
+                  "container": "mp4",
+                  "codec": "h264"
+                },
+                {
+                  "url": "https://video.twimg.com/amplify_video/2122058717097078784/vid/avc1/1280x720/mdWeGBveAAYZLMso.mp4?tag=29",
+                  "bitrate": 2176000,
+                  "container": "mp4",
+                  "codec": "h264"
+                },
+                {
+                  "url": "https://video.twimg.com/amplify_video/2122058717097078784/vid/avc1/1920x1080/kq1ibRrE7-Mix8xt.mp4?tag=29",
+                  "bitrate": 10368000,
+                  "container": "mp4",
+                  "codec": "h264"
+                }
+              ],
+              "publisher": null
+            }
+          ]
+        },
+        "provider": "twitter",
+        "reposted_by": null
+      },
+      "provider": "twitter",
+      "reposted_by": null
+    },
+    {
+      "type": "status",
+      "url": "https://x.com/samuelxzhang/status/2124653213055864918",
+      "id": "2124653213055864918",
+      "text": "i also wrote the agent a 7-step skill for using ffmpeg. it cost 56% more per question with no measurable gain. as models get better, the more the scaffolding around them just costs u",
+      "raw_text": {
+        "text": "i also wrote the agent a 7-step skill for using ffmpeg. it cost 56% more per question with no measurable gain. as models get better, the more the scaffolding around them just costs u",
+        "display_text_range": [0, 182],
+        "facets": []
+      },
+      "author": {
+        "screen_name": "samuelxzhang",
+        "url": "https://x.com/samuelxzhang",
+        "id": "1685436190621634560",
+        "followers": 1862,
+        "following": 683,
+        "likes": 1167,
+        "media_count": 54,
+        "statuses": 287,
+        "name": "Samuel Zhang",
+        "description": "20 | cs @uwaterloo",
+        "raw_description": {
+          "text": "20 | cs @uwaterloo",
+          "facets": []
+        },
+        "location": "sf / nyc / tor",
+        "banner_url": "https://pbs.twimg.com/profile_banners/1685436190621634560/1791514378",
+        "avatar_url": "https://pbs.twimg.com/profile_images/2097331394565603328/-BZNA0Dr_200x200.jpg",
+        "joined": "Sat Jul 29 23:44:47 +0000 2023",
+        "protected": false,
+        "website": {
+          "url": "http://samuelzhang.ca",
+          "display_url": "samuelzhang.ca"
+        },
+        "verification": {
+          "verified": true,
+          "verified_at": null,
+          "type": "individual"
+        },
+        "type": "profile"
+      },
+      "replies": 1,
+      "reposts": 0,
+      "likes": 0,
+      "bookmarks": 0,
+      "quotes": 0,
+      "embed_card": "tweet",
+      "created_at": "Sun Nov 22 23:56:14 +0000 2026",
+      "created_timestamp": 1795391774,
+      "views": 63,
+      "is_note_tweet": false,
+      "community_note": null,
+      "lang": "en",
+      "replying_to": {
+        "screen_name": "samuelxzhang",
+        "status": "2124652816878711166",
+        "url": "https://x.com/samuelxzhang/status/2124652816878711166",
+        "profile_url": "https://x.com/samuelxzhang"
+      },
+      "media": {},
+      "provider": "twitter",
+      "reposted_by": null
+    }
+  ],
+  "cursor": {
+    "top": "DAAHCgABHYieJZHAJwELAAIAAAATMjEyNDY1MzMzNDk0MjMzNTQyNggAAwAAAAEAAA",
+    "bottom": "DAAHCgABHYieJZG__-ILAAIAAAATMjExODM3ODM4MzI0NzYxMDE2NAgAAwAAAAIAAA"
+  }
+}

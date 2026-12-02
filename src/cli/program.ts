@@ -1,4 +1,4 @@
-import { Command } from 'commander';
+import { Command, Option } from 'commander';
 import { registerBookmarksCommand } from '../commands/bookmarks.js';
 import { registerCheckCommand } from '../commands/check.js';
 import { registerDeleteCommand } from '../commands/delete.js';
@@ -15,6 +15,7 @@ import { registerUnbookmarkCommand } from '../commands/unbookmark.js';
 import { registerUserTweetsCommand } from '../commands/user-tweets.js';
 import { registerUserCommands } from '../commands/users.js';
 import { getCliVersion } from '../lib/version.js';
+import { backendCommandError, parseBackendArg } from './backend.js';
 import { type CliContext, collectCookieSource } from './shared.js';
 
 export const KNOWN_COMMANDS = new Set([
@@ -112,13 +113,49 @@ export function createProgram(ctx: CliContext): Command {
       `\n\n${ctx.colors.section('Config')}\n${ctx.colors.muted(
         `  Reads ${ctx.colors.argument('~/.config/bird/config.json5')} and ${ctx.colors.argument('./.birdrc.json5')} (JSON5)`,
       )}\n${ctx.colors.muted(
-        `  Supports: chromeProfile, chromeProfileDir, firefoxProfile, cookieSource, cookieTimeoutMs, timeoutMs, quoteDepth`,
+        `  Supports: chromeProfile, chromeProfileDir, firefoxProfile, cookieSource, cookieTimeoutMs, timeoutMs, quoteDepth, backend (auto|cookies|fxtwitter)`,
       )}\n\n${ctx.colors.section('Env')}\n${ctx.colors.muted(
         `  ${ctx.colors.option('NO_COLOR')}, ${ctx.colors.option('BIRD_TIMEOUT_MS')}, ${ctx.colors.option('BIRD_COOKIE_TIMEOUT_MS')}, ${ctx.colors.option('BIRD_QUOTE_DEPTH')}`,
       )}`,
   );
 
+  program.addHelpText('afterAll', () => {
+    const line = (text: string) => ctx.colors.muted(`  ${text}`);
+    return `\n\n${ctx.colors.section('Backends')}\n${[
+      `Pick with ${ctx.colors.option('--backend <auto|cookies|fxtwitter>')} or the config key backend (the flag wins). Default: auto.`,
+      'auto       Cookies when X cookies (auth_token and ct0) are found; otherwise FxTwitter for the commands it serves,',
+      '           with one info line on stderr saying so (cookie read errors, such as permission denied, are shown as',
+      '           warnings). Other commands then fail for missing credentials, as before.',
+      'cookies    X web GraphQL with your browser cookies, as before: every command. Requests run as your logged-in X account.',
+      'fxtwitter  Public FxTwitter API (api.fxtwitter.com): no login, reads no cookies, sends nothing to x.com GraphQL.',
+      '           No X account is involved, so no risk to yours. Public posts only (no protected accounts).',
+      'Commands on FxTwitter: read (and bird <id-or-url>), thread, replies, user-tweets. Every other command fails',
+      'with --backend fxtwitter before any request. A failure on one backend is never retried on the other.',
+      'Differences on FxTwitter:',
+      '  user-tweets: no --since/--until (they need X search); about 20 posts per page; a repost shows the original',
+      '    post and author.',
+      '  thread, replies: replies ranked by likes. FxTwitter cuts large conversations short: when a read ends with fewer',
+      "    direct replies than X's reply count (approximate: it also counts replies FxTwitter hides), a stderr note says",
+      '    the conversation may be incomplete; a read resumed with --cursor that ends says completeness is unchecked.',
+      "  thread opened at a reply: bird first reads that reply's conversation to find the root (one extra request).",
+      '  text: t.co links are expanded on both backends; FxTwitter also drops the t.co link of attached media.',
+      '  conversationId: missing for a reply read with read or user-tweets.',
+      '  --json-full: _raw holds the FxTwitter post object, whose shape differs from the GraphQL result.',
+      '  --cursor: a cursor from one backend does not work on the other.',
+    ]
+      .map(line)
+      .join('\n')}`;
+  });
+
   program
+    .addOption(
+      new Option(
+        '--backend <name>',
+        'Read backend: auto, cookies (login) or fxtwitter (no login; read, thread, replies, user-tweets only). See "Backends" in bird --help',
+      )
+        .argParser(parseBackendArg)
+        .default(ctx.config.backend, 'auto, or the config key backend'),
+    )
     .option('--auth-token <token>', 'Twitter auth_token cookie')
     .option('--ct0 <token>', 'Twitter ct0 cookie')
     .option('--chrome-profile <name>', 'Chrome profile name for cookie extraction', ctx.config.chromeProfile)
@@ -140,6 +177,12 @@ export function createProgram(ctx: CliContext): Command {
 
   program.hook('preAction', (_thisCommand, actionCommand) => {
     ctx.applyOutputFromCommand(actionCommand);
+    // Before the action, so a command FxTwitter cannot serve fails before any request.
+    const backendError = backendCommandError(actionCommand.name(), program.opts());
+    if (backendError) {
+      console.error(`${ctx.p('err')}${backendError}`);
+      process.exit(2);
+    }
   });
 
   registerHelpCommand(program, ctx);

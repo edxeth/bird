@@ -1,0 +1,241 @@
+{
+  "status": {
+    "type": "status",
+    "url": "https://x.com/XBusiness/status/2115492459862257788",
+    "id": "2115492459862257788",
+    "text": "https://x.com/i/article/2115470892306464768",
+    "raw_text": {
+      "text": "https://t.co/UUy2CUdmf8",
+      "display_text_range": [0, 23],
+      "facets": [
+        {
+          "type": "url",
+          "indices": [0, 23],
+          "original": "https://t.co/UUy2CUdmf8",
+          "replacement": "https://x.com/i/article/2115470892306464768",
+          "display": "x.com/i/article/2115…"
+        }
+      ]
+    },
+    "author": {
+      "screen_name": "XBusiness",
+      "url": "https://x.com/XBusiness",
+      "id": "121291606",
+      "followers": 1452515,
+      "following": 368,
+      "likes": 8323,
+      "media_count": 3133,
+      "statuses": 14429,
+      "name": "Business",
+      "description": "Get better at X. Get better at business.",
+      "raw_description": {
+        "text": "Get better at X. Get better at business.",
+        "facets": []
+      },
+      "location": "",
+      "banner_url": "https://pbs.twimg.com/profile_banners/121291606/1750687118",
+      "avatar_url": "https://pbs.twimg.com/profile_images/1937148284465770496/C36iyzqg_200x200.jpg",
+      "joined": "Tue Mar 09 01:53:22 +0000 2010",
+      "protected": false,
+      "website": {
+        "url": "http://business.x.com",
+        "display_url": "business.x.com"
+      },
+      "verification": {
+        "verified": true,
+        "verified_at": null,
+        "type": "organization"
+      },
+      "type": "profile"
+    },
+    "replies": 49,
+    "reposts": 107,
+    "likes": 860,
+    "bookmarks": 173,
+    "quotes": 17,
+    "embed_card": "tweet",
+    "created_at": "Wed Oct 28 17:14:41 +0000 2026",
+    "created_timestamp": 1793207681,
+    "possibly_sensitive": false,
+    "views": 252649,
+    "is_note_tweet": false,
+    "community_note": null,
+    "lang": null,
+    "replying_to": null,
+    "media": {},
+    "article": {
+      "created_at": "2026-10-28T17:14:40.000Z",
+      "modified_at": "2026-10-28T18:33:55.000Z",
+      "id": "2115470892306464768",
+      "title": "X Launches Elections Portal for Tracking 2026 US Midterm Polls, Forecasts, Results & Live Discussion",
+      "preview_text": "Built with nonpartisan data from Decision Desk HQ, X's new hub pairs live results and forecasts with real-time conversation\nX today announced the Elections Portal, a dedicated experience that brings",
+      "cover_media": {
+        "id": "QXBpTWVkaWE6DAAFCgABHVvLG+obwAAKAAIAAAAABzrDVgAA",
+        "media_id": "2115507770732822528",
+        "media_info": {
+          "__typename": "ApiImage",
+          "color_info": {
+            "palette": [
+              {
+                "percentage": 93.63,
+                "rgb": {
+                  "blue": 0,
+                  "green": 0,
+                  "red": 0
+                }
+              },
+              {
+                "percentage": 0.97,
+                "rgb": {
+                  "blue": 234,
+                  "green": 156,
+                  "red": 42
+                }
+              },
+              {
+                "percentage": 0.97,
+                "rgb": {
+                  "blue": 23,
+                  "green": 16,
+                  "red": 120
+                }
+              },
+              {
+                "percentage": 0.92,
+                "rgb": {
+                  "blue": 9,
+                  "green": 6,
+                  "red": 49
+                }
+              },
+              {
+                "percentage": 0.64,
+                "rgb": {
+                  "blue": 58,
+                  "green": 46,
+                  "red": 242
+                }
+              }
+            ]
+          },
+          "original_img_height": 1638,
+          "original_img_url": "https://pbs.twimg.com/media/HVvLG-obwAAQUr1.jpg",
+          "original_img_width": 4096
+        },
+        "media_key": "3_2115507770732822528"
+      },
+      "content": {
+        "blocks": [
+          {
+            "data": {},
+            "entityRanges": [],
+            "inlineStyleRanges": [
+              {
+                "length": 123,
+                "offset": 0,
+                "style": "Italic"
+              }
+            ],
+            "key": "85",
+            "text": "Built with nonpartisan data from Decision Desk HQ, X's new hub pairs live results and forecasts with real-time conversation",
+            "type": "unstyled"
+          },
+          {
+            "data": {},
+            "entityRanges": [
+              {
+                "key": 0,
+                "length": 16,
+                "offset": 205
+              }
+            ],
+            "inlineStyleRanges": [],
+            "key": "87",
+            "text": "X today announced the Elections Portal, a dedicated experience that brings election forecasting, polling, results, and real-time discussion together in one destination. Powered by nonpartisan data partner Decision Desk HQ, the portal lets users follow 2026 US midterm results as they come in, track probabilities, review polling, explore races state by state, and join race-specific conversations. ",
+            "type": "unstyled"
+          },
+          {
+            "data": {},
+            "entityRanges": [],
+            "inlineStyleRanges": [],
+            "key": "92",
+            "text": "Built for the full election cycle, the portal is organized into dedicated tabs for Senate, House, and Governor races, so users can dig into each contest in greater detail. An interactive map lets users tap any state to open its feed, live chat and race-by-race data, with race calls and results from Decision Desk HQ updating as votes are counted. ",
+            "type": "unstyled"
+          },
+          {
+            "data": {},
+            "entityRanges": [],
+            "inlineStyleRanges": [],
+            "key": "94",
+            "text": "Key Features",
+            "type": "header-one"
+          },
+          {
+            "data": {},
+            "entityRanges": [],
+            "inlineStyleRanges": [
+              {
+                "length": 20,
+                "offset": 0,
+                "style": "Bold"
+              }
+            ],
+            "key": "97",
+            "text": "Dedicated Race Tabs: Separate views for Senate, House and Governor races, each featuring results, models, polling and discussion. ",
+            "type": "unordered-list-item"
+          },
+          {
+            "data": {},
+            "entityRanges": [],
+            "inlineStyleRanges": [
+              {
+                "length": 22,
+                "offset": 0,
+                "style": "Bold"
+              }
+            ],
+            "key": "100",
+            "text": "Interactive State Map: Tap any state to explore its related feed and election data for Senate, House, and Governor races.",
+            "type": "unordered-list-item"
+          }
+        ],
+        "entityMap": [
+          {
+            "key": "0",
+            "value": {
+              "data": {
+                "url": "https://x.com/DecisionDeskHQ"
+              },
+              "mutability": "Mutable",
+              "type": "LINK"
+            }
+          },
+          {
+            "key": "1",
+            "value": {
+              "data": {
+                "url": "https://x.com/i/election/104725482743328773"
+              },
+              "mutability": "Mutable",
+              "type": "LINK"
+            }
+          },
+          {
+            "key": "2",
+            "value": {
+              "data": {
+                "url": "https://x.com/XBusiness"
+              },
+              "mutability": "Mutable",
+              "type": "LINK"
+            }
+          }
+        ]
+      },
+      "media_entities": []
+    },
+    "provider": "twitter",
+    "reposted_by": null
+  },
+  "code": 200
+}

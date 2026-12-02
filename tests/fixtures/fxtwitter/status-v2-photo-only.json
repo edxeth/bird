@@ -1,0 +1,108 @@
+{
+  "status": {
+    "type": "status",
+    "url": "https://x.com/vo1twasdowned/status/1964084223871971826",
+    "id": "1964084223871971826",
+    "text": "",
+    "raw_text": {
+      "text": "https://t.co/qRY485mz9N",
+      "display_text_range": [0, 0],
+      "facets": [
+        {
+          "type": "media",
+          "indices": [0, 23],
+          "id": "1964084201302405120",
+          "display": "pic.x.com/qRY485mz9N",
+          "original": "https://t.co/qRY485mz9N",
+          "replacement": "https://x.com/vo1twasdowned/status/1964084223871971826/photo/1"
+        }
+      ]
+    },
+    "author": {
+      "screen_name": "vo1twasdowned",
+      "url": "https://x.com/vo1twasdowned",
+      "id": "1787311459174588417",
+      "followers": 309,
+      "following": 177,
+      "likes": 5503,
+      "media_count": 507,
+      "statuses": 2696,
+      "name": "Volt 🇵🇸",
+      "description": "24 | They/Them | Polish asf 🇵🇱🇵🇱| vo1tair_shibuya on Fortnite | I like Foxes 🦊| Supernatural, ZZZ & Assassin's Creed enjoyer | Doom 3 Addict | Metalhead |",
+      "raw_description": {
+        "text": "24 | They/Them | Polish asf 🇵🇱🇵🇱| vo1tair_shibuya on Fortnite | I like Foxes 🦊| Supernatural, ZZZ & Assassin's Creed enjoyer | Doom 3 Addict | Metalhead |",
+        "facets": []
+      },
+      "location": "ilmgf",
+      "banner_url": "https://pbs.twimg.com/profile_banners/1787311459174588417/1786144048",
+      "avatar_url": "https://pbs.twimg.com/profile_images/2085865423900200960/wVWkzrd9_200x200.jpg",
+      "joined": "Mon May 06 02:40:47 +0000 2024",
+      "protected": false,
+      "website": null,
+      "verification": { "verified": false, "verified_at": null, "type": null },
+      "type": "profile"
+    },
+    "replies": 5,
+    "reposts": 336,
+    "likes": 2727,
+    "bookmarks": 204,
+    "quotes": 38,
+    "embed_card": "summary_large_image",
+    "created_at": "Fri Sep 05 21:52:24 +0000 2025",
+    "created_timestamp": 1757109144,
+    "possibly_sensitive": false,
+    "views": 57653,
+    "is_note_tweet": false,
+    "community_note": null,
+    "lang": null,
+    "replying_to": null,
+    "media": {
+      "all": [
+        {
+          "type": "photo",
+          "id": "1964084201302405120",
+          "url": "https://pbs.twimg.com/media/G0HULMeWMAA-IGM.png?name=orig",
+          "width": 736,
+          "height": 515
+        }
+      ],
+      "photos": [
+        {
+          "type": "photo",
+          "id": "1964084201302405120",
+          "url": "https://pbs.twimg.com/media/G0HULMeWMAA-IGM.png?name=orig",
+          "width": 736,
+          "height": 515
+        }
+      ]
+    },
+    "provider": "twitter",
+    "reposted_by": null
+  },
+  "thread": null,
+  "author": {
+    "screen_name": "vo1twasdowned",
+    "url": "https://x.com/vo1twasdowned",
+    "id": "1787311459174588417",
+    "followers": 309,
+    "following": 177,
+    "likes": 5503,
+    "media_count": 507,
+    "statuses": 2696,
+    "name": "Volt 🇵🇸",
+    "description": "24 | They/Them | Polish asf 🇵🇱🇵🇱| vo1tair_shibuya on Fortnite | I like Foxes 🦊| Supernatural, ZZZ & Assassin's Creed enjoyer | Doom 3 Addict | Metalhead |",
+    "raw_description": {
+      "text": "24 | They/Them | Polish asf 🇵🇱🇵🇱| vo1tair_shibuya on Fortnite | I like Foxes 🦊| Supernatural, ZZZ & Assassin's Creed enjoyer | Doom 3 Addict | Metalhead |",
+      "facets": []
+    },
+    "location": "ilmgf",
+    "banner_url": "https://pbs.twimg.com/profile_banners/1787311459174588417/1786144048",
+    "avatar_url": "https://pbs.twimg.com/profile_images/2085865423900200960/wVWkzrd9_200x200.jpg",
+    "joined": "Mon May 06 02:40:47 +0000 2024",
+    "protected": false,
+    "website": null,
+    "verification": { "verified": false, "verified_at": null, "type": null },
+    "type": "profile"
+  },
+  "code": 200
+}

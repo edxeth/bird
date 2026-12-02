@@ -23,15 +23,28 @@ export interface GraphqlMediaEntity {
   };
 }
 
+/** A link entity of a post: `url` is the t.co link in the text, `expanded_url` its destination. */
+export interface GraphqlUrlEntity {
+  url?: string;
+  expanded_url?: string;
+  display_url?: string;
+}
+
 export type GraphqlTweetResult = {
   __typename?: string;
   rest_id?: string;
+  /** View count; X sends `count` as a decimal string, and none for posts without counted views. */
+  views?: {
+    count?: string;
+    state?: string;
+  };
   legacy?: {
     full_text?: string;
     created_at?: string;
     reply_count?: number;
     retweet_count?: number;
     favorite_count?: number;
+    quote_count?: number;
     conversation_id_str?: string;
     in_reply_to_status_id_str?: string | null;
     // Present only on reposts; holds the original post.
@@ -40,6 +53,7 @@ export type GraphqlTweetResult = {
     };
     entities?: {
       media?: GraphqlMediaEntity[];
+      urls?: GraphqlUrlEntity[];
     };
     extended_entities?: {
       media?: GraphqlMediaEntity[];
@@ -65,6 +79,10 @@ export type GraphqlTweetResult = {
     note_tweet_results?: {
       result?: {
         text?: string;
+        /** Link entities of the long text (the legacy entities cover only its first 280 characters). */
+        entity_set?: {
+          urls?: GraphqlUrlEntity[];
+        };
         richtext?: {
           text?: string;
         };
@@ -263,7 +281,11 @@ export interface TweetMedia {
   durationMs?: number;
 }
 
-export interface TweetData {
+/**
+ * A post as bird returns it. `TRaw` is the type of `_raw` (--json-full): the GraphQL result for TwitterClient; the
+ * CLI's FxTwitter backend puts the FxTwitter post object there.
+ */
+export interface TweetData<TRaw = GraphqlTweetResult> {
   id: string;
   text: string;
   author: {
@@ -275,10 +297,14 @@ export interface TweetData {
   replyCount?: number;
   retweetCount?: number;
   likeCount?: number;
+  /** Quote posts of this post. */
+  quoteCount?: number;
+  /** Views X counted; undefined when X shows no view count for the post. */
+  viewCount?: number;
   conversationId?: string;
   inReplyToStatusId?: string;
   // Optional quoted tweet; depth controlled by quoteDepth (default: 1).
-  quotedTweet?: TweetData;
+  quotedTweet?: TweetData<TRaw>;
   // Media attachments (photos, videos, GIFs)
   media?: TweetMedia[];
   // Article metadata (for Twitter Articles / long-form posts)
@@ -286,8 +312,8 @@ export interface TweetData {
     title: string;
     previewText?: string;
   };
-  // Raw GraphQL tweet result (only when includeRaw is enabled)
-  _raw?: GraphqlTweetResult;
+  // Raw post object of the backend (only when includeRaw is enabled)
+  _raw?: TRaw;
 }
 
 export interface TweetWithMeta extends TweetData {
@@ -297,16 +323,16 @@ export interface TweetWithMeta extends TweetData {
   threadRootId: string | null;
 }
 
-export interface GetTweetResult {
+export interface GetTweetResult<TRaw = GraphqlTweetResult> {
   success: boolean;
-  tweet?: TweetData;
+  tweet?: TweetData<TRaw>;
   error?: string;
 }
 
-export type SearchResult =
+export type SearchResult<TRaw = GraphqlTweetResult> =
   | {
       success: true;
-      tweets: TweetData[];
+      tweets: TweetData<TRaw>[];
       /** Cursor for fetching the next page of results */
       nextCursor?: string;
       /**
@@ -319,7 +345,7 @@ export type SearchResult =
   | {
       success: false;
       error: string;
-      tweets?: TweetData[];
+      tweets?: TweetData<TRaw>[];
       /** Cursor for fetching the next page of results */
       nextCursor?: string;
     };

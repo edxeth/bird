@@ -24,6 +24,26 @@ const TWITTER_URL = 'https://x.com/';
 const TWITTER_ORIGINS: string[] = ['https://x.com/', 'https://twitter.com/'];
 const DEFAULT_COOKIE_TIMEOUT_MS = 30_000;
 
+// Warnings that only say a cookie store does not exist, or that it holds no X login cookies (sweet-cookie 0.1.0
+// providers and this module). Anything else is a failure to read cookies that may exist: permission, Keychain or keyring
+// errors, unreadable databases, and missing decryption state such as "Chrome Local State file not found." (the store
+// exists, but its key file is missing).
+const NOT_FOUND_NOTICES: readonly RegExp[] = [
+  /^(?:Chrome|Edge|Firefox) cookies database not found\.$/,
+  /^Safari Cookies\.binarycookies not found\.$/,
+  /^No Twitter cookies found in (?:Safari|Chrome|Firefox)\. /,
+  /^Missing (?:auth_token|ct0) - provide via /,
+];
+
+/**
+ * True when a resolveCredentials warning only reports that no cookies were found (no browser, no cookie store, not
+ * logged in), false for a real extraction failure (permission denied, keyring or Keychain errors, unreadable
+ * databases) and for any warning this list does not know.
+ */
+export function isCookiesNotFoundNotice(warning: string): boolean {
+  return NOT_FOUND_NOTICES.some((pattern) => pattern.test(warning));
+}
+
 function normalizeValue(value: unknown): string | null {
   if (typeof value !== 'string') {
     return null;

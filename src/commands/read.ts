@@ -1,13 +1,13 @@
 import type { Command } from 'commander';
+import { printPartialConversationNote, resolveReadBackendOrExit } from '../cli/backend.js';
 import { parsePaginationFlags } from '../cli/pagination.js';
 import { type CliContext, markdownOption, obsidianOption, resolveTweetIdOrExit } from '../cli/shared.js';
 import { formatStatsLine, resolveTweetOutputFormat } from '../lib/output.js';
-import { TwitterClient } from '../lib/twitter-client.js';
 
 export function registerReadCommands(program: Command, ctx: CliContext): void {
   program
     .command('read')
-    .description('Read/fetch a tweet by ID or URL')
+    .description('Read/fetch a tweet by ID or URL (works without login)')
     .argument('<tweet-id-or-url>', 'Tweet ID or URL to read')
     .option('--json', 'Output as JSON')
     .option('--json-full', 'Output as JSON with full raw API response in _raw field')
@@ -21,18 +21,7 @@ export function registerReadCommands(program: Command, ctx: CliContext): void {
       const format = resolveTweetOutputFormat(cmdOpts);
       const tweetId = await resolveTweetIdOrExit(ctx, tweetIdOrUrl, timeoutMs);
 
-      const { cookies, warnings } = await ctx.resolveCredentialsFromOptions(opts);
-
-      for (const warning of warnings) {
-        console.error(`${ctx.p('warn')}${warning}`);
-      }
-
-      if (!cookies.authToken || !cookies.ct0) {
-        console.error(`${ctx.p('err')}Missing required credentials`);
-        process.exit(1);
-      }
-
-      const client = new TwitterClient({ cookies, timeoutMs, quoteDepth });
+      const { client } = await resolveReadBackendOrExit(ctx, opts, { timeoutMs, quoteDepth });
       const includeRaw = cmdOpts.jsonFull ?? false;
       const result = await client.getTweet(tweetId, { includeRaw });
 
@@ -53,7 +42,7 @@ export function registerReadCommands(program: Command, ctx: CliContext): void {
 
   program
     .command('replies')
-    .description('List replies to a tweet (by ID or URL)')
+    .description('List replies to a tweet (by ID or URL; works without login)')
     .argument('<tweet-id-or-url>', 'Tweet ID or URL')
     .option('--all', 'Fetch all replies (paged)')
     .option('--max-pages <number>', 'Fetch N pages (implies pagination)')
@@ -86,18 +75,7 @@ export function registerReadCommands(program: Command, ctx: CliContext): void {
         }
         const tweetId = await resolveTweetIdOrExit(ctx, tweetIdOrUrl, timeoutMs);
 
-        const { cookies, warnings } = await ctx.resolveCredentialsFromOptions(opts);
-
-        for (const warning of warnings) {
-          console.error(`${ctx.p('warn')}${warning}`);
-        }
-
-        if (!cookies.authToken || !cookies.ct0) {
-          console.error(`${ctx.p('err')}Missing required credentials`);
-          process.exit(1);
-        }
-
-        const client = new TwitterClient({ cookies, timeoutMs, quoteDepth });
+        const { client } = await resolveReadBackendOrExit(ctx, opts, { timeoutMs, quoteDepth });
         const includeRaw = cmdOpts.jsonFull ?? false;
 
         const result = pagination.usePagination
@@ -117,6 +95,7 @@ export function registerReadCommands(program: Command, ctx: CliContext): void {
             startCursor: pagination.cursor,
           });
         }
+        printPartialConversationNote(ctx, result);
 
         if (!result.success) {
           console.error(`${ctx.p('err')}Failed to fetch replies: ${result.error}`);
@@ -127,7 +106,7 @@ export function registerReadCommands(program: Command, ctx: CliContext): void {
 
   program
     .command('thread')
-    .description('Show the full conversation thread containing the tweet')
+    .description('Show the full conversation thread containing the tweet (works without login)')
     .argument('<tweet-id-or-url>', 'Tweet ID or URL')
     .option('--all', 'Fetch all thread tweets (paged)')
     .option('--max-pages <number>', 'Fetch N pages (implies pagination)')
@@ -160,18 +139,7 @@ export function registerReadCommands(program: Command, ctx: CliContext): void {
         }
         const tweetId = await resolveTweetIdOrExit(ctx, tweetIdOrUrl, timeoutMs);
 
-        const { cookies, warnings } = await ctx.resolveCredentialsFromOptions(opts);
-
-        for (const warning of warnings) {
-          console.error(`${ctx.p('warn')}${warning}`);
-        }
-
-        if (!cookies.authToken || !cookies.ct0) {
-          console.error(`${ctx.p('err')}Missing required credentials`);
-          process.exit(1);
-        }
-
-        const client = new TwitterClient({ cookies, timeoutMs, quoteDepth });
+        const { client } = await resolveReadBackendOrExit(ctx, opts, { timeoutMs, quoteDepth });
         const includeRaw = cmdOpts.jsonFull ?? false;
 
         const result = pagination.usePagination
@@ -191,6 +159,7 @@ export function registerReadCommands(program: Command, ctx: CliContext): void {
             startCursor: pagination.cursor,
           });
         }
+        printPartialConversationNote(ctx, result);
 
         if (!result.success) {
           console.error(`${ctx.p('err')}Failed to fetch thread: ${result.error}`);

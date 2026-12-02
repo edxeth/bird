@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- Global `--backend <auto|cookies|fxtwitter>` (also the config key `backend`; the flag wins) to read without an X login through the public FxTwitter API (`api.fxtwitter.com`). `auto` (default) keeps the cookies backend when `auth_token` and `ct0` are found and otherwise reads via FxTwitter, saying so in one stderr line; `cookies` is the previous behavior; `fxtwitter` reads no cookies and sends nothing to X's GraphQL API. FxTwitter serves `read` (and the `bird <id-or-url>` shorthand), `thread` and `replies` (`/2/conversation`; replies are the direct replies, as with cookies) and `user-tweets` (`/2/profile/id:<id>/statuses`); every other command, and `user-tweets --since/--until`, fails with `--backend fxtwitter` before any request. There is no fallback between backends after the choice. Paging flags work with FxTwitter cursors (not interchangeable with X cursors); `--json-full` puts the FxTwitter post object in `_raw`. `thread` opened at a reply reads the root's conversation, so other branches are included. When a FxTwitter conversation read ends with fewer direct replies than X's (approximate) reply count, a stderr note says the conversation may be incomplete; a read resumed with `--cursor` that ends says completeness cannot be checked. Malformed FxTwitter pages and redirects are errors (bird does not follow FxTwitter redirects). In `auto`, real cookie extraction failures (permission denied, keyring errors) are still printed as warnings before the info line. The top-level help has a "Backends" section with the differences.
+- `viewCount` and `quoteCount` on posts (JSON, library `TweetData`), shown in the `read` stats line (when known) and in Markdown/Obsidian output.
+
+### Changed
+
+- t.co links in post text (also long posts and quoted posts) are replaced by their destination URLs from X's link entities; the t.co link of attached media stays as before.
+- Library types: `TweetData`, `GetTweetResult` and `SearchResult` take an optional type parameter for `_raw` (default: the GraphQL result, as before).
+
 ## 0.9.0 — 2026-12-02
 
 ### Added
