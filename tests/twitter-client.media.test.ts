@@ -101,4 +101,64 @@ describe('TwitterClient uploadMedia', () => {
     const [statusUrl] = mockFetch.mock.calls[3];
     expect(String(statusUrl)).toContain('command=STATUS');
   });
+
+  // Q6 (lead media-upload/L-gives-up-as-ready): an upload that X has not finished after 20 status checks fails, so
+  // the post that would carry it is not sent; a failure on the last check fails too.
+  it.each([
+    ['still processing', { state: 'in_progress', check_after_secs: 1 }, 'did not finish'],
+    ['failed', { state: 'failed', error: { message: 'bad video' } }, 'bad video'],
+  ])('fails when the 20th status check says %s', async (_label, lastInfo, error) => {
+    vi.spyOn(TwitterClient.prototype as unknown as { sleep: (ms: number) => Promise<void> }, 'sleep').mockResolvedValue(
+      undefined,
+    );
+    const processing = {
+      ok: true,
+      json: async () => ({ processing_info: { state: 'in_progress', check_after_secs: 1 } }),
+    };
+    mockFetch
+      .mockResolvedValueOnce({ ok: true, json: async () => ({ media_id_string: '777' }) })
+      .mockResolvedValueOnce({ ok: true })
+      .mockResolvedValueOnce(processing);
+    for (let check = 1; check < 20; check += 1) {
+      mockFetch.mockResolvedValueOnce(processing);
+    }
+    mockFetch.mockResolvedValueOnce({ ok: true, json: async () => ({ processing_info: lastInfo }) });
+
+    const client = new TwitterClient({ cookies: validCookies });
+    const result = await client.uploadMedia({ data: new Uint8Array([1, 2, 3]), mimeType: 'video/mp4' });
+
+    expect(mockFetch).toHaveBeenCalledTimes(23);
+    expect(result.success).toBe(false);
+    expect(result.error).toContain(error);
+  });
+
+  // Review F3: once processing started, a STATUS reply without processing_info says nothing about the upload. It
+  // counts as a check that did not finish, on the last check and on an earlier one.
+  it.each([
+    ['the 20th', [20]],
+    ['an earlier', [5]],
+  ])('fails when %s STATUS reply lacks processing_info and X never finishes', async (_label, emptyChecks) => {
+    vi.spyOn(TwitterClient.prototype as unknown as { sleep: (ms: number) => Promise<void> }, 'sleep').mockResolvedValue(
+      undefined,
+    );
+    const processing = {
+      ok: true,
+      json: async () => ({ processing_info: { state: 'in_progress', check_after_secs: 1 } }),
+    };
+    const empty = { ok: true, json: async () => ({}) };
+    mockFetch
+      .mockResolvedValueOnce({ ok: true, json: async () => ({ media_id_string: '777' }) })
+      .mockResolvedValueOnce({ ok: true })
+      .mockResolvedValueOnce(processing);
+    for (let check = 1; check <= 20; check += 1) {
+      mockFetch.mockResolvedValueOnce(emptyChecks.includes(check) ? empty : processing);
+    }
+
+    const client = new TwitterClient({ cookies: validCookies });
+    const result = await client.uploadMedia({ data: new Uint8Array([1, 2, 3]), mimeType: 'video/mp4' });
+
+    expect(mockFetch).toHaveBeenCalledTimes(23);
+    expect(result.success).toBe(false);
+    expect(result.error).toContain('did not finish');
+  });
 });

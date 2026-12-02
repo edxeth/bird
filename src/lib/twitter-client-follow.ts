@@ -1,11 +1,15 @@
+import { runtimeQueryIds } from './runtime-query-ids.js';
 import type { AbstractConstructor, Mixin, TwitterClientBase } from './twitter-client-base.js';
-import { TWITTER_API_BASE } from './twitter-client-constants.js';
+import { QUERY_IDS, TWITTER_API_BASE } from './twitter-client-constants.js';
 import type { FollowMutationResult } from './twitter-client-types.js';
 
 export interface TwitterClientFollowMethods {
   follow(userId: string): Promise<FollowMutationResult>;
   unfollow(userId: string): Promise<FollowMutationResult>;
 }
+
+const FOLLOW_FALLBACK_QUERY_IDS = ['8h9JVdV8dlSyqyRDJEPCsA', 'OPwKc1HXnBT_bWXfAlo-9g'];
+const UNFOLLOW_FALLBACK_QUERY_IDS = ['ppXWuagMNXgvzx6WoXBW0Q'];
 
 export function withFollow<TBase extends AbstractConstructor<TwitterClientBase>>(
   Base: TBase,
@@ -75,8 +79,9 @@ export function withFollow<TBase extends AbstractConstructor<TwitterClientBase>>
               const errorData = JSON.parse(text) as { errors?: Array<{ code: number; message: string }> };
               if (errorData.errors && errorData.errors.length > 0) {
                 const error = errorData.errors[0];
-                // Code 160: Already following / already not following
-                if (error.code === 160) {
+                // Code 160: already following. That is the goal of a follow, but for an unfollow it says the user still
+                // follows the account, so the unfollow goes on with its next route.
+                if (error.code === 160 && action === 'create') {
                   return { success: true };
                 }
                 // Code 162: Blocked from following
@@ -138,6 +143,9 @@ export function withFollow<TBase extends AbstractConstructor<TwitterClientBase>>
         let lastError: string | undefined;
         let had404 = false;
         const queryIds = await this.getFollowQueryIds(follow);
+        if (queryIds.length === 0) {
+          lastError = `no ${operationName} query ID is known that is not a ${follow ? 'unfollow' : 'follow'} query ID`;
+        }
 
         for (const queryId of queryIds) {
           const url = `${TWITTER_API_BASE}/${queryId}/${operationName}`;
@@ -217,11 +225,19 @@ export function withFollow<TBase extends AbstractConstructor<TwitterClientBase>>
     }
 
     private async getFollowQueryIds(follow: boolean): Promise<string[]> {
-      const primary = await this.getQueryId(follow ? 'CreateFriendship' : 'DestroyFriendship');
-      const fallbacks = follow
-        ? ['8h9JVdV8dlSyqyRDJEPCsA', 'OPwKc1HXnBT_bWXfAlo-9g']
-        : ['ppXWuagMNXgvzx6WoXBW0Q', '8h9JVdV8dlSyqyRDJEPCsA'];
-      return Array.from(new Set([primary, ...fallbacks]));
+      // Each direction sends only its own codes: a follow code would follow the account instead of unfollowing it,
+      // and the other way round. A cached code is used only when discovery paired it with its operation inside one
+      // object (verified); codes from older caches are not. A built-in or verified code of the other operation is
+      // never sent; an unverified one cannot veto a code.
+      const own = follow ? 'CreateFriendship' : 'DestroyFriendship';
+      const other = follow ? 'DestroyFriendship' : 'CreateFriendship';
+      const ownFallback = follow ? FOLLOW_FALLBACK_QUERY_IDS : UNFOLLOW_FALLBACK_QUERY_IDS;
+      const otherFallback = follow ? UNFOLLOW_FALLBACK_QUERY_IDS : FOLLOW_FALLBACK_QUERY_IDS;
+      const otherCodes = new Set([QUERY_IDS[other], ...otherFallback, await runtimeQueryIds.getVerifiedQueryId(other)]);
+      const cached = await runtimeQueryIds.getVerifiedQueryId(own);
+      return Array.from(new Set([cached, QUERY_IDS[own], ...ownFallback])).filter(
+        (code): code is string => code !== null && !otherCodes.has(code),
+      );
     }
   }
 

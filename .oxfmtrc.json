@@ -14,5 +14,5 @@
     "newlinesBetween": false
   },
   "sortPackageJson": false,
-  "ignorePatterns": ["bun.lock"]
+  "ignorePatterns": ["bun.lock", "design/state-machines.json", "design/state-machines.md", "design/state-machines/**"]
 }

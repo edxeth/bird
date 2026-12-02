@@ -1,3 +1,4 @@
+import { lookUpStatus } from './delete-item-machine.js';
 import type { TweetData } from './twitter-client-types.js';
 import { unwrapTweetResult } from './twitter-client-utils.js';
 
@@ -6,7 +7,7 @@ export type DeleteAction = 'delete' | 'undo-repost';
 /**
  * planned: selected; with --yes it will run.
  * done: X accepted the request.
- * skipped: excluded by a filter; not an error.
+ * skipped: excluded by a filter, or kept because undoing the user's repost of it failed; not an error.
  * failed: requested but cannot or did not run; the command exits 1.
  */
 export type DeleteItemStatus = 'planned' | 'done' | 'skipped' | 'failed';
@@ -91,14 +92,14 @@ export function planDeleteItem(
   if (tweet.authorId !== options.accountId) {
     return {
       ...base,
-      status: options.explicit ? 'failed' : 'skipped',
+      status: lookUpStatus(tweet.id, options.explicit ? 'LOOK_UP_FAILS' : 'FOUND_EXCLUDED'),
       reason: `not a post of the logged-in account (author @${tweet.author.username})`,
     };
   }
 
   const filterReason = dateFilterReason(tweet.createdAt, options.filters);
   if (filterReason) {
-    return { ...base, status: 'skipped', reason: filterReason };
+    return { ...base, status: lookUpStatus(tweet.id, 'FOUND_EXCLUDED'), reason: filterReason };
   }
 
   // _raw is the result as X sent it; a timeline may wrap it as TweetWithVisibilityResults ({ tweet: {...} }).
@@ -106,10 +107,10 @@ export function planDeleteItem(
   if (repostOf) {
     const sourceId = unwrapTweetResult(repostOf.result)?.rest_id;
     if (!sourceId) {
-      return { ...base, status: 'failed', reason: 'repost without an original post ID' };
+      return { ...base, status: lookUpStatus(tweet.id, 'LOOK_UP_FAILS'), reason: 'repost without an original post ID' };
     }
-    return { ...base, status: 'planned', action: 'undo-repost', sourceId };
+    return { ...base, status: lookUpStatus(tweet.id, 'FOUND_OWN'), action: 'undo-repost', sourceId };
   }
 
-  return { ...base, status: 'planned', action: 'delete' };
+  return { ...base, status: lookUpStatus(tweet.id, 'FOUND_OWN'), action: 'delete' };
 }

@@ -6,6 +6,7 @@
 
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import { collectTargetQueryIds } from '../src/lib/query-id-extract.js';
 
 const TARGET_OPERATIONS = [
   'CreateTweet',
@@ -41,31 +42,6 @@ const DISCOVERY_PAGES = [
 ];
 
 const BUNDLE_URL_REGEX = /https:\/\/abs\.twimg\.com\/responsive-web\/client-web(?:-legacy)?\/[A-Za-z0-9.-]+\.js/g;
-
-const OPERATION_PATTERNS = [
-  // Modern bundles export operations like:
-  //   e.exports={queryId:"...",operationName:"CreateTweet",operationType:"mutation",...}
-  {
-    regex: /e\.exports=\{queryId\s*:\s*["']([^"']+)["']\s*,\s*operationName\s*:\s*["']([^"']+)["']/gs,
-    operationGroup: 2,
-    queryIdGroup: 1,
-  },
-  {
-    regex: /e\.exports=\{operationName\s*:\s*["']([^"']+)["']\s*,\s*queryId\s*:\s*["']([^"']+)["']/gs,
-    operationGroup: 1,
-    queryIdGroup: 2,
-  },
-  {
-    regex: /operationName\s*[:=]\s*["']([^"']+)["'](.{0,4000}?)queryId\s*[:=]\s*["']([^"']+)["']/gs,
-    operationGroup: 1,
-    queryIdGroup: 3,
-  },
-  {
-    regex: /queryId\s*[:=]\s*["']([^"']+)["'](.{0,4000}?)operationName\s*[:=]\s*["']([^"']+)["']/gs,
-    operationGroup: 3,
-    queryIdGroup: 1,
-  },
-] as const;
 
 const QUERY_IDS_PATH = path.resolve(process.cwd(), 'src/lib/query-ids.json');
 const HEADERS = {
@@ -128,36 +104,19 @@ async function discoverBundles(): Promise<string[]> {
   return discovered;
 }
 
+// Pairs names and codes as the runtime cache does (src/lib/query-id-extract.ts): only keys of one object literal.
 function extractOperations(
   bundleContents: string,
   bundleLabel: string,
   targets: Set<OperationName>,
   discovered: Map<OperationName, DiscoveredOperation>,
 ): void {
-  for (const pattern of OPERATION_PATTERNS) {
-    pattern.regex.lastIndex = 0; // reset stateful regex
-    let match: RegExpExecArray | null;
-    while ((match = pattern.regex.exec(bundleContents)) !== null) {
-      const operationName = match[pattern.operationGroup];
-      const queryId = match[pattern.queryIdGroup];
-      if (!operationName || !queryId) {
-        continue;
-      }
-
-      if (!targets.has(operationName as OperationName)) {
-        continue;
-      }
-      if (!/^[a-zA-Z0-9_-]+$/.test(queryId)) {
-        continue;
-      }
-      const op = operationName as OperationName;
-      if (discovered.has(op)) {
-        continue;
-      }
+  const found = new Map<string, string>();
+  collectTargetQueryIds(bundleContents, targets, found);
+  for (const [name, queryId] of found) {
+    const op = name as OperationName;
+    if (!discovered.has(op)) {
       discovered.set(op, { queryId, bundle: bundleLabel });
-      if (discovered.size === targets.size) {
-        return;
-      }
     }
   }
 }

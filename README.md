@@ -252,6 +252,7 @@ Delete flags:
 - `--yes`: really delete. Without it the command only prints the plan.
 - `--json`: print `{ dryRun, account, items[], nextCursor?, error? }` (`error` is set when the timeline could not be read; nothing was changed then); each item has `id`, `status` (`planned`, `done`, `skipped`, `failed`), `action` (`delete` or `undo-repost`), `sourceId` for reposts, `createdAt`, `text`, and `reason`.
 - A requested post that X cannot find (for example, deleted by an earlier run) is skipped, not failed, so a rerun with the same IDs exits 0 when nothing is left to do.
+- Reposts are undone before posts are deleted. When undoing your repost of a post fails, the run does not delete that post: it is skipped with the reason, and the other posts are deleted.
 - Own posts are deleted; own reposts are undone (the original stays). Posts by other accounts are never touched; a requested one counts as failed. Exit 1 if any post failed or the account or timeline could not be read; exit 2 for invalid arguments or `delete` options (a malformed global option exits 1, as for every command). Post URLs must be `x.com` or `twitter.com` status URLs.
 - X reports success for `DeleteTweet` even when the ID does not exist, so `bird` reads every post and checks its author against the logged-in account before it changes anything.
 

@@ -2,6 +2,9 @@ import type { AbstractConstructor, Mixin, TwitterClientBase } from './twitter-cl
 import { TWITTER_MEDIA_METADATA_URL, TWITTER_UPLOAD_URL } from './twitter-client-constants.js';
 import type { UploadMediaResult } from './twitter-client-types.js';
 
+// Status checks while X processes an upload; an upload not finished after them fails.
+const MAX_STATUS_CHECKS = 20;
+
 export interface TwitterClientMediaMethods {
   uploadMedia(input: { data: Uint8Array; mimeType: string; alt?: string }): Promise<UploadMediaResult>;
 }
@@ -104,11 +107,18 @@ export function withMedia<TBase extends AbstractConstructor<TwitterClientBase>>(
 
         const info = finalizeBody.processing_info;
         if (info?.state && info.state !== 'succeeded') {
+          // Processing started: only a STATUS reply that says succeeded lets the media be posted.
           let attempts = 0;
-          while (attempts < 20) {
+          while (info.state !== 'succeeded') {
             if (info.state === 'failed') {
               const msg = info.error?.message || info.error?.name || 'Media processing failed';
               return { success: false, error: msg };
+            }
+            if (attempts === MAX_STATUS_CHECKS) {
+              return {
+                success: false,
+                error: `Media processing did not finish after ${MAX_STATUS_CHECKS} status checks (state: ${info.state ?? 'unknown'})`,
+              };
             }
             const delaySecs = Number.isFinite(info.check_after_secs) ? Math.max(1, info.check_after_secs as number) : 2;
             await this.sleep(delaySecs * 1000);
@@ -134,16 +144,13 @@ export function withMedia<TBase extends AbstractConstructor<TwitterClientBase>>(
                 error?: { message?: string; name?: string };
               };
             };
-            if (!statusBody.processing_info) {
-              break;
-            }
-            info.state = statusBody.processing_info.state;
-            info.check_after_secs = statusBody.processing_info.check_after_secs;
-            info.error = statusBody.processing_info.error;
-            if (info.state === 'succeeded') {
-              break;
-            }
             attempts += 1;
+            // A reply without processing_info says nothing about the upload: it counts as a check that did not finish.
+            if (statusBody.processing_info) {
+              info.state = statusBody.processing_info.state;
+              info.check_after_secs = statusBody.processing_info.check_after_secs;
+              info.error = statusBody.processing_info.error;
+            }
           }
         }
 

@@ -2,6 +2,10 @@
   "$schema": "./node_modules/fallow/schema.json",
   // The GitHub Pages site loads these from docs/*.html, which fallow does not follow.
   "entry": ["docs/assets/site.js", "docs/assets/site.css"],
+  // Written by the implicit-to-explicit ledger tool (design/state-machines.json); the checker loads the views itself.
+  "ignorePatterns": ["design/state-machines/**"],
+  // The ledger's conform check (design/state-machines.json) loads this machine; no module of bird imports it.
+  "ignoreExports": [{ "file": "src/lib/delete-item-machine.ts", "exports": ["deleteItemMachine"] }],
   "rules": {
     "unused-dev-dependencies": "error",
     "unused-optional-dependencies": "error",

@@ -1,5 +1,6 @@
 import type { Command, CommanderError } from 'commander';
 import type { CliContext } from '../cli/shared.js';
+import { deletionStatus, lookUpStatus } from '../lib/delete-item-machine.js';
 import { type DeleteItem, parseDateFlag, planDeleteItem } from '../lib/delete-plan.js';
 import { TWEET_NOT_FOUND_ERROR } from '../lib/twitter-client-tweet-detail.js';
 import { TwitterClient } from '../lib/twitter-client.js';
@@ -125,6 +126,14 @@ export function registerDeleteCommand(program: Command, ctx: CliContext): void {
         ].join('\n')}\n\n${ctx.colors.section('Safety and exit codes')}\n${[
           formatLine('Without --yes this is a dry run: it lists the plan and changes nothing.'),
           formatLine('Deletion cannot be undone. Run the dry run first and check the list.'),
+          formatLine('A real run chooses its posts again: with --timeline it can find posts the dry run did not list.'),
+          formatLine('To delete exactly the listed posts, pass their IDs to the real run:'),
+          formatLine(
+            '  bird delete --timeline --json | jq -r \'.items[] | select(.status == "planned") | .id\' > ids.txt',
+          ),
+          formatLine('  bird delete --stdin --yes < ids.txt'),
+          formatLine('In one run, reposts are undone before posts are deleted.'),
+          formatLine('When undoing your repost of a post fails, that post is kept (skipped); the others are deleted.'),
           formatLine('Exit 0: every requested post was handled.'),
           formatLine('Exit 1: a post failed, or the account or timeline could not be read.'),
           formatLine('Exit 2: invalid arguments or delete options; nothing was read or changed.'),
@@ -215,6 +224,11 @@ export function registerDeleteCommand(program: Command, ctx: CliContext): void {
       if (requestedIds.length === 0 && !cmdOpts.timeline) {
         return exitWithError('Nothing to delete: pass post IDs or URLs, --stdin, or --timeline.', 2);
       }
+      if (cmdOpts.yes && cmdOpts.timeline) {
+        console.error(
+          `${ctx.p('warn')}--yes with --timeline chooses the posts again: it can delete posts that a dry run did not list. To delete only the listed posts, pass their IDs (see --help).`,
+        );
+      }
 
       const opts = program.opts();
       const timeoutMs = ctx.resolveTimeoutFromOptions(opts);
@@ -241,11 +255,28 @@ export function registerDeleteCommand(program: Command, ctx: CliContext): void {
         const result = await client.getTweet(id, { includeRaw: true });
         if (!result.success && result.error === TWEET_NOT_FOUND_ERROR) {
           // Usually deleted by an earlier run; nothing is left to do.
-          items.push({ id, status: 'skipped', reason: 'not found: deleted already, or the ID does not exist' });
+          items.push({
+            id,
+            status: lookUpStatus(id, 'FOUND_EXCLUDED'),
+            reason: 'not found: deleted already, or the ID does not exist',
+          });
           continue;
         }
         if (!result.success || !result.tweet) {
-          items.push({ id, status: 'failed', reason: `could not read post: ${result.error ?? 'no post in response'}` });
+          items.push({
+            id,
+            status: lookUpStatus(id, 'LOOK_UP_FAILS'),
+            reason: `could not read post: ${result.error ?? 'no post in response'}`,
+          });
+          continue;
+        }
+        if (result.tweet.id !== id) {
+          // Only the requested post may be deleted: an answer about another post is never planned.
+          items.push({
+            id,
+            status: lookUpStatus(id, 'LOOK_UP_FAILS'),
+            reason: `could not read post: X answered with post ${result.tweet.id}`,
+          });
           continue;
         }
         items.push(planDeleteItem(result.tweet, { accountId: account.id, filters, explicit: true }));
@@ -299,7 +330,23 @@ export function registerDeleteCommand(program: Command, ctx: CliContext): void {
           }
         }
       } else {
-        for (const [index, item] of planned.entries()) {
+        // Reposts first: undoing a repost after its original was deleted in the same run may fail.
+        const order = [
+          ...planned.filter((item) => item.action === 'undo-repost'),
+          ...planned.filter((item) => item.action !== 'undo-repost'),
+        ];
+        // Original post ID -> the repost whose undo failed. Such an original is kept (owner decision 2026-12-02).
+        const repostsLeft = new Map<string, string>();
+        for (const [index, item] of order.entries()) {
+          const repostLeft = item.action === 'delete' ? repostsLeft.get(item.id) : undefined;
+          if (repostLeft !== undefined) {
+            item.status = deletionStatus(item.id, item.status, 'ITS_REPOST_STAYS', !dryRun);
+            item.reason = `kept: undoing your repost ${repostLeft} of it failed`;
+            if (!json) {
+              console.error(`${ctx.p('warn')}Kept ${item.id}: undoing your repost ${repostLeft} of it failed`);
+            }
+            continue;
+          }
           if (index > 0 && delay.value > 0) {
             await new Promise((resolve) => setTimeout(resolve, delay.value));
           }
@@ -307,13 +354,16 @@ export function registerDeleteCommand(program: Command, ctx: CliContext): void {
           // sourceId is always set for 'undo-repost' items (see planDeleteItem).
           const result = isRepost ? await client.unretweet(item.sourceId as string) : await client.deleteTweet(item.id);
           if (result.success) {
-            item.status = 'done';
+            item.status = deletionStatus(item.id, item.status, 'X_ACCEPTS', !dryRun);
             if (!json) {
               console.log(`${ctx.p('ok')}${isRepost ? 'Undid repost' : 'Deleted'} ${describeItem(item)}`);
             }
           } else {
-            item.status = 'failed';
+            item.status = deletionStatus(item.id, item.status, 'X_REFUSES', !dryRun);
             item.reason = result.error;
+            if (isRepost) {
+              repostsLeft.set(item.sourceId as string, item.id);
+            }
             if (!json) {
               console.error(
                 `${ctx.p('err')}Failed to ${isRepost ? 'undo repost' : 'delete'} ${item.id}: ${result.error}`,

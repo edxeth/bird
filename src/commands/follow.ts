@@ -12,7 +12,10 @@ async function resolveUserId(
   ctx: CliContext,
 ): Promise<{ userId: string; username?: string } | null> {
   const raw = usernameOrId.trim();
-  const isNumeric = ONLY_DIGITS_REGEX.test(raw);
+  // Digits only are a user ID, as the help says; a name of digits only is written with @.
+  if (ONLY_DIGITS_REGEX.test(raw)) {
+    return { userId: raw };
+  }
 
   // Otherwise, treat as username and look up
   const handle = normalizeHandle(raw);
@@ -25,14 +28,8 @@ async function resolveUserId(
         username: lookup.username === undefined ? undefined : stripControlChars(lookup.username),
       };
     }
-    if (!isNumeric) {
-      console.error(`${ctx.p('err')}Failed to find user @${handle}: ${lookup.error ?? 'Unknown error'}`);
-      return null;
-    }
-  }
-
-  if (isNumeric) {
-    return { userId: raw };
+    console.error(`${ctx.p('err')}Failed to find user @${handle}: ${lookup.error ?? 'Unknown error'}`);
+    return null;
   }
 
   console.error(`${ctx.p('err')}Invalid username: ${usernameOrId}`);
@@ -49,7 +46,10 @@ export function registerFollowCommands(program: Command, ctx: CliContext): void 
         'Prints "Now following @handle". Failure: error on stderr, exit 1.',
       ].join('\n'),
     )
-    .argument('<username-or-id>', '@handle, handle or user ID (all digits: tried as a handle first, then as a user ID)')
+    .argument(
+      '<username-or-id>',
+      '@handle, handle or user ID (digits alone are a user ID; write @ for a user name of digits only)',
+    )
     .addHelpText('after', () => commandHelpText(ctx, [], [['bird follow @steipete', 'Follow @steipete']]))
     .action(async (usernameOrId: string) => {
       const opts = program.opts();
@@ -95,7 +95,10 @@ export function registerFollowCommands(program: Command, ctx: CliContext): void 
         'Prints "Unfollowed @handle". Failure: error on stderr, exit 1.',
       ].join('\n'),
     )
-    .argument('<username-or-id>', '@handle, handle or user ID (all digits: tried as a handle first, then as a user ID)')
+    .argument(
+      '<username-or-id>',
+      '@handle, handle or user ID (digits alone are a user ID; write @ for a user name of digits only)',
+    )
     .addHelpText('after', () => commandHelpText(ctx, [], [['bird unfollow @steipete', 'Unfollow @steipete']]))
     .action(async (usernameOrId: string) => {
       const opts = program.opts();

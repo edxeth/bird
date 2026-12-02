@@ -1,6 +1,9 @@
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { randomUUID } from 'node:crypto';
+import { lstat, mkdir, readFile, readlink, realpath, rename, rm, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import path from 'node:path';
+import { withFileLock } from './file-lock.js';
+import { collectTargetQueryIds } from './query-id-extract.js';
 
 const DEFAULT_CACHE_FILENAME = 'query-ids-cache.json';
 const DEFAULT_TTL_MS: number = 24 * 60 * 60 * 1000;
@@ -18,31 +21,6 @@ const BUNDLE_URL_REGEX = /https:\/\/abs\.twimg\.com\/responsive-web\/client-web(
 // Entry module of the x-web app. Its Relay persisted query IDs belong to different query documents: sent with
 // bird's variables they fail with HTTP 422 GRAPHQL_VALIDATION_FAILED (checked live 2026-12-02), so they are not used.
 const X_WEB_ENTRY_REGEX = /https:\/\/abs\.twimg\.com\/x-web\/[A-Za-z0-9/_.-]+\.js/;
-const QUERY_ID_REGEX = /^[a-zA-Z0-9_-]+$/;
-
-const OPERATION_PATTERNS = [
-  {
-    regex: /e\.exports=\{queryId\s*:\s*["']([^"']+)["']\s*,\s*operationName\s*:\s*["']([^"']+)["']/gs,
-    operationGroup: 2,
-    queryIdGroup: 1,
-  },
-  {
-    regex: /e\.exports=\{operationName\s*:\s*["']([^"']+)["']\s*,\s*queryId\s*:\s*["']([^"']+)["']/gs,
-    operationGroup: 1,
-    queryIdGroup: 2,
-  },
-  {
-    regex: /operationName\s*[:=]\s*["']([^"']+)["'](.{0,4000}?)queryId\s*[:=]\s*["']([^"']+)["']/gs,
-    operationGroup: 1,
-    queryIdGroup: 3,
-  },
-  {
-    regex: /queryId\s*[:=]\s*["']([^"']+)["'](.{0,4000}?)operationName\s*[:=]\s*["']([^"']+)["']/gs,
-    operationGroup: 3,
-    queryIdGroup: 1,
-  },
-] as const;
-
 const HEADERS = {
   'User-Agent':
     'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/129.0.0.0 Safari/537.36',
@@ -89,9 +67,20 @@ class QueryIdDiscoveryError extends Error {
 }
 
 export type RuntimeQueryIdSnapshot = {
+  /** When the oldest code in ids was fetched, so that the snapshot is fresh only when every code is. */
   fetchedAt: string;
   ttlMs: number;
   ids: Record<string, string>;
+  /**
+   * When each code was fetched. Files of older bird versions lack it; then every code dates from fetchedAt. Older
+   * versions ignore it and read fetchedAt, the oldest time, so they never take an old code for a fresh one.
+   */
+  fetchedAtByOperation?: Record<string, string>;
+  /**
+   * The operations whose code was paired with the operation inside one object literal (query-id-extract.ts). Codes
+   * kept from files of older bird versions, whose discovery could pair a name with a neighbour's code, are not listed.
+   */
+  verifiedOperations?: string[];
   discovery: {
     pages: string[];
     bundles: string[];
@@ -126,6 +115,8 @@ export type RuntimeQueryIdStore = {
   ttlMs: number;
   getSnapshotInfo: () => Promise<RuntimeQueryIdSnapshotInfo | null>;
   getQueryId: (operationName: string) => Promise<string | null>;
+  /** The cached code of the operation only when it is listed in verifiedOperations; otherwise null. */
+  getVerifiedQueryId: (operationName: string) => Promise<string | null>;
   /** The snapshot after the refresh; when nothing was found, the previous snapshot (or null). */
   refresh: (operationNames: string[], opts?: { force?: boolean }) => Promise<RuntimeQueryIdSnapshotInfo | null>;
   /** Like refresh, but also says whether the bundles held any of the operations. */
@@ -177,10 +168,28 @@ function parseSnapshot(raw: unknown): RuntimeQueryIdSnapshot | null {
     }
   }
 
+  const byOperation =
+    record.fetchedAtByOperation && typeof record.fetchedAtByOperation === 'object'
+      ? (record.fetchedAtByOperation as Record<string, unknown>)
+      : {};
+  const fetchedAtByOperation: Record<string, string> = {};
+  for (const name of Object.keys(normalizedIds)) {
+    const value = byOperation[name];
+    if (typeof value === 'string') {
+      fetchedAtByOperation[name] = value;
+    }
+  }
+
+  const verifiedOperations = Array.isArray(record.verifiedOperations)
+    ? record.verifiedOperations.filter((name): name is string => typeof name === 'string' && name in normalizedIds)
+    : [];
+
   return {
     fetchedAt,
     ttlMs,
     ids: normalizedIds,
+    ...(Object.keys(fetchedAtByOperation).length > 0 ? { fetchedAtByOperation } : {}),
+    ...(verifiedOperations.length > 0 ? { verifiedOperations } : {}),
     discovery: {
       pages: pages.filter((p) => typeof p === 'string') as string[],
       bundles: bundles.filter((b) => typeof b === 'string') as string[],
@@ -199,7 +208,89 @@ async function readSnapshotFromDisk(cachePath: string): Promise<RuntimeQueryIdSn
 
 async function writeSnapshotToDisk(cachePath: string, snapshot: RuntimeQueryIdSnapshot): Promise<void> {
   await mkdir(path.dirname(cachePath), { recursive: true });
-  await writeFile(cachePath, `${JSON.stringify(snapshot, null, 2)}\n`, 'utf8');
+  // Write a new file and rename it over the old one, so that a reader never sees half a file.
+  const tempPath = `${cachePath}.${process.pid}.${randomUUID()}.tmp`;
+  try {
+    await writeFile(tempPath, `${JSON.stringify(snapshot, null, 2)}\n`, 'utf8');
+    await rename(tempPath, cachePath);
+  } finally {
+    await rm(tempPath, { force: true });
+  }
+}
+
+const MAX_SYMLINKS = 40;
+
+/**
+ * The file a cache path stands for: symlinks are followed, also a last link whose target does not exist yet, so that
+ * every alias of one cache shares its lock and the atomic replace updates the target instead of the link.
+ */
+async function resolveCacheFile(cachePath: string): Promise<string> {
+  let current = cachePath;
+  for (let hops = 0; hops < MAX_SYMLINKS; hops += 1) {
+    let isLink: boolean;
+    try {
+      isLink = (await lstat(current)).isSymbolicLink();
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== 'ENOENT') {
+        throw error;
+      }
+      // The file does not exist yet: resolve the folder it will be created in.
+      const parent = path.dirname(current);
+      return parent === current ? current : path.join(await resolveCacheFile(parent), path.basename(current));
+    }
+    if (!isLink) {
+      return realpath(current);
+    }
+    current = path.resolve(path.dirname(current), await readlink(current));
+  }
+  throw new Error(`Too many symbolic links resolving the query ID cache path ${cachePath}`);
+}
+
+const timeOrOldest = (iso: string): number => {
+  const ms = Date.parse(iso);
+  return Number.isFinite(ms) ? ms : Number.NEGATIVE_INFINITY;
+};
+
+/**
+ * The snapshot a refresh writes: the codes found for the requested operations, dated fetchedAt (when their discovery
+ * started) and verified, and the saved codes of the operations it was not asked for, each with its own fetch time and
+ * verified only when the saved file listed it so. A requested operation that was not found loses its saved code:
+ * bird then uses its baked-in code, as the query-ids command says.
+ */
+export function mergeRefreshedSnapshot(
+  saved: RuntimeQueryIdSnapshot | null,
+  requested: readonly string[],
+  found: ReadonlyMap<string, string>,
+  fetchedAt: string,
+  ttlMs: number,
+  discovery: RuntimeQueryIdSnapshot['discovery'],
+): RuntimeQueryIdSnapshot {
+  const targets = new Set(requested);
+  const ids: Record<string, string> = {};
+  const fetchedAtByOperation: Record<string, string> = {};
+  const verifiedOperations: string[] = [];
+  for (const [name, queryId] of Object.entries(saved?.ids ?? {})) {
+    if (!targets.has(name) && saved) {
+      ids[name] = queryId;
+      fetchedAtByOperation[name] = saved.fetchedAtByOperation?.[name] ?? saved.fetchedAt;
+      if (saved.verifiedOperations?.includes(name)) {
+        verifiedOperations.push(name);
+      }
+    }
+  }
+  for (const name of requested) {
+    const queryId = found.get(name);
+    if (queryId) {
+      ids[name] = queryId;
+      fetchedAtByOperation[name] = fetchedAt;
+      verifiedOperations.push(name);
+    }
+  }
+  const oldest = Object.values(fetchedAtByOperation).reduce(
+    (min, time) => (timeOrOldest(time) < timeOrOldest(min) ? time : min),
+    fetchedAt,
+  );
+  return { fetchedAt: oldest, ttlMs, ids, fetchedAtByOperation, verifiedOperations, discovery };
 }
 
 async function discoverBundles(fetchImpl: typeof fetch): Promise<string[]> {
@@ -234,47 +325,12 @@ async function discoverBundles(fetchImpl: typeof fetch): Promise<string[]> {
   return discovered;
 }
 
-function extractOperations(
-  bundleContents: string,
-  bundleLabel: string,
-  targets: Set<string>,
-  discovered: Map<string, { queryId: string; bundle: string }>,
-): void {
-  for (const pattern of OPERATION_PATTERNS) {
-    pattern.regex.lastIndex = 0;
-    while (true) {
-      const match = pattern.regex.exec(bundleContents);
-      if (match === null) {
-        break;
-      }
-      const operationName = match[pattern.operationGroup];
-      const queryId = match[pattern.queryIdGroup];
-      if (!operationName || !queryId) {
-        continue;
-      }
-      if (!targets.has(operationName)) {
-        continue;
-      }
-      if (!QUERY_ID_REGEX.test(queryId)) {
-        continue;
-      }
-      if (discovered.has(operationName)) {
-        continue;
-      }
-      discovered.set(operationName, { queryId, bundle: bundleLabel });
-      if (discovered.size === targets.size) {
-        return;
-      }
-    }
-  }
-}
-
 async function fetchAndExtract(
   fetchImpl: typeof fetch,
   bundleUrls: string[],
   targets: Set<string>,
-): Promise<Map<string, { queryId: string; bundle: string }>> {
-  const discovered = new Map<string, { queryId: string; bundle: string }>();
+): Promise<Map<string, string>> {
+  const discovered = new Map<string, string>();
   const CONCURRENCY = 6;
 
   for (let i = 0; i < bundleUrls.length; i += CONCURRENCY) {
@@ -284,10 +340,9 @@ async function fetchAndExtract(
         if (discovered.size === targets.size) {
           return;
         }
-        const label = url.split('/').at(-1) ?? url;
         try {
           const js = await fetchText(fetchImpl, url);
-          extractOperations(js, label, targets, discovered);
+          collectTargetQueryIds(js, targets, discovered);
         } catch {
           // ignore failed bundles
         }
@@ -348,12 +403,19 @@ export function createRuntimeQueryIdStore(options: RuntimeQueryIdsOptions = {}):
     return info.snapshot.ids[operationName] ?? null;
   };
 
+  const getVerifiedQueryId = async (operationName: string): Promise<string | null> => {
+    const snapshot = await loadSnapshot();
+    return snapshot?.verifiedOperations?.includes(operationName) ? (snapshot.ids[operationName] ?? null) : null;
+  };
+
   const runRefresh = async (operationNames: string[], force: boolean): Promise<RuntimeQueryIdRefreshOutcome> => {
     const current = await getSnapshotInfo();
     if (!force && current?.isFresh) {
       return { _tag: 'StillFresh', info: current };
     }
 
+    // Every code found below was fetched after this moment; dating them from it never makes an old code look fresh.
+    const discoveryStartedAt = new Date().toISOString();
     const targets = new Set(operationNames);
     const bundleUrls = await discoverBundles(fetchImpl);
     const discovered = await fetchAndExtract(fetchImpl, bundleUrls, targets);
@@ -361,25 +423,20 @@ export function createRuntimeQueryIdStore(options: RuntimeQueryIdsOptions = {}):
       return { _tag: 'NothingFound', info: current };
     }
 
-    const ids: Record<string, string> = {};
-    for (const name of operationNames) {
-      const entry = discovered.get(name);
-      if (entry?.queryId) {
-        ids[name] = entry.queryId;
-      }
-    }
-
-    const snapshot: RuntimeQueryIdSnapshot = {
-      fetchedAt: new Date().toISOString(),
-      ttlMs,
-      ids,
-      discovery: {
-        pages: [...DISCOVERY_PAGES],
-        bundles: bundleUrls.map((url) => url.split('/').at(-1) ?? url),
-      },
+    const discovery = {
+      pages: [...DISCOVERY_PAGES],
+      bundles: bundleUrls.map((url) => url.split('/').at(-1) ?? url),
     };
-
-    await writeSnapshotToDisk(cachePath, snapshot);
+    // Another bird process may have saved codes since this one loaded the cache: merge with the file as it is now,
+    // under the lock, so that no process writes over codes it did not refresh.
+    const cacheFile = await resolveCacheFile(cachePath);
+    await mkdir(path.dirname(cacheFile), { recursive: true });
+    const snapshot = await withFileLock(`${cacheFile}.lock`, async () => {
+      const latest = await readSnapshotFromDisk(cacheFile);
+      const merged = mergeRefreshedSnapshot(latest, operationNames, discovered, discoveryStartedAt, ttlMs, discovery);
+      await writeSnapshotToDisk(cacheFile, merged);
+      return merged;
+    });
     memorySnapshot = snapshot;
 
     return { _tag: 'Refreshed', info: snapshotInfo(snapshot) };
@@ -415,6 +472,7 @@ export function createRuntimeQueryIdStore(options: RuntimeQueryIdsOptions = {}):
     ttlMs,
     getSnapshotInfo,
     getQueryId,
+    getVerifiedQueryId,
     refresh,
     refreshWithOutcome,
     clearMemory() {
