@@ -12,11 +12,19 @@
 - t.co links in post text (also long posts and quoted posts) are replaced by their destination URLs from X's link entities; the t.co link of attached media stays as before.
 - Library types: `TweetData`, `GetTweetResult` and `SearchResult` take an optional type parameter for `_raw` (default: the GraphQL result, as before).
 - `bird --help` is written so a person or an AI agent can reach a goal from it alone: commands are grouped by whether they need a login and whether they change your X account, and new sections cover inputs, output (stdout vs stderr, JSON shapes), paging, login lookup order, risk, exit codes, config and env. Each `bird <command> --help` states what it returns, whether it needs a login, its default `-n`, paging and examples, and points to `bird --help` instead of repeating it. The README has a short section on what works without a login, and its exit-code and config-precedence notes now match the code (flags win over config, config wins over `BIRD_*` env).
+- `follow`/`unfollow` take an argument of digits alone as a user ID, as their help says; before, it was tried as a user name first. Write `@12345` for a user name of digits only.
+- `delete --yes --timeline` warns on stderr that a real run chooses its posts again and can find posts the dry run did not list. `bird delete --help` shows how to delete exactly the listed posts: pass the dry run's `--json` IDs to `bird delete --stdin --yes`.
+- The query ID cache (`query-ids-cache.json`) records each code's own fetch time (`fetchedAtByOperation`) and the codes found inside their operation's own object (`verifiedOperations`); `fetchedAt` is now the oldest code's time. The file is replaced in one step, refreshes from several bird processes take a lock file next to it (`<cache>.lock`), and a symlinked cache keeps its link. bird versions without these fields still read the file.
+- New runtime dependency: `xstate` 5, which drives the status of each `delete` item.
 
 ### Fixed
 
 - `bird about 12345678` (an all-digit handle) no longer fails with "too many arguments": bird treated it as the `bird <post>` read shorthand because `about` was missing from its command list. The list now comes from the registered commands and aliases.
 - `following` and `followers` with `--json` but no paging flag now print `Next cursor: <c>` on stderr when there are more users, as text output already did; before, plain `--json` gave no way to read the next page.
+- `delete` undoes reposts before it deletes posts, and keeps a post (status `skipped`, with the reason) when undoing your repost of it failed; before, the post could be deleted while the repost stayed. A post requested by ID for which X answers with a different post now fails before anything is changed, instead of planning the other post.
+- `unfollow` could send a follow query ID (`8h9JVdV8dlSyqyRDJEPCsA`) as a fallback, and treated X error 160 ("already following") as success. Each of `follow` and `unfollow` now sends only codes of its own operation: built-in codes, its own fallbacks and cached codes marked verified; a code known for the other operation is never sent. Error 160 counts as success only for `follow`. Cached codes from older bird versions are not used for follow/unfollow until `bird query-ids --fresh` runs again.
+- `query-ids --fresh` (and `bun run graphql:update`) no longer pair an operation name with a query ID up to 4000 characters away, which could take a neighbouring operation's code: a name and a code count only as keys of one object literal. A refresh keeps the cached codes of operations it did not refresh instead of dropping them, and dates new codes from when discovery began.
+- Posting with media no longer sends the post when X has not finished processing the upload: an upload still unfinished after 20 status checks fails, also when a status reply has no `processing_info`; before, bird posted after the 20th check or at the first such reply.
 
 ## 0.9.0 — 2026-12-02
 
