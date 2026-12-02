@@ -171,7 +171,8 @@ export function createProgram(ctx: CliContext): Command {
       section('Paging (flags differ per command; its --help names them and the default -n)', [
         '-n N          return at most N results.',
         'More results: stderr says Use --cursor "<c>"; paged JSON carries it as nextCursor.',
-        '--cursor <c>  continue: rerun the same command and flags (same backend) with it. May repeat a few, skips none.',
+        '--cursor <c>  continue: rerun the same command and flags (same backend) with it. Skips none, but when -n',
+        '              stopped inside a page it reads that page again, repeating up to about 20 posts: dedupe by id.',
         '--all         read every page (ignores -n), up to --max-pages N when given.',
       ]),
       section('Login (X cookies auth_token and ct0)', [
@@ -239,7 +240,7 @@ export function createProgram(ctx: CliContext): Command {
         formatExample('bird bookmarks --all --markdown > bookmarks.md', 'Export every bookmark as Markdown (login)'),
         formatExample(
           'bird delete --timeline -n 200 --before 2024-01-01',
-          'Dry run: which of your newest 200 timeline entries from before 2024 would go; --yes deletes',
+          'Dry run over your newest 200 timeline entries only (older ones: --cursor, see bird delete --help); --yes deletes for good',
         ),
       ].join('\n')}`,
     ].join('\n\n'),
