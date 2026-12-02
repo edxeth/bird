@@ -147,6 +147,7 @@ describe('TwitterClient engagement', () => {
   });
 
   describe('bookmark', () => {
+    // X retired CreateBookmark (404 since 2026-12); the web app now sends BookmarkAdd with { tweetId }.
     it('successfully bookmarks a tweet', async () => {
       mockFetch.mockResolvedValueOnce({
         ok: true,
@@ -162,7 +163,8 @@ describe('TwitterClient engagement', () => {
 
       const [url, options] = mockFetch.mock.calls[0];
       expect(options.method).toBe('POST');
-      expect(String(url)).toContain('/CreateBookmark');
+      expect(String(url)).toContain('/9559L3Eb62SZndMSVHIeNw/BookmarkAdd');
+      expect(JSON.parse(String(options.body)).variables).toEqual({ tweetId: '1234567890' });
     });
   });
 

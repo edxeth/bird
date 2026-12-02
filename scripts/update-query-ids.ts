@@ -15,7 +15,7 @@ const TARGET_OPERATIONS = [
   'DestroyFriendship',
   'FavoriteTweet',
   'UnfavoriteTweet',
-  'CreateBookmark',
+  'BookmarkAdd',
   'DeleteBookmark',
   'TweetDetail',
   'SearchTimeline',

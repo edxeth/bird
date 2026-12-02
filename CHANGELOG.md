@@ -21,6 +21,7 @@
 - `search`, `bookmarks`, `list-timeline` and `likes` print the cursor to continue on stderr in the default text output too, and plain-text output keeps the full body of X Articles that start with a `# Title` heading.
 - Plain-text, Markdown and Obsidian output show an X Article's text instead of its preview whenever the text holds more than the title, such as the full body `read` fetches for an article without its title; the preview is shown only when there is nothing else.
 - `whoami` and everything that needs the current account (`likes`, `lists`, `mentions` and `followers`/`following` without `--user`) work again: X retired the `account/settings.json` and `verify_credentials.json` endpoints, and the settings page now carries `viewerId`/`viewerScreenName` (the display name only in escaped Relay JSON).
+- Bookmarking (`bookmark()` in the client) works again: X retired `CreateBookmark` (HTTP 404); bird now sends `BookmarkAdd` with `{ tweetId }`, as the x.com web app does.
 - Timelines no longer drop posts that X wraps as `TweetWithVisibilityResults`; `list-timeline` returned no posts at all for such lists.
 - `followers`/`following -n` stay exact when X returns more users than asked (seen: 50 for `-n 3`); the extra users are re-read by the cursor or a larger `-n`, never skipped.
 - `search --all`/`--max-pages` now read the next cursor from `TimelineReplaceEntry` instructions, where X puts it on later search pages; before, paging could stop after the second page. Media-grid pages (`TimelineAddToModule`) are parsed too.

@@ -26,7 +26,8 @@ export const FALLBACK_QUERY_IDS = {
   DestroyFriendship: 'ppXWuagMNXgvzx6WoXBW0Q',
   FavoriteTweet: 'lI07N6Otwv1PhnEgXILM7A',
   UnfavoriteTweet: 'ZYKSe-w7KEslx3JhSIk5LA',
-  CreateBookmark: 'aoDbu3RHznuiSkQ9aNM67Q',
+  // CreateBookmark (aoDbu3RHznuiSkQ9aNM67Q) is retired; the web app sends BookmarkAdd with { tweetId }.
+  BookmarkAdd: '9559L3Eb62SZndMSVHIeNw',
   DeleteBookmark: 'Wlmlj2-xzyS1GN3a6cj-mQ',
   TweetDetail: '97JF30KziU00483E_8elBA',
   SearchTimeline: 'M1jEez78PEfVfbQLvlWMvQ',

@@ -36,7 +36,11 @@ export function withEngagement<TBase extends AbstractConstructor<TwitterClientBa
     ): Promise<BookmarkMutationResult> {
       await this.ensureClientUserId();
       const variables =
-        operationName === 'DeleteRetweet' ? { tweet_id: tweetId, source_tweet_id: tweetId } : { tweet_id: tweetId };
+        operationName === 'DeleteRetweet'
+          ? { tweet_id: tweetId, source_tweet_id: tweetId }
+          : operationName === 'BookmarkAdd'
+            ? { tweetId }
+            : { tweet_id: tweetId };
       let queryId = await this.getQueryId(operationName);
       let urlWithOperation = `${TWITTER_API_BASE}/${queryId}/${operationName}`;
 
@@ -116,7 +120,7 @@ export function withEngagement<TBase extends AbstractConstructor<TwitterClientBa
 
     /** Bookmark a tweet. */
     async bookmark(tweetId: string): Promise<BookmarkMutationResult> {
-      return this.performEngagementMutation('CreateBookmark', tweetId);
+      return this.performEngagementMutation('BookmarkAdd', tweetId);
     }
 
     /** Delete a tweet of the logged-in account. */
