@@ -1,6 +1,6 @@
 import type { Command } from 'commander';
 import { parseCountFlag, parsePaginationFlags } from '../cli/pagination.js';
-import { type CliContext, markdownOption, obsidianOption } from '../cli/shared.js';
+import { type CliContext, commandHelpText, markdownOption, obsidianOption } from '../cli/shared.js';
 import { extractBookmarkFolderId } from '../lib/extract-bookmark-folder-id.js';
 import { resolveTweetOutputFormat } from '../lib/output.js';
 import { addThreadMetadata, filterAuthorChain, filterAuthorOnly, filterFullChain } from '../lib/thread-filters.js';
@@ -10,12 +10,21 @@ import { TwitterClient } from '../lib/twitter-client.js';
 export function registerBookmarksCommand(program: Command, ctx: CliContext): void {
   program
     .command('bookmarks')
-    .description('Get your bookmarked tweets')
-    .option('-n, --count <number>', 'Number of bookmarks to fetch (also with --cursor)', '20')
-    .option('--folder-id <id>', 'Bookmark folder (collection) id')
-    .option('--all', 'Fetch all bookmarks (paged; ignores -n)')
+    .summary('Your bookmarked posts')
+    .description(
+      [
+        'List your bookmarks (newest bookmark first), or one bookmark folder with --folder-id. Login: needed.',
+        'Default -n 20. --all reads every bookmark.',
+        '--json: an array of posts; with --all or --cursor: { tweets: [...], nextCursor }.',
+        'More results: stderr prints the --cursor.',
+        'Thread flags (--expand-root-only, --author-chain, --author-only, --full-chain-only, --thread-meta) read the thread of each bookmark, 1s apart. With them and --include-parent, more posts than -n (which counts bookmarks) can be printed.',
+      ].join('\n'),
+    )
+    .option('-n, --count <number>', 'Number of bookmarks to return (also with --cursor)', '20')
+    .option('--folder-id <id>', 'Bookmark folder: its ID or https://x.com/i/bookmarks/<id>')
+    .option('--all', 'Read every page (ignores -n)')
     .option('--max-pages <number>', 'Stop after N pages (with --all or --cursor)')
-    .option('--cursor <string>', 'Resume pagination from a cursor')
+    .option('--cursor <string>', 'Continue from the cursor an earlier run printed (nextCursor in JSON)')
     .option('--expand-root-only', 'Only expand threads when bookmarked tweet is root')
     .option('--author-chain', 'Only include author self-reply chains connected to the bookmark')
     .option('--author-only', 'Include all tweets from bookmarked tweet author in thread')
@@ -24,10 +33,21 @@ export function registerBookmarksCommand(program: Command, ctx: CliContext): voi
     .option('--include-parent', 'Include direct parent tweet for non-root bookmarks')
     .option('--thread-meta', 'Add metadata fields (isThread, threadPosition, etc.)')
     .option('--sort-chronological', 'Sort output globally oldest -> newest')
-    .option('--json', 'Output as JSON')
-    .option('--json-full', 'Output as JSON with full raw API response in _raw field')
+    .option('--json', 'Output as JSON (see above)')
+    .option('--json-full', 'Like --json, plus the raw API object of each post in _raw')
     .addOption(markdownOption())
     .addOption(obsidianOption())
+    .addHelpText('after', () =>
+      commandHelpText(
+        ctx,
+        [],
+        [
+          ['bird bookmarks --all --markdown > bookmarks.md', 'Export every bookmark as Markdown'],
+          ['bird bookmarks -n 5 --json', 'The 5 newest bookmarks as a JSON array'],
+          ['bird bookmarks --all --max-pages 2 --json', 'Two pages as { tweets, nextCursor }'],
+        ],
+      ),
+    )
     .action(
       async (cmdOpts: {
         count?: string;

@@ -1,7 +1,7 @@
 import type { Command } from 'commander';
 import { resolveReadBackendOrExit } from '../cli/backend.js';
 import { parseCountFlag, parseNonNegativeIntFlag, parsePositiveIntFlag } from '../cli/pagination.js';
-import { type CliContext, markdownOption, obsidianOption } from '../cli/shared.js';
+import { type CliContext, commandHelpText, markdownOption, obsidianOption } from '../cli/shared.js';
 import { normalizeHandle } from '../lib/normalize-handle.js';
 import { resolveTweetOutputFormat, stripControlChars } from '../lib/output.js';
 import type { SearchResult } from '../lib/twitter-client-types.js';
@@ -20,40 +20,48 @@ function untilForOlderPosts(tweets: Array<{ createdAt?: string }>): string | und
 }
 
 export function registerUserTweetsCommand(program: Command, ctx: CliContext): void {
-  const formatExample = (cmd: string, desc: string): string =>
-    `  ${ctx.colors.command(cmd)}\n    ${ctx.colors.muted(desc)}`;
-
   program
     .command('user-tweets')
-    .description("Get tweets from a user's profile timeline (works without login)")
-    .argument('<handle>', 'Username to fetch tweets from (e.g., @steipete or steipete)')
-    .option('-n, --count <number>', 'Number of tweets to fetch', '20')
+    .summary("A user's posts, newest first (profile timeline)")
+    .description(
+      [
+        "List the posts of a user's profile timeline, newest first (the Posts tab: posts and reposts).",
+        'Login: not needed. Backend: cookies when found, else FxTwitter (no --since/--until there).',
+        `Default -n 20; up to ${20 * USER_TWEETS_MAX_PAGES} per run (${USER_TWEETS_MAX_PAGES} pages of about 20, --delay ms apart).`,
+        '--json: an array of posts when -n is 20 or less; with -n over 20, --cursor or --max-pages: { tweets: [...], nextCursor }.',
+        'Next posts: the same command with --cursor "<nextCursor>". Other output modes print the cursor on stderr.',
+        "X's profile timeline stops after some depth (a few hundred to about 3200 posts); bird then prints an --until date on stderr.",
+        '--since/--until switch to X search (login): includes replies, leaves out reposts.',
+      ].join('\n'),
+    )
+    .argument('<handle>', '@handle or handle')
+    .option('-n, --count <number>', 'Number of posts to return', '20')
     .option('--max-pages <number>', `Stop after N pages (max: ${USER_TWEETS_MAX_PAGES})`)
     .option('--delay <ms>', 'Delay in ms between page fetches', '1000')
-    .option('--cursor <string>', 'Resume pagination from a cursor')
-    .option('--since <date>', 'Only posts on or after this UTC date, YYYY-MM-DD (uses X search)')
-    .option('--until <date>', 'Only posts before this UTC date, YYYY-MM-DD, exclusive (uses X search)')
-    .option('--json', 'Output as JSON')
-    .option('--json-full', 'Output as JSON with full raw API response in _raw field')
+    .option('--cursor <string>', 'Continue from the cursor an earlier run printed (nextCursor in JSON)')
+    .option('--since <date>', 'Only posts on or after this UTC date, YYYY-MM-DD (uses X search; login)')
+    .option('--until <date>', 'Only posts before this UTC date, YYYY-MM-DD, exclusive (uses X search; login)')
+    .option('--json', 'Output as JSON (see above)')
+    .option('--json-full', 'Like --json, plus the raw API object of each post in _raw')
     .addOption(markdownOption())
     .addOption(obsidianOption())
-    .addHelpText(
-      'after',
-      () =>
-        `\n${ctx.colors.section('Command Examples')}\n${[
-          formatExample('bird user-tweets @steipete', 'Get recent tweets from a user'),
-          formatExample('bird user-tweets steipete -n 10', 'Get 10 tweets (@ is optional)'),
-          formatExample('bird user-tweets @steipete -n 50', 'Fetch 50 tweets (paged)'),
-          formatExample('bird user-tweets @steipete --max-pages 3 -n 200', 'Safety cap (max 3 pages)'),
-          formatExample('bird user-tweets @steipete -n 2000', 'Read back up to 2000 posts (100 pages, 1s apart)'),
-          formatExample(
+    .addHelpText('after', () =>
+      commandHelpText(
+        ctx,
+        [],
+        [
+          ['bird user-tweets @steipete -n 50 --json', '50 newest posts as { tweets, nextCursor }'],
+          [
+            'bird user-tweets @steipete -n 50 --json --cursor "<nextCursor>"',
+            'The next 50 (paste nextCursor from the previous run)',
+          ],
+          ['bird --backend fxtwitter user-tweets steipete -n 10', '10 newest posts, without login'],
+          [
             'bird user-tweets @steipete --since 2020-01-01 --until 2020-02-01 -n 200',
-            'Posts from January 2020 (via X search: includes replies, not reposts)',
-          ),
-          formatExample('bird user-tweets @steipete --until 2018-01-01', 'Jump to posts before 2018'),
-          formatExample('bird user-tweets @steipete --json', 'Output as JSON'),
-          formatExample('bird user-tweets @steipete --cursor "DAABCg..."', 'Resume from cursor'),
-        ].join('\n')}`,
+            'Posts from January 2020 (X search, login: includes replies, not reposts)',
+          ],
+        ],
+      ),
     )
     .action(
       async (

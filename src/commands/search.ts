@@ -1,6 +1,6 @@
 import type { Command } from 'commander';
 import { parseCountFlag, parsePaginationFlags } from '../cli/pagination.js';
-import { type CliContext, markdownOption, obsidianOption, resumeHint } from '../cli/shared.js';
+import { type CliContext, commandHelpText, markdownOption, obsidianOption, resumeHint } from '../cli/shared.js';
 import { mentionsQueryFromUserOption, normalizeHandle } from '../lib/normalize-handle.js';
 import { resolveTweetOutputFormat } from '../lib/output.js';
 import { SEARCH_RESULT_TYPES, type SearchResultType } from '../lib/twitter-client-search.js';
@@ -31,17 +31,41 @@ function mentionsResumeHint(
 export function registerSearchCommands(program: Command, ctx: CliContext): void {
   program
     .command('search')
-    .description('Search for tweets (or people)')
-    .argument('<query>', 'Search query (e.g., "@clawdbot" or "from:clawdbot")')
-    .option('-t, --type <type>', `Result type, like the X search tabs: ${SEARCH_RESULT_TYPES.join('|')}`, 'latest')
-    .option('-n, --count <number>', 'Number of results to fetch (also with --cursor)', '10')
-    .option('--all', 'Fetch all search results (paged; ignores -n)')
+    .summary('Search posts (or people) with X search')
+    .description(
+      [
+        'Search X like its search page. Login: needed (X cookies).',
+        'The query takes X search operators: from:user, to:user, @user, "exact phrase", -word, OR, since:YYYY-MM-DD, until:YYYY-MM-DD, lang:en, filter:links, min_faves:N.',
+        'Default -n 10 posts of type latest. --type people returns user profiles instead of posts.',
+        '--json: an array; with --all or --cursor: { tweets: [...], nextCursor } (people: users instead of tweets).',
+        'More results: stderr prints the --cursor; rerun the same query with it.',
+      ].join('\n'),
+    )
+    .argument('<query>', 'Search query; quote it when it has spaces')
+    .option(
+      '-t, --type <type>',
+      `Result type, like the X search tabs: ${SEARCH_RESULT_TYPES.join('|')} (photos, videos: the Media tab narrowed)`,
+      'latest',
+    )
+    .option('-n, --count <number>', 'Number of results to return (also with --cursor)', '10')
+    .option('--all', 'Read every page (ignores -n)')
     .option('--max-pages <number>', 'Stop after N pages (with --all or --cursor)')
-    .option('--cursor <string>', 'Resume pagination from a cursor')
-    .option('--json', 'Output as JSON')
-    .option('--json-full', 'Output as JSON with full raw API response in _raw field')
+    .option('--cursor <string>', 'Continue from the cursor an earlier run printed (nextCursor in JSON)')
+    .option('--json', 'Output as JSON (see above)')
+    .option('--json-full', 'Like --json, plus the raw API object of each post in _raw (not for people)')
     .addOption(markdownOption())
     .addOption(obsidianOption())
+    .addHelpText('after', () =>
+      commandHelpText(
+        ctx,
+        [],
+        [
+          ['bird search "bird cli since:2026-11-25" -n 50 --json', 'Latest posts about "bird cli" since a date'],
+          ['bird search "from:steipete" --type top -n 5', 'Top posts of one account'],
+          ['bird search "steipete" --type people --json', 'User profiles'],
+        ],
+      ),
+    )
     .action(
       async (
         query: string,
@@ -161,13 +185,30 @@ export function registerSearchCommands(program: Command, ctx: CliContext): void 
 
   program
     .command('mentions')
-    .description('Find tweets mentioning a user (defaults to current user)')
-    .option('-u, --user <handle>', 'User handle (e.g. @steipete)')
-    .option('-n, --count <number>', 'Number of tweets to fetch', '10')
-    .option('--json', 'Output as JSON')
-    .option('--json-full', 'Output as JSON with full raw API response in _raw field')
+    .summary('Posts that mention you (or --user)')
+    .description(
+      [
+        'List the latest posts that mention a user: you (the logged-in account) or --user. Login: needed.',
+        'Default -n 10. --json: an array of posts.',
+        'No --cursor: when there are more, stderr prints the bird search command that continues.',
+      ].join('\n'),
+    )
+    .option('-u, --user <handle>', 'Whose mentions: @handle or handle (default: you)')
+    .option('-n, --count <number>', 'Number of posts to return', '10')
+    .option('--json', 'Output as a JSON array of posts')
+    .option('--json-full', 'Like --json, plus the raw API object of each post in _raw')
     .addOption(markdownOption())
     .addOption(obsidianOption())
+    .addHelpText('after', () =>
+      commandHelpText(
+        ctx,
+        [],
+        [
+          ['bird mentions -n 20 --json', 'Your 20 latest mentions'],
+          ['bird mentions --user @steipete -n 5', 'Mentions of another account'],
+        ],
+      ),
+    )
     .action(async (cmdOpts: { user?: string; count?: string; json?: boolean; jsonFull?: boolean }) => {
       const opts = program.opts();
       const timeoutMs = ctx.resolveTimeoutFromOptions(opts);

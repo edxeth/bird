@@ -129,6 +129,29 @@ export async function resolveTweetIdOrExit(
   }
 }
 
+/** A titled block of a command's --help, printed after its options. */
+export type HelpSection = { title: string; lines: string[] };
+
+/**
+ * The text a command adds after its options in --help: its sections, then its examples as [command, what it does].
+ * Every example must work as written.
+ */
+export function commandHelpText(
+  ctx: Pick<CliContext, 'colors'>,
+  sections: HelpSection[],
+  examples: Array<[command: string, what: string]>,
+): string {
+  const blocks = sections.map(
+    (section) =>
+      `${ctx.colors.section(section.title)}\n${section.lines.map((line) => ctx.colors.muted(`  ${line}`)).join('\n')}`,
+  );
+  if (examples.length > 0) {
+    const lines = examples.map(([command, what]) => `  ${ctx.colors.command(command)}\n    ${ctx.colors.muted(what)}`);
+    blocks.push(`${ctx.colors.section('Examples')}\n${lines.join('\n')}`);
+  }
+  return `\n${blocks.join('\n\n')}`;
+}
+
 const FORMAT_FLAGS = ['json', 'jsonFull', 'markdown', 'obsidian'];
 
 /** --markdown for tweet-printing commands; commander rejects it next to --json, --json-full or --obsidian. */

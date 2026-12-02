@@ -1,18 +1,57 @@
 import type { Command } from 'commander';
 import { printPartialConversationNote, resolveReadBackendOrExit } from '../cli/backend.js';
 import { parsePaginationFlags } from '../cli/pagination.js';
-import { type CliContext, markdownOption, obsidianOption, resolveTweetIdOrExit } from '../cli/shared.js';
+import {
+  type CliContext,
+  commandHelpText,
+  markdownOption,
+  obsidianOption,
+  resolveTweetIdOrExit,
+} from '../cli/shared.js';
 import { formatStatsLine, resolveTweetOutputFormat } from '../lib/output.js';
+
+const POST_ARGUMENT = 'Post ID, post URL or t.co link';
+const EXAMPLE_URL = 'https://x.com/samuelxzhang/status/2126342689159344501';
+
+/** The paging lines shared by thread and replies. */
+const CONVERSATION_PAGING = [
+  'Default: the first page (its size is set by X or FxTwitter); when there are more, stderr prints the --cursor.',
+  '--all reads every page. --max-pages N stops after N pages. --cursor <c> continues an earlier run, also to the end unless --max-pages is given. Pages are --delay ms apart.',
+  '--json: an array of posts; with --all, --max-pages or --cursor: { tweets: [...], nextCursor }.',
+];
+
+const CONVERSATION_BACKEND =
+  'Login: not needed. Backend: cookies when found, else FxTwitter (replies ranked by likes; large conversations' +
+  ' may be cut short, stderr then says so).';
 
 export function registerReadCommands(program: Command, ctx: CliContext): void {
   program
     .command('read')
-    .description('Read/fetch a tweet by ID or URL (works without login)')
-    .argument('<tweet-id-or-url>', 'Tweet ID or URL to read')
-    .option('--json', 'Output as JSON')
-    .option('--json-full', 'Output as JSON with full raw API response in _raw field')
+    .summary('One post: text, author, date, counts, media, quoted post')
+    .description(
+      [
+        'Print one post: text (Notes and X Articles in full), author, date, counts, media and the quoted post.',
+        'Login: not needed. Backend: cookies when found, else FxTwitter (see Backends in bird --help).',
+        '--json: one post object. A post that cannot be read: error on stderr, exit 1.',
+        'Shorthand: bird <post> [options].',
+      ].join('\n'),
+    )
+    .argument('<tweet-id-or-url>', POST_ARGUMENT)
+    .option('--json', 'Output the post as a JSON object')
+    .option('--json-full', 'Like --json, plus the raw API object in _raw')
     .addOption(markdownOption())
     .addOption(obsidianOption())
+    .addHelpText('after', () =>
+      commandHelpText(
+        ctx,
+        [],
+        [
+          [`bird read ${EXAMPLE_URL} --json`, 'One post as JSON'],
+          ['bird 2126342689159344501 --markdown', 'Shorthand for bird read, as Markdown'],
+          [`bird --backend fxtwitter read ${EXAMPLE_URL}`, 'Without login, even when cookies are present'],
+        ],
+      ),
+    )
     .action(async (tweetIdOrUrl: string, cmdOpts: { json?: boolean; jsonFull?: boolean }) => {
       const opts = program.opts();
       const timeoutMs = ctx.resolveTimeoutFromOptions(opts);
@@ -42,16 +81,32 @@ export function registerReadCommands(program: Command, ctx: CliContext): void {
 
   program
     .command('replies')
-    .description('List replies to a tweet (by ID or URL; works without login)')
-    .argument('<tweet-id-or-url>', 'Tweet ID or URL')
-    .option('--all', 'Fetch all replies (paged)')
-    .option('--max-pages <number>', 'Fetch N pages (implies pagination)')
+    .summary('Direct replies to a post')
+    .description(
+      ['List the direct replies to a post (not the post itself).', CONVERSATION_BACKEND, ...CONVERSATION_PAGING].join(
+        '\n',
+      ),
+    )
+    .argument('<tweet-id-or-url>', POST_ARGUMENT)
+    .option('--all', 'Read every page')
+    .option('--max-pages <number>', 'Read pages like --all, but at most N')
     .option('--delay <ms>', 'Delay in ms between page fetches', '1000')
-    .option('--cursor <string>', 'Resume pagination from a cursor')
-    .option('--json', 'Output as JSON')
-    .option('--json-full', 'Output as JSON with full raw API response in _raw field')
+    .option('--cursor <string>', 'Continue from the cursor an earlier run printed (nextCursor in JSON)')
+    .option('--json', 'Output as JSON (see above)')
+    .option('--json-full', 'Like --json, plus the raw API object of each post in _raw')
     .addOption(markdownOption())
     .addOption(obsidianOption())
+    .addHelpText('after', () =>
+      commandHelpText(
+        ctx,
+        [],
+        [
+          [`bird replies ${EXAMPLE_URL} --json`, 'First page of replies as a JSON array'],
+          [`bird replies ${EXAMPLE_URL} --all --json`, 'Every reply as { tweets, nextCursor }'],
+          [`bird --backend fxtwitter replies ${EXAMPLE_URL} --max-pages 2`, 'Two pages, without login'],
+        ],
+      ),
+    )
     .action(
       async (
         tweetIdOrUrl: string,
@@ -106,16 +161,34 @@ export function registerReadCommands(program: Command, ctx: CliContext): void {
 
   program
     .command('thread')
-    .description('Show the full conversation thread containing the tweet (works without login)')
-    .argument('<tweet-id-or-url>', 'Tweet ID or URL')
-    .option('--all', 'Fetch all thread tweets (paged)')
-    .option('--max-pages <number>', 'Fetch N pages (implies pagination)')
+    .summary('The whole conversation of a post: root, the post, replies')
+    .description(
+      [
+        'List the conversation that contains a post: the root post, the posts down to the given one, and the replies (nested replies flattened).',
+        'A post and all its replies in one call: thread --all on the post.',
+        CONVERSATION_BACKEND,
+        ...CONVERSATION_PAGING,
+      ].join('\n'),
+    )
+    .argument('<tweet-id-or-url>', POST_ARGUMENT)
+    .option('--all', 'Read every page')
+    .option('--max-pages <number>', 'Read pages like --all, but at most N')
     .option('--delay <ms>', 'Delay in ms between page fetches', '1000')
-    .option('--cursor <string>', 'Resume pagination from a cursor')
-    .option('--json', 'Output as JSON')
-    .option('--json-full', 'Output as JSON with full raw API response in _raw field')
+    .option('--cursor <string>', 'Continue from the cursor an earlier run printed (nextCursor in JSON)')
+    .option('--json', 'Output as JSON (see above)')
+    .option('--json-full', 'Like --json, plus the raw API object of each post in _raw')
     .addOption(markdownOption())
     .addOption(obsidianOption())
+    .addHelpText('after', () =>
+      commandHelpText(
+        ctx,
+        [],
+        [
+          [`bird thread ${EXAMPLE_URL} --all --json`, 'The post and every reply as { tweets, nextCursor }'],
+          [`bird --backend fxtwitter thread ${EXAMPLE_URL} --markdown`, 'First page as Markdown, without login'],
+        ],
+      ),
+    )
     .action(
       async (
         tweetIdOrUrl: string,

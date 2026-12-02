@@ -10,6 +10,25 @@ and anti-bot behavior at any time — **expect this to break without notice**.
 **Strong recommendation: Do not use bird to tweet. You will hit blocks very quickly. Use it to read tweets.
 Bots are not welcome on X/Twitter. If you absolutely have to, use browser automation instead, or pay for the Twitter API to create tweets.**
 
+## Backends: what works without login
+
+`--backend <auto|cookies|fxtwitter>` (or the config key `backend`; the flag wins) picks where reads come from:
+
+- `auto` (default): your X cookies when `auth_token` and `ct0` are found; otherwise the public FxTwitter API for
+  `read`, `thread`, `replies` and `user-tweets`, with one info line on stderr. Other commands then fail for
+  missing credentials.
+- `cookies`: X's web GraphQL API as your logged-in account. Every command.
+- `fxtwitter`: api.fxtwitter.com. No login, no cookies read, no X account involved. Public posts only. Serves
+  `read` (and `bird <id-or-url>`), `thread`, `replies` and `user-tweets` (without `--since`/`--until`); any
+  other command exits 2 before any request.
+
+```bash
+bird --backend fxtwitter thread https://x.com/samuelxzhang/status/2126342689159344501 --all --json
+```
+
+A failure on one backend is never retried on the other, and a `--cursor` works only on the backend that printed
+it. `bird --help` lists the other FxTwitter differences (reply order, incomplete large conversations).
+
 ## Install
 
 ```bash
@@ -279,7 +298,8 @@ Browser cookie sources:
 
 ## Config (JSON5)
 
-Config precedence: CLI flags > env vars > project config > global config.
+Config precedence: CLI flags > project config > global config > `BIRD_*` env vars. Cookies: `--auth-token`/`--ct0` >
+`AUTH_TOKEN`/`CT0` env > browsers.
 
 - Global: `~/.config/bird/config.json5`
 - Project: `./.birdrc.json5`
@@ -446,9 +466,11 @@ baked-in IDs. Requested operations a refresh does not find are listed on stderr.
 
 Exit codes:
 
-- `0`: success
-- `1`: runtime error (network/auth/etc)
-- `2`: invalid usage/validation (e.g. bad `--user` handle)
+- `0`: success (also when nothing was found)
+- `1`: runtime error (network, missing credentials, not found), parse errors (unknown option, missing argument), and
+  invalid values in most commands
+- `2`: rejected before any request: a command or flag the FxTwitter backend cannot serve, an invalid config
+  `backend`, bad input to `delete`, `user-tweets`, `list-timeline` or `mentions --user`, and `bird help <unknown>`
 
 ## Version
 

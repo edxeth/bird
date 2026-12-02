@@ -3,7 +3,7 @@
 
 import type { Command } from 'commander';
 import { parseCountFlag, parsePaginationFlags } from '../cli/pagination.js';
-import { type CliContext, markdownOption, obsidianOption } from '../cli/shared.js';
+import { type CliContext, commandHelpText, markdownOption, obsidianOption } from '../cli/shared.js';
 import { extractListId } from '../lib/extract-list-id.js';
 import { hyperlink, resolveTweetOutputFormat, stripControlChars } from '../lib/output.js';
 import type { TwitterList } from '../lib/twitter-client.js';
@@ -36,10 +36,19 @@ function printLists(lists: TwitterList[], ctx: CliContext): void {
 export function registerListsCommand(program: Command, ctx: CliContext): void {
   program
     .command('lists')
-    .description('Get your Twitter lists')
+    .summary('Your X lists (owned, or --member-of)')
+    .description(
+      [
+        'List the X lists you own, or with --member-of the lists you are a member of. Login: needed.',
+        'Default -n 100. No paging.',
+        '--json: an array of lists (id, name, description, memberCount, isPrivate, owner).',
+        "Read a list's posts with bird list-timeline <id>.",
+      ].join('\n'),
+    )
     .option('--member-of', 'Show lists you are a member of (instead of owned lists)')
-    .option('-n, --count <number>', 'Number of lists to fetch', '100')
-    .option('--json', 'Output as JSON')
+    .option('-n, --count <number>', 'Number of lists to return', '100')
+    .option('--json', 'Output as a JSON array of lists')
+    .addHelpText('after', () => commandHelpText(ctx, [], [['bird lists --json', 'Your own lists as JSON']]))
     .action(async (cmdOpts: { memberOf?: boolean; count?: string; json?: boolean }) => {
       const opts = program.opts();
       const timeoutMs = ctx.resolveTimeoutFromOptions(opts);
@@ -79,18 +88,33 @@ export function registerListsCommand(program: Command, ctx: CliContext): void {
 
   program
     .command('list-timeline <list-id-or-url>')
-    .description('Get tweets from a list timeline')
-    .option('-n, --count <number>', 'Number of tweets to fetch (also with --cursor)', '20')
-    .option(
-      '--all',
-      'Fetch all tweets from list (paged; ignores -n). WARNING: your account might get banned using this flag',
+    .summary('Posts of an X list')
+    .description(
+      [
+        'List the posts of an X list, newest first. Login: needed.',
+        'Argument: the list ID or https://x.com/i/lists/<id> (bird lists --json shows IDs).',
+        'Default -n 20. --json: an array of posts; with --all, --max-pages or --cursor: { tweets: [...], nextCursor }.',
+        'More results: stderr prints the --cursor.',
+      ].join('\n'),
     )
-    .option('--max-pages <number>', 'Fetch N pages (implies --all; with --cursor, caps the -n read)')
-    .option('--cursor <string>', 'Resume pagination from a cursor')
-    .option('--json', 'Output as JSON')
-    .option('--json-full', 'Output as JSON with full raw API response in _raw field')
+    .option('-n, --count <number>', 'Number of posts to return (also with --cursor)', '20')
+    .option('--all', 'Read every page (ignores -n). WARNING: your account might get banned using this flag')
+    .option('--max-pages <number>', 'Read N pages (implies --all; with --cursor, caps the -n read)')
+    .option('--cursor <string>', 'Continue from the cursor an earlier run printed (nextCursor in JSON)')
+    .option('--json', 'Output as JSON (see above)')
+    .option('--json-full', 'Like --json, plus the raw API object of each post in _raw')
     .addOption(markdownOption())
     .addOption(obsidianOption())
+    .addHelpText('after', () =>
+      commandHelpText(
+        ctx,
+        [],
+        [
+          ['bird list-timeline <list-id> -n 50 --json', '50 newest posts of a list (IDs: bird lists --json)'],
+          ['bird list-timeline https://x.com/i/lists/<list-id> --max-pages 3 --markdown', 'Three pages as Markdown'],
+        ],
+      ),
+    )
     .action(
       async (
         listIdOrUrl: string,

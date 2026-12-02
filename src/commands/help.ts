@@ -4,7 +4,7 @@ import type { CliContext } from '../cli/shared.js';
 export function registerHelpCommand(program: Command, ctx: CliContext): void {
   program
     .command('help [command]')
-    .description('Show help for a command')
+    .description('Show help for a command (same as bird <command> --help)')
     .action((commandName?: string) => {
       if (!commandName) {
         program.outputHelp();

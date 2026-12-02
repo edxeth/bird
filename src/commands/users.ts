@@ -1,6 +1,6 @@
 import type { Command } from 'commander';
 import { parseCountFlag, parsePaginationFlags, parsePositiveIntFlag } from '../cli/pagination.js';
-import { type CliContext, markdownOption, obsidianOption, resumeHint } from '../cli/shared.js';
+import { type CliContext, commandHelpText, markdownOption, obsidianOption, resumeHint } from '../cli/shared.js';
 import { normalizeHandle, parseUserReference, type UserReference } from '../lib/normalize-handle.js';
 import { resolveTweetOutputFormat, stripControlChars } from '../lib/output.js';
 import { createCursorTrail } from '../lib/paginate-cursor.js';
@@ -45,6 +45,7 @@ type UserListCommandOpts = {
 
 type UserListCommandSpec = {
   name: 'following' | 'followers';
+  summary: string;
   description: string;
   fetch: (
     client: TwitterClient,
@@ -254,42 +255,76 @@ export function registerUserCommands(program: Command, ctx: CliContext): void {
   const registerUserListCommand = (spec: UserListCommandSpec): void => {
     program
       .command(spec.name)
-      .description(spec.description)
+      .summary(spec.summary)
+      .description(
+        [
+          spec.description,
+          'Login: needed. Default: one page of up to -n 20 users; text output prints "Next cursor: <c>" on stderr.',
+          '--json: an array of users (id, username, name, description, followersCount, ...); with --all or --cursor: { users: [...], nextCursor }.',
+          'Plain --json prints no cursor. For JSON paging start with --all --max-pages 1, then continue with --cursor "<nextCursor>".',
+          '--all reads every page (-n is then the page size), 1s apart, up to --max-pages N.',
+        ].join('\n'),
+      )
       .option(
         '--user <user>',
         `User to get ${spec.name} for: @handle, user ID, or x.com profile URL (defaults to current user; digits alone are a user ID, use @123 for an all-digit handle)`,
       )
-      .option('-n, --count <number>', 'Number of users to fetch per page', '20')
-      .option('--cursor <cursor>', 'Cursor for pagination (from previous response)')
-      .option('--all', 'Fetch all users (paginate automatically)')
-      .option('--max-pages <number>', 'Stop after N pages when using --all')
-      .option('--json', 'Output as JSON')
+      .option('-n, --count <number>', 'Number of users to return (with --all: per page)', '20')
+      .option('--cursor <cursor>', 'Continue from the cursor an earlier run printed (nextCursor in JSON)')
+      .option('--all', 'Read every page')
+      .option('--max-pages <number>', 'Stop after N pages (requires --all)')
+      .option('--json', 'Output as JSON (see above)')
+      .addHelpText('after', () =>
+        commandHelpText(
+          ctx,
+          [],
+          [
+            [`bird ${spec.name} --user @steipete -n 50 --json`, `50 of @steipete's ${spec.name} as a JSON array`],
+            [
+              `bird ${spec.name} --user @steipete --all --max-pages 2 --json`,
+              'Two pages as { users, nextCursor }; continue with --cursor',
+            ],
+          ],
+        ),
+      )
       .action(async (cmdOpts: UserListCommandOpts) => runUserListCommand(program, ctx, spec, cmdOpts));
   };
 
   registerUserListCommand({
     name: 'following',
-    description: 'Get users that you (or another user) follow',
+    summary: 'Accounts you (or --user) follow',
+    description: 'List the accounts that you (the logged-in account) or --user follow.',
     fetch: (client, userId, count, cursor) => client.getFollowing(userId, count, cursor),
   });
 
   registerUserListCommand({
     name: 'followers',
-    description: 'Get users that follow you (or another user)',
+    summary: 'Accounts that follow you (or --user)',
+    description: 'List the accounts that follow you (the logged-in account) or --user.',
     fetch: (client, userId, count, cursor) => client.getFollowers(userId, count, cursor),
   });
 
   program
     .command('likes')
-    .description('Get your liked tweets')
-    .option('-n, --count <number>', 'Number of likes to fetch (also with --cursor)', '20')
-    .option('--all', 'Fetch all likes (paged; ignores -n)')
+    .summary('Posts you liked')
+    .description(
+      [
+        'List the posts you (the logged-in account) liked, newest like first. Login: needed.',
+        'Default -n 20. --all reads every page. --json: an array of posts; with --all or --cursor:',
+        '{ tweets: [...], nextCursor }. More results: stderr prints the --cursor.',
+      ].join('\n'),
+    )
+    .option('-n, --count <number>', 'Number of likes to return (also with --cursor)', '20')
+    .option('--all', 'Read every page (ignores -n)')
     .option('--max-pages <number>', 'Stop after N pages (with --all or --cursor)')
-    .option('--cursor <string>', 'Resume pagination from a cursor')
-    .option('--json', 'Output as JSON')
-    .option('--json-full', 'Output as JSON with full raw API response in _raw field')
+    .option('--cursor <string>', 'Continue from the cursor an earlier run printed (nextCursor in JSON)')
+    .option('--json', 'Output as JSON (see above)')
+    .option('--json-full', 'Like --json, plus the raw API object of each post in _raw')
     .addOption(markdownOption())
     .addOption(obsidianOption())
+    .addHelpText('after', () =>
+      commandHelpText(ctx, [], [['bird likes -n 50 --json', 'Your 50 latest likes as a JSON array']]),
+    )
     .action(
       async (cmdOpts: {
         count?: string;
@@ -354,7 +389,13 @@ export function registerUserCommands(program: Command, ctx: CliContext): void {
 
   program
     .command('whoami')
-    .description('Show which Twitter account the current credentials belong to')
+    .summary('The X account your cookies log in as')
+    .description(
+      [
+        'Print the account the X cookies belong to: @handle (name), user ID, and where the cookies came from.',
+        'Login: needed. Text only (no --json). Missing cookies: see bird check.',
+      ].join('\n'),
+    )
     .action(async () => {
       const opts = program.opts();
       const timeoutMs = ctx.resolveTimeoutFromOptions(opts);
@@ -396,9 +437,16 @@ export function registerUserCommands(program: Command, ctx: CliContext): void {
 
   program
     .command('about')
-    .description('Get account origin and location information for a user')
-    .argument('<username>', 'Twitter username (with or without @)')
-    .option('--json', 'Output as JSON')
+    .summary("A user's account origin (About this account)")
+    .description(
+      [
+        'Print X\'s "About this account" data for a user: country the account is based in, whether creation country and location are accurate, and the source. Login: needed.',
+        '--json: { accountBasedIn, createdCountryAccurate, locationAccurate, source, learnMoreUrl } (fields X sent).',
+      ].join('\n'),
+    )
+    .argument('<username>', '@handle or handle')
+    .option('--json', 'Output as a JSON object (see above)')
+    .addHelpText('after', () => commandHelpText(ctx, [], [['bird about @steipete --json', 'As JSON']]))
     .action(async (username: string, cmdOpts: { json?: boolean }) => {
       const opts = program.opts();
       const timeoutMs = ctx.resolveTimeoutFromOptions(opts);

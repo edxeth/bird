@@ -1,5 +1,5 @@
 import type { Command } from 'commander';
-import { type CliContext, type MediaSpec, resolveTweetIdOrExit } from '../cli/shared.js';
+import { type CliContext, commandHelpText, type MediaSpec, resolveTweetIdOrExit } from '../cli/shared.js';
 import { formatTweetUrlLine } from '../lib/output.js';
 import { TwitterClient } from '../lib/twitter-client.js';
 
@@ -27,8 +27,26 @@ async function uploadMediaOrExit(
 export function registerPostCommands(program: Command, ctx: CliContext): void {
   program
     .command('tweet')
-    .description('Post a new tweet')
-    .argument('<text>', 'Tweet text')
+    .summary('Publish a new post')
+    .description(
+      [
+        'Publish a new post as the logged-in account; it is public at once (remove it with bird delete <id> --yes).',
+        'Login: needed. X blocks automated posting quickly: see Risk in bird --help.',
+        'Attach files with the global options --media <path> (up to 4 images, or 1 video) and --alt <text>.',
+        'Prints the URL of the new post on stdout. Failure: error on stderr, exit 1.',
+      ].join('\n'),
+    )
+    .argument('<text>', 'Post text; quote it')
+    .addHelpText('after', () =>
+      commandHelpText(
+        ctx,
+        [],
+        [
+          ['bird tweet "hello from bird"', 'Post text'],
+          ['bird tweet "new logo" --media logo.png --alt "bird logo"', 'Post with an image and alt text'],
+        ],
+      ),
+    )
     .action(async (text: string) => {
       const opts = program.opts();
       const timeoutMs = ctx.resolveTimeoutFromOptions(opts);
@@ -71,9 +89,24 @@ export function registerPostCommands(program: Command, ctx: CliContext): void {
 
   program
     .command('reply')
-    .description('Reply to an existing tweet')
-    .argument('<tweet-id-or-url>', 'Tweet ID or URL to reply to')
-    .argument('<text>', 'Reply text')
+    .summary('Reply to a post')
+    .description(
+      [
+        'Publish a reply to a post as the logged-in account. Login: needed.',
+        'X blocks automated replies quickly: see Risk in bird --help.',
+        'Attach files with the global options --media and --alt, as for tweet.',
+        'Prints the URL of the reply on stdout. Failure: error on stderr, exit 1.',
+      ].join('\n'),
+    )
+    .argument('<tweet-id-or-url>', 'Post ID, post URL or t.co link of the post to reply to')
+    .argument('<text>', 'Reply text; quote it')
+    .addHelpText('after', () =>
+      commandHelpText(
+        ctx,
+        [],
+        [['bird reply https://x.com/steipete/status/1234567890123456789 "thanks!"', 'Reply to a post']],
+      ),
+    )
     .action(async (tweetIdOrUrl: string, text: string) => {
       const opts = program.opts();
       const timeoutMs = ctx.resolveTimeoutFromOptions(opts);

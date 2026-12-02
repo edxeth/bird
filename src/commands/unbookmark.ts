@@ -1,12 +1,30 @@
 import type { Command } from 'commander';
-import type { CliContext } from '../cli/shared.js';
+import { type CliContext, commandHelpText } from '../cli/shared.js';
 import { TwitterClient } from '../lib/twitter-client.js';
 
 export function registerUnbookmarkCommand(program: Command, ctx: CliContext): void {
   program
     .command('unbookmark')
-    .description('Remove bookmarked tweets')
-    .argument('<tweet-id-or-url...>', 'Tweet IDs or URLs to remove from bookmarks')
+    .summary('Remove posts from your bookmarks')
+    .description(
+      [
+        'Remove one or more posts from your bookmarks. Login: needed. See Risk in bird --help.',
+        'Prints one line per post; exit 1 when any post failed (the others are still removed).',
+      ].join('\n'),
+    )
+    .argument('<tweet-id-or-url...>', 'Post IDs, post URLs or t.co links')
+    .addHelpText('after', () =>
+      commandHelpText(
+        ctx,
+        [],
+        [
+          [
+            'bird unbookmark 1234567890123456789 https://x.com/steipete/status/1234567890123456780',
+            'Remove two bookmarks',
+          ],
+        ],
+      ),
+    )
     .action(async (tweetIdOrUrls: string[]) => {
       const opts = program.opts();
       const timeoutMs = ctx.resolveTimeoutFromOptions(opts);

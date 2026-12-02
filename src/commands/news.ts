@@ -1,5 +1,5 @@
 import type { Command } from 'commander';
-import type { CliContext } from '../cli/shared.js';
+import { type CliContext, commandHelpText } from '../cli/shared.js';
 import { sanitizeTweetForTerminal, stripControlChars } from '../lib/output.js';
 import type { ExploreTab, NewsItem } from '../lib/twitter-client-news.js';
 import { TwitterClient } from '../lib/twitter-client.js';
@@ -85,8 +85,15 @@ export function registerNewsCommand(program: Command, ctx: CliContext): void {
   program
     .command('news')
     .alias('trending')
-    .description('Fetch AI-curated news and trending topics from Explore tabs')
-    .option('-n, --count <number>', 'Number of items to fetch', '10')
+    .summary('News and trending topics from the Explore tabs')
+    .description(
+      [
+        "List news and trending topics from X's Explore page (headlines, not posts). Login: needed.",
+        'Default: -n 10 items from the For You, News, Sports and Entertainment tabs, duplicates removed. Tab flags pick tabs and combine.',
+        '--json: an array of items (id, headline, category, timeAgo, postCount, description, url; tweets with --with-tweets).',
+      ].join('\n'),
+    )
+    .option('-n, --count <number>', 'Number of items to return', '10')
     .option('--ai-only', 'Show only AI-curated news items')
     .option('--with-tweets', 'Also fetch related tweets for each news item')
     .option('--tweets-per-item <number>', 'Number of tweets to fetch per news item (default: 5)', '5')
@@ -95,8 +102,18 @@ export function registerNewsCommand(program: Command, ctx: CliContext): void {
     .option('--sports', 'Fetch only from Sports tab')
     .option('--entertainment', 'Fetch only from Entertainment tab')
     .option('--trending-only', 'Fetch only from Trending tab')
-    .option('--json', 'Output as JSON')
-    .option('--json-full', 'Output as JSON with full raw API response in _raw field')
+    .option('--json', 'Output as a JSON array of items')
+    .option('--json-full', 'Like --json, plus the raw API object of each item in _raw')
+    .addHelpText('after', () =>
+      commandHelpText(
+        ctx,
+        [],
+        [
+          ['bird news --ai-only -n 5 --json', '5 AI-curated news items as JSON'],
+          ['bird news --sports --with-tweets --tweets-per-item 2', 'Sports items with 2 related posts each'],
+        ],
+      ),
+    )
     .action(
       async (cmdOpts: {
         count?: string;

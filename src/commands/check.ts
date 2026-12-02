@@ -1,10 +1,27 @@
 import type { Command } from 'commander';
-import type { CliContext } from '../cli/shared.js';
+import { type CliContext, commandHelpText } from '../cli/shared.js';
 
 export function registerCheckCommand(program: Command, ctx: CliContext): void {
   program
     .command('check')
-    .description('Check credential availability')
+    .summary('Which X cookies bird finds, and where')
+    .description(
+      [
+        'Show whether the X cookies auth_token and ct0 were found, where they came from, and why a source failed (warnings). Makes no request to X.',
+        'Exit 0 when both are found. Exit 1 when not, after listing the fixes: log in to x.com in Safari, Chrome or Firefox; set AUTH_TOKEN and CT0; or pass --auth-token and --ct0.',
+        'Source order and browser flags: see Login in bird --help. Which account they belong to: bird whoami.',
+      ].join('\n'),
+    )
+    .addHelpText('after', () =>
+      commandHelpText(
+        ctx,
+        [],
+        [
+          ['bird check', 'Try every source: flags, env, then Safari, Chrome, Firefox'],
+          ['bird --cookie-source firefox --firefox-profile default-release check', 'Only one Firefox profile'],
+        ],
+      ),
+    )
     .action(async () => {
       const opts = program.opts();
       const { cookies, warnings } = await ctx.resolveCredentialsFromOptions(opts);

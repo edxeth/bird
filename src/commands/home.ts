@@ -1,18 +1,27 @@
 import type { Command } from 'commander';
-import { type CliContext, markdownOption, obsidianOption } from '../cli/shared.js';
+import { type CliContext, commandHelpText, markdownOption, obsidianOption } from '../cli/shared.js';
 import { resolveTweetOutputFormat } from '../lib/output.js';
 import { TwitterClient } from '../lib/twitter-client.js';
 
 export function registerHomeCommand(program: Command, ctx: CliContext): void {
   program
     .command('home')
-    .description('Get your home timeline ("For You" feed)')
-    .option('-n, --count <number>', 'Number of tweets to fetch', '20')
-    .option('--following', 'Get "Following" feed (chronological) instead of "For You"')
-    .option('--json', 'Output as JSON')
-    .option('--json-full', 'Output as JSON with full raw API response in _raw field')
+    .summary('Your home feed (For You, or --following)')
+    .description(
+      [
+        'List the posts of your home feed: "For You", or "Following" (chronological) with --following.',
+        'Login: needed. Default -n 20. No paging. --json: an array of posts.',
+      ].join('\n'),
+    )
+    .option('-n, --count <number>', 'Number of posts to return', '20')
+    .option('--following', 'The "Following" feed (chronological) instead of "For You"')
+    .option('--json', 'Output as a JSON array of posts')
+    .option('--json-full', 'Like --json, plus the raw API object of each post in _raw')
     .addOption(markdownOption())
     .addOption(obsidianOption())
+    .addHelpText('after', () =>
+      commandHelpText(ctx, [], [['bird home --following -n 30 --json', '30 newest posts from accounts you follow']]),
+    )
     .action(async (cmdOpts: { count?: string; following?: boolean; json?: boolean; jsonFull?: boolean }) => {
       const opts = program.opts();
       const timeoutMs = ctx.resolveTimeoutFromOptions(opts);

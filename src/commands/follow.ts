@@ -1,5 +1,5 @@
 import type { Command } from 'commander';
-import type { CliContext } from '../cli/shared.js';
+import { type CliContext, commandHelpText } from '../cli/shared.js';
 import { normalizeHandle } from '../lib/normalize-handle.js';
 import { stripControlChars } from '../lib/output.js';
 import { TwitterClient } from '../lib/twitter-client.js';
@@ -42,8 +42,15 @@ async function resolveUserId(
 export function registerFollowCommands(program: Command, ctx: CliContext): void {
   program
     .command('follow')
-    .description('Follow a user')
-    .argument('<username-or-id>', 'Username (with or without @) or user ID to follow')
+    .summary('Follow an account')
+    .description(
+      [
+        'Follow an account as the logged-in account. Login: needed. X limits automated follows: see Risk in bird --help.',
+        'Prints "Now following @handle". Failure: error on stderr, exit 1.',
+      ].join('\n'),
+    )
+    .argument('<username-or-id>', '@handle, handle or user ID (all digits: tried as a handle first, then as a user ID)')
+    .addHelpText('after', () => commandHelpText(ctx, [], [['bird follow @steipete', 'Follow @steipete']]))
     .action(async (usernameOrId: string) => {
       const opts = program.opts();
       const timeoutMs = ctx.resolveTimeoutFromOptions(opts);
@@ -81,8 +88,15 @@ export function registerFollowCommands(program: Command, ctx: CliContext): void 
 
   program
     .command('unfollow')
-    .description('Unfollow a user')
-    .argument('<username-or-id>', 'Username (with or without @) or user ID to unfollow')
+    .summary('Unfollow an account')
+    .description(
+      [
+        'Unfollow an account as the logged-in account. Login: needed. See Risk in bird --help.',
+        'Prints "Unfollowed @handle". Failure: error on stderr, exit 1.',
+      ].join('\n'),
+    )
+    .argument('<username-or-id>', '@handle, handle or user ID (all digits: tried as a handle first, then as a user ID)')
+    .addHelpText('after', () => commandHelpText(ctx, [], [['bird unfollow @steipete', 'Unfollow @steipete']]))
     .action(async (usernameOrId: string) => {
       const opts = program.opts();
       const timeoutMs = ctx.resolveTimeoutFromOptions(opts);

@@ -71,8 +71,14 @@ export function registerDeleteCommand(program: Command, ctx: CliContext): void {
 
   program
     .command('delete')
-    .description('Delete your own posts and undo your own reposts (dry run unless --yes)')
-    .argument('[tweet-id-or-url...]', 'IDs or URLs of your posts or reposts')
+    .summary('Delete your posts, undo your reposts (dry run unless --yes)')
+    .description(
+      [
+        'Delete your own posts and undo your own reposts. Without --yes it only prints the plan (a dry run).',
+        'Login: needed. Deleting cannot be undone. See Risk in bird --help.',
+      ].join('\n'),
+    )
+    .argument('[tweet-id-or-url...]', 'IDs or x.com/twitter.com URLs of your posts or reposts (no t.co links)')
     .option('--stdin', 'Also read post IDs or URLs from stdin, separated by spaces or newlines')
     .option('--timeline', 'Also select the most recent entries of your profile timeline (posts and reposts)')
     .option(
@@ -105,6 +111,10 @@ export function registerDeleteCommand(program: Command, ctx: CliContext): void {
           formatLine('  after a dry run, and when the filters matched nothing in the entries that were read.'),
           formatLine('  X can offer a cursor at the end of the timeline. A run that prints no cursor reached the end.'),
           formatLine('--before/--after filter every selected post. Both bounds are exclusive.'),
+          formatLine('Posts older than the timeline reaches (it stops after a few hundred to about 3200 entries):'),
+          formatLine(
+            'list their IDs with X search and pipe them in, as in the last example. Search leaves out reposts.',
+          ),
         ].join('\n')}\n\n${ctx.colors.section('What happens to each post')}\n${[
           formatLine('- Your own post: deleted.'),
           formatLine('- Your own repost: the repost is undone; the original post stays.'),
@@ -137,6 +147,10 @@ export function registerDeleteCommand(program: Command, ctx: CliContext): void {
           formatExample('bird delete --stdin < ids.txt', 'Dry run for IDs or URLs listed in a file'),
           formatExample('bird delete --timeline -n 200 --cursor "DAAHCgAB..."', 'Continue with the next older entries'),
           formatExample('bird delete --timeline --json', 'Machine-readable plan'),
+          formatExample(
+            "bird user-tweets <your-handle> --until 2024-01-01 -n 2000 --json | jq -r '.tweets[].id' | bird delete --stdin",
+            'Dry run for up to 2000 of your posts from before 2024, found with X search',
+          ),
         ].join('\n')}`,
     )
     .action(async (inputs: string[], cmdOpts: DeleteCmdOpts) => {

@@ -1,5 +1,5 @@
 import type { Command } from 'commander';
-import type { CliContext } from '../cli/shared.js';
+import { type CliContext, commandHelpText } from '../cli/shared.js';
 import {
   type FeatureOverrides,
   getFeatureOverridesSnapshot,
@@ -27,9 +27,17 @@ function countFeatureOverrides(overrides: FeatureOverrides): number {
 export function registerQueryIdsCommand(program: Command, ctx: CliContext): void {
   program
     .command('query-ids')
-    .description('Show or refresh cached Twitter GraphQL query IDs')
-    .option('--json', 'Output as JSON')
+    .summary('Show or refresh the cached X GraphQL query IDs')
+    .description(
+      [
+        'X addresses each GraphQL operation by a query ID that changes over time. bird ships IDs, caches newer ones (it refreshes them by itself after an HTTP 404) and shows the cache here.',
+        'Run --fresh when cookie commands keep failing with 404 errors. Login: not needed.',
+        '--fresh exits 1 when the refresh fails; bird then keeps its cached or built-in IDs.',
+      ].join('\n'),
+    )
+    .option('--json', 'Output as a JSON object (cachePath, fetchedAt, isFresh, ids, ...)')
     .option('--fresh', 'Force refresh (downloads X client bundles)', false)
+    .addHelpText('after', () => commandHelpText(ctx, [], [['bird query-ids --json', 'The cached IDs as JSON']]))
     .action(async (cmdOpts: { json?: boolean; fresh?: boolean }) => {
       const operations = [
         'CreateTweet',
