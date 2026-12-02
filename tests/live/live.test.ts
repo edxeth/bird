@@ -84,7 +84,7 @@ d('live CLI (Twitter/X)', () => {
 
   beforeAll(async () => {
     if (!existsSync(CLI_PATH)) {
-      throw new Error(`Missing ${CLI_PATH}. Run: pnpm run build:dist`);
+      throw new Error(`Missing ${CLI_PATH}. Run: bun run build:dist`);
     }
 
     if (!authToken || !ct0) {

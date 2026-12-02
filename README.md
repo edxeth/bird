@@ -459,18 +459,18 @@ bird tweet "hi" --media img.png --alt "desc"
 
 ```bash
 cd ~/Projects/bird
-pnpm install
-pnpm run build       # dist/ + bun binary
-pnpm run build:dist  # dist/ only
-pnpm run build:binary
+bun install
+bun run build       # dist/ + bun binary
+bun run build:dist  # dist/ only
+bun run build:binary
 
-pnpm run dev tweet "Test"
-pnpm run dev -- --plain check
-pnpm test
-pnpm run lint
+bun run dev tweet "Test"
+bun run dev -- --plain check
+bun run test
+bun run lint
 ```
 
 ## Notes
 
 - GraphQL uses internal X endpoints and can be rate limited (429).
-- Query IDs rotate; refresh at runtime with `bird query-ids --fresh` (or update the baked baseline via `pnpm run graphql:update`).
+- Query IDs rotate; refresh at runtime with `bird query-ids --fresh` (or update the baked baseline via `bun run graphql:update`).

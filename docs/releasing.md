@@ -10,9 +10,9 @@ Target destinations:
    - Update `CHANGELOG.md` and tag the release section.
 
 2) Clean build & tests
-   - `pnpm install`
-   - `pnpm test`
-   - `pnpm run build`
+   - `bun install`
+   - `bun run test`
+   - `bun run build`
 
 3) Publish to npm (scoped)
    - Ensure you are logged in (`npm whoami`).
@@ -27,7 +27,7 @@ Target destinations:
 
 ## Optional: attach compiled binary
 If you want a single-file binary for Homebrew/GitHub assets:
-- Build: `pnpm run binary` (uses Bun to produce `./bird`).
+- Build: `bun run binary` (uses Bun to produce `./bird`).
 - Upload `bird` to the GitHub release and use it for the Homebrew tarball.
 
 ## Homebrew tap update (steipete/homebrew-tap)

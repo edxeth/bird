@@ -1,7 +1,7 @@
 # Testing
 
 ## Unit tests (default)
-- `pnpm test`
+- `bun run test`
 - Property tests (`tests/*.property.test.ts`) use fast-check with a fixed seed, so runs are repeatable; a failure prints the shrunk counterexample.
 
 ## Live tests (hits Twitter/X)
@@ -15,16 +15,16 @@ Requirements:
 - Network access
 
 Run:
-- `pnpm test:live`
-- `pnpm bird following --all --max-pages 2 --json --cookie-source chrome --chrome-profile Default`
-- `pnpm bird list-timeline <list-id> --all --max-pages 2 --json --cookie-source chrome --chrome-profile Default`
-- `pnpm bird search "from:steipete" --all --max-pages 2 --json --cookie-source chrome --chrome-profile Default`
-- `pnpm bird search "steipete" --type people --all --max-pages 2 --json --cookie-source chrome --chrome-profile Default` (repeat with `--type top`, `--type photos`, `--type videos`)
-- `pnpm bird home --count 5 --json --cookie-source chrome --chrome-profile Default`
-- `pnpm bird home --count 5 --following --json --cookie-source chrome --chrome-profile Default`
+- `bun run test:live`
+- `bun run bird following --all --max-pages 2 --json --cookie-source chrome --chrome-profile Default`
+- `bun run bird list-timeline <list-id> --all --max-pages 2 --json --cookie-source chrome --chrome-profile Default`
+- `bun run bird search "from:steipete" --all --max-pages 2 --json --cookie-source chrome --chrome-profile Default`
+- `bun run bird search "steipete" --type people --all --max-pages 2 --json --cookie-source chrome --chrome-profile Default` (repeat with `--type top`, `--type photos`, `--type videos`)
+- `bun run bird home --count 5 --json --cookie-source chrome --chrome-profile Default`
+- `bun run bird home --count 5 --following --json --cookie-source chrome --chrome-profile Default`
 
 Notes:
-- Live tests are skipped unless `BIRD_LIVE=1` (set by `pnpm test:live`).
+- Live tests are skipped unless `BIRD_LIVE=1` (set by `bun run test:live`).
 - Search query is configurable via `BIRD_LIVE_SEARCH_QUERY`.
 - Follow/unfollow handle is configurable via `BIRD_LIVE_FOLLOW_HANDLE` (opt-in).
 - Command timeout is configurable via `BIRD_LIVE_TIMEOUT_MS` (ms).
