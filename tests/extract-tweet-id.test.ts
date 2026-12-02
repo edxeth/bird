@@ -147,15 +147,14 @@ describe('resolveTweetId', () => {
   });
 
   // Review F5: only an http(s) URL on an X host counts as a post link, whatever its path.
-  it.each([
-    'ftp://x.com/u/status/42',
-    'javascript://x.com/u/status/42',
-    'file://x.com/u/status/42',
-  ])('rejects a redirect to the non-web URL %s', async (location) => {
-    await expect(resolveTweetId('https://t.co/demo', { fetch: redirectTo(location) })).rejects.toThrow(
-      'https://t.co/demo does not lead to a post',
-    );
-  });
+  it.each(['ftp://x.com/u/status/42', 'javascript://x.com/u/status/42', 'file://x.com/u/status/42'])(
+    'rejects a redirect to the non-web URL %s',
+    async (location) => {
+      await expect(resolveTweetId('https://t.co/demo', { fetch: redirectTo(location) })).rejects.toThrow(
+        'https://t.co/demo does not lead to a post',
+      );
+    },
+  );
 
   // Review F4: the error names the short link and at most the target's scheme and host, never its credentials, path,
   // query or fragment, which may hold tokens.

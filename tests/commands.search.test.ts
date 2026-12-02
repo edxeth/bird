@@ -42,7 +42,9 @@ describe('search command', () => {
 
   // People results are user profiles; Markdown output exists only for posts, so the flags must not be silently ignored.
   it.each(['--markdown', '--obsidian'])('rejects %s with --type people before any request', async (flag) => {
-    const resolveCredentials = vi.fn<CliContext['resolveCredentialsFromOptions']>(mockContext.resolveCredentialsFromOptions);
+    const resolveCredentials = vi.fn<CliContext['resolveCredentialsFromOptions']>(
+      mockContext.resolveCredentialsFromOptions,
+    );
     mockContext.resolveCredentialsFromOptions = resolveCredentials;
     registerSearchCommands(program, mockContext as CliContext);
     const exitSpy = vi.spyOn(process, 'exit').mockImplementation(((code?: number) => {

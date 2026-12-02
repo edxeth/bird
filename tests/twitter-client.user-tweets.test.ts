@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { TwitterClient } from '../src/lib/twitter-client.js';
 import { userTweetsDateRangeError } from '../src/lib/twitter-client-user-tweets.js';
+import { TwitterClient } from '../src/lib/twitter-client.js';
 import { validCookies } from './twitter-client-fixtures.js';
 
 const originalFetch = global.fetch;

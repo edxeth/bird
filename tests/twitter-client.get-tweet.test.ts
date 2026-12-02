@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { TwitterClient } from '../src/lib/twitter-client.js';
 import { mapTweetResult } from '../src/lib/twitter-client-utils.js';
+import { TwitterClient } from '../src/lib/twitter-client.js';
 import { validCookies } from './twitter-client-fixtures.js';
 
 const originalFetch = global.fetch;

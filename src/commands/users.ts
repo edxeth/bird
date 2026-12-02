@@ -4,8 +4,8 @@ import { type CliContext, markdownOption, obsidianOption, resumeHint } from '../
 import { normalizeHandle, parseUserReference, type UserReference } from '../lib/normalize-handle.js';
 import { resolveTweetOutputFormat, stripControlChars } from '../lib/output.js';
 import { createCursorTrail } from '../lib/paginate-cursor.js';
-import { TwitterClient } from '../lib/twitter-client.js';
 import type { AboutAccountProfile, TwitterUser } from '../lib/twitter-client-types.js';
+import { TwitterClient } from '../lib/twitter-client.js';
 
 function formatAboutProfile(profile: AboutAccountProfile, ctx: CliContext, handle: string): string[] {
   const lines: string[] = [`${ctx.p('info')}Account information for @${handle}:`];

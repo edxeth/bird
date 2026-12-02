@@ -1,6 +1,7 @@
 # Testing
 
 ## Unit tests (default)
+
 - `bun run test`
 - Property tests (`tests/*.property.test.ts`) use fast-check with a fixed seed, so runs are repeatable; a failure prints the shrunk counterexample.
 
@@ -9,12 +10,14 @@
 Runs the CLI against real Twitter/X GraphQL endpoints to verify read-only commands still work.
 
 Requirements:
+
 - Auth cookies in env:
   - `AUTH_TOKEN` (or `TWITTER_AUTH_TOKEN`)
   - `CT0` (or `TWITTER_CT0`)
 - Network access
 
 Run:
+
 - `bun run test:live`
 - `bun run bird following --all --max-pages 2 --json --cookie-source chrome --chrome-profile Default`
 - `bun run bird list-timeline <list-id> --all --max-pages 2 --json --cookie-source chrome --chrome-profile Default`
@@ -24,6 +27,7 @@ Run:
 - `bun run bird home --count 5 --following --json --cookie-source chrome --chrome-profile Default`
 
 Notes:
+
 - Live tests are skipped unless `BIRD_LIVE=1` (set by `bun run test:live`).
 - Search query is configurable via `BIRD_LIVE_SEARCH_QUERY`.
 - Follow/unfollow handle is configurable via `BIRD_LIVE_FOLLOW_HANDLE` (opt-in).

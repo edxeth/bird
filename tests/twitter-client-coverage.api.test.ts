@@ -142,7 +142,9 @@ describe('TwitterClient API coverage', () => {
     });
 
     it('returns the second attempt error after 404s', async () => {
-      const mockFetch = vi.fn<FetchMock>().mockResolvedValue(makeResponse({ ok: false, status: 404, text: async () => 'nope' }));
+      const mockFetch = vi
+        .fn<FetchMock>()
+        .mockResolvedValue(makeResponse({ ok: false, status: 404, text: async () => 'nope' }));
       global.fetch = mockFetch as unknown as typeof fetch;
 
       const client = new TwitterClient({ cookies: validCookies });
@@ -213,7 +215,9 @@ describe('TwitterClient API coverage', () => {
     });
 
     it('returns the second attempt error after 404s', async () => {
-      const mockFetch = vi.fn<FetchMock>().mockResolvedValue(makeResponse({ ok: false, status: 404, text: async () => 'nope' }));
+      const mockFetch = vi
+        .fn<FetchMock>()
+        .mockResolvedValue(makeResponse({ ok: false, status: 404, text: async () => 'nope' }));
       global.fetch = mockFetch as unknown as typeof fetch;
 
       const client = new TwitterClient({ cookies: validCookies });
@@ -271,7 +275,9 @@ describe('TwitterClient API coverage', () => {
     });
 
     it('returns the second attempt error after 404s', async () => {
-      const mockFetch = vi.fn<FetchMock>().mockResolvedValue(makeResponse({ ok: false, status: 404, text: async () => 'nope' }));
+      const mockFetch = vi
+        .fn<FetchMock>()
+        .mockResolvedValue(makeResponse({ ok: false, status: 404, text: async () => 'nope' }));
       global.fetch = mockFetch as unknown as typeof fetch;
 
       const client = new TwitterClient({ cookies: validCookies });
@@ -354,7 +360,9 @@ describe('TwitterClient API coverage', () => {
     });
 
     it('returns the second attempt error after 404s', async () => {
-      const mockFetch = vi.fn<FetchMock>().mockResolvedValue(makeResponse({ ok: false, status: 404, text: async () => 'nope' }));
+      const mockFetch = vi
+        .fn<FetchMock>()
+        .mockResolvedValue(makeResponse({ ok: false, status: 404, text: async () => 'nope' }));
       global.fetch = mockFetch as unknown as typeof fetch;
 
       const client = new TwitterClient({ cookies: validCookies });
@@ -428,7 +436,9 @@ describe('TwitterClient API coverage', () => {
     });
 
     it('returns the second attempt error after 404s', async () => {
-      const mockFetch = vi.fn<FetchMock>().mockResolvedValue(makeResponse({ ok: false, status: 404, text: async () => 'nope' }));
+      const mockFetch = vi
+        .fn<FetchMock>()
+        .mockResolvedValue(makeResponse({ ok: false, status: 404, text: async () => 'nope' }));
       global.fetch = mockFetch as unknown as typeof fetch;
 
       const client = new TwitterClient({ cookies: validCookies });

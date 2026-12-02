@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { TwitterClient } from '../src/lib/twitter-client.js';
 import type { SearchResult } from '../src/lib/twitter-client-types.js';
+import { TwitterClient } from '../src/lib/twitter-client.js';
 import { validCookies } from './twitter-client-fixtures.js';
 
 // F6: every paged client method rejects a count or page cap that is not a safe positive integer (NaN, a fraction,

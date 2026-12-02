@@ -4,8 +4,8 @@ import { type CliContext, markdownOption, obsidianOption } from '../cli/shared.j
 import { extractBookmarkFolderId } from '../lib/extract-bookmark-folder-id.js';
 import { resolveTweetOutputFormat } from '../lib/output.js';
 import { addThreadMetadata, filterAuthorChain, filterAuthorOnly, filterFullChain } from '../lib/thread-filters.js';
-import { TwitterClient } from '../lib/twitter-client.js';
 import type { TweetData, TweetWithMeta } from '../lib/twitter-client-types.js';
+import { TwitterClient } from '../lib/twitter-client.js';
 
 export function registerBookmarksCommand(program: Command, ctx: CliContext): void {
   program

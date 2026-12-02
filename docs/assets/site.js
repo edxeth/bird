@@ -11,22 +11,22 @@ const demoSnippets = {
 };
 
 const setDemo = (key) => {
-  const code = by("#demoCode");
+  const code = by('#demoCode');
   if (!code) return;
   const value = demoSnippets[key] ?? demoSnippets.tweet;
   code.textContent = value;
 };
 
 const wireTabs = () => {
-  const buttons = all("[data-cmd]");
+  const buttons = all('[data-cmd]');
   if (buttons.length === 0) return;
   buttons.forEach((b) => {
-    b.addEventListener("click", () => {
-      const key = b.getAttribute("data-cmd") ?? "tweet";
+    b.addEventListener('click', () => {
+      const key = b.getAttribute('data-cmd') ?? 'tweet';
       buttons.forEach((x) => {
         const on = x === b;
-        x.classList.toggle("is-on", on);
-        x.setAttribute("aria-selected", on ? "true" : "false");
+        x.classList.toggle('is-on', on);
+        x.setAttribute('aria-selected', on ? 'true' : 'false');
       });
       setDemo(key);
     });
@@ -34,17 +34,17 @@ const wireTabs = () => {
 };
 
 const wireCopy = () => {
-  all("[data-copy]").forEach((btn) => {
-    btn.addEventListener("click", async () => {
-      const sel = btn.getAttribute("data-copy");
+  all('[data-copy]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const sel = btn.getAttribute('data-copy');
       if (!sel) return;
       const node = by(sel);
       if (!node) return;
-      const text = node.textContent ?? "";
+      const text = node.textContent ?? '';
       try {
         await navigator.clipboard.writeText(text);
-        btn.classList.add("is-done");
-        window.setTimeout(() => btn.classList.remove("is-done"), 900);
+        btn.classList.add('is-done');
+        window.setTimeout(() => btn.classList.remove('is-done'), 900);
       } catch {
         // noop
       }
@@ -53,8 +53,8 @@ const wireCopy = () => {
 };
 
 const wireOrbs = () => {
-  const a = by(".bg__orb--a");
-  const b = by(".bg__orb--b");
+  const a = by('.bg__orb--a');
+  const b = by('.bg__orb--b');
   if (!a || !b) return;
 
   let raf = 0;
@@ -68,13 +68,12 @@ const wireOrbs = () => {
     });
   };
 
-  window.addEventListener("mousemove", onMove, { passive: true });
+  window.addEventListener('mousemove', onMove, { passive: true });
 };
 
-document.documentElement.classList.add("js");
-window.setTimeout(() => document.body.classList.add("is-ready"), 20);
+document.documentElement.classList.add('js');
+window.setTimeout(() => document.body.classList.add('is-ready'), 20);
 
 wireTabs();
 wireCopy();
 wireOrbs();
-

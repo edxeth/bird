@@ -220,7 +220,7 @@ export function withTweetDetails<TBase extends AbstractConstructor<TwitterClient
             // alongside valid tweet/thread data. Only fail if nothing useful is present.
             const hasUsableData = Boolean(
               data.data?.tweetResult?.result ||
-                data.data?.threaded_conversation_with_injections_v2?.instructions?.length,
+              data.data?.threaded_conversation_with_injections_v2?.instructions?.length,
             );
             if (!hasUsableData) {
               return { success: false as const, error: data.errors.map((e) => e.message).join(', ') };

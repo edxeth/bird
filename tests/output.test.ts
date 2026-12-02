@@ -12,9 +12,9 @@ import {
   statusPrefix,
   yamlString,
 } from '../src/lib/output.js';
-import { TwitterClient } from '../src/lib/twitter-client.js';
 import type { GraphqlTweetResult, TweetData } from '../src/lib/twitter-client-types.js';
 import { mapTweetResult } from '../src/lib/twitter-client-utils.js';
+import { TwitterClient } from '../src/lib/twitter-client.js';
 import { validCookies } from './twitter-client-fixtures.js';
 
 const STATS_LINE_REGEX = /^- (?:Likes|Retweets|Replies)/gm;

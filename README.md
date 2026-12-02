@@ -130,6 +130,7 @@ bird news --json-full --ai-only -n 10  # includes raw API response
 ```
 
 Tab options (can be combined):
+
 - `--for-you` — Fetch from For You tab only
 - `--news-only` — Fetch from News tab only
 - `--sports` — Fetch from Sports tab only
@@ -162,7 +163,7 @@ const newsResult = await client.getNews(10, { aiOnly: true });
 const sportsNews = await client.getNews(10, {
   aiOnly: true,
   withTweets: true,
-  tabs: ['sports', 'entertainment']
+  tabs: ['sports', 'entertainment'],
 });
 ```
 
@@ -176,6 +177,7 @@ if (aboutResult.success && aboutResult.aboutProfile) {
 ```
 
 Fields:
+
 - `accountBasedIn`
 - `source`
 - `createdCountryAccurate`
@@ -211,6 +213,7 @@ Fields:
 - `bird check` — show which credentials are available and where they were sourced from.
 
 Bookmarks flags (`-n` counts the bookmarks selected, not the posts printed: thread expansion can print more posts than `-n`):
+
 - `--expand-root-only`: expand threads only when the bookmark is a root tweet.
 - `--author-chain`: keep only the bookmarked author's connected self-reply chain.
 - `--author-only`: include all tweets from the bookmarked author within the thread.
@@ -221,6 +224,7 @@ Bookmarks flags (`-n` counts the bookmarks selected, not the posts printed: thre
 - `--sort-chronological`: sort output globally oldest to newest (default preserves bookmark order).
 
 Delete flags:
+
 - Sources (combine freely; duplicates are removed): IDs or URLs as arguments, `--stdin` (IDs or URLs separated by spaces or newlines), and `--timeline` (your profile timeline, newest first).
 - `-n, --count <n>`: with `--timeline`, about how many timeline entries to examine (default 20, max 200 per run). bird reads at most n/20 pages (rounded up) and keeps every entry of each page, so a run can examine a few more or fewer than n. The timeline is the profile "Posts" tab: your posts and reposts, but most replies are missing; delete replies by ID.
 - `--cursor <string>`: with `--timeline`, continue after the entries of an earlier run. Each run starts at your newest entry unless you pass `--cursor`; when X offers older entries, the run prints the next cursor (`nextCursor` in JSON); a run that prints no cursor reached the end of the timeline. Use it after a dry run, and when the filters matched nothing in the entries that were read.
@@ -233,6 +237,7 @@ Delete flags:
 - X reports success for `DeleteTweet` even when the ID does not exist, so `bird` reads every post and checks its author against the logged-in account before it changes anything.
 
 Global options:
+
 - `--auth-token <token>`: set the `auth_token` cookie manually.
 - `--ct0 <token>`: set the `ct0` cookie manually.
 - `--cookie-source <safari|chrome|firefox>`: choose browser cookie source (repeatable; order matters).
@@ -255,6 +260,7 @@ GraphQL mode uses your existing X/Twitter web session (no password prompt). It s
 X endpoints and authenticates via cookies (`auth_token`, `ct0`).
 
 Write operations:
+
 - `tweet`/`reply` primarily use GraphQL (`CreateTweet`).
 - If GraphQL returns error `226` (“automated request”), `bird` falls back to the legacy `statuses/update.json` endpoint.
 
@@ -265,6 +271,7 @@ Write operations:
 3. Browser cookies via `@steipete/sweet-cookie` (override via `--cookie-source` order)
 
 Browser cookie sources:
+
 - Safari: `~/Library/Cookies/Cookies.binarycookies` (fallback: `~/Library/Containers/com.apple.Safari/Data/Library/Cookies/Cookies.binarycookies`)
 - Chrome: `~/Library/Application Support/Google/Chrome/<Profile>/Cookies`
 - Firefox: `~/Library/Application Support/Firefox/Profiles/<profile>/cookies.sqlite`
@@ -282,16 +289,17 @@ Example `~/.config/bird/config.json5`:
 ```json5
 {
   // Cookie source order for browser extraction (string or array)
-  cookieSource: ["firefox", "safari"],
-  chromeProfileDir: "/path/to/Chromium/Profile",
-  firefoxProfile: "default-release",
+  cookieSource: ['firefox', 'safari'],
+  chromeProfileDir: '/path/to/Chromium/Profile',
+  firefoxProfile: 'default-release',
   cookieTimeoutMs: 30000,
   timeoutMs: 20000,
-  quoteDepth: 1
+  quoteDepth: 1,
 }
 ```
 
 Environment shortcuts:
+
 - `BIRD_TIMEOUT_MS`
 - `BIRD_COOKIE_TIMEOUT_MS`
 - `BIRD_QUOTE_DEPTH`
@@ -325,17 +333,17 @@ bird thread 1234567890123456789 --markdown | pbcopy
 
 ```markdown
 ---
-type: "x-post"
-id: "1234567890123456789"
-url: "https://x.com/steipete/status/1234567890123456789"
-author: "Peter: \"the\" #1"
-handle: "steipete"
-created: "2026-12-01T20:19:24.000Z"
+type: 'x-post'
+id: '1234567890123456789'
+url: 'https://x.com/steipete/status/1234567890123456789'
+author: 'Peter: "the" #1'
+handle: 'steipete'
+created: '2026-12-01T20:19:24.000Z'
 likes: 42
 retweets: 5
 replies: 3
 tags:
-  - "x"
+  - 'x'
 ---
 
 ### Peter: "the" \#1 (@steipete)
@@ -360,48 +368,47 @@ Shipping bird 0.9: Markdown output!
 
 When using `--json`, tweet objects include:
 
-| Field | Type | Description |
-|-------|------|-------------|
-| `id` | string | Tweet ID |
-| `text` | string | Full tweet text (includes Note/Article content when present) |
-| `author` | object | `{ username, name }` |
-| `authorId` | string? | Author's user ID |
-| `createdAt` | string | Timestamp |
-| `replyCount` | number | Number of replies |
-| `retweetCount` | number | Number of retweets |
-| `likeCount` | number | Number of likes |
-| `conversationId` | string | Thread conversation ID |
-| `inReplyToStatusId` | string? | Parent tweet ID (present if this is a reply) |
-| `quotedTweet` | object? | Embedded quote tweet (same schema; depth controlled by `--quote-depth`) |
+| Field               | Type    | Description                                                             |
+| ------------------- | ------- | ----------------------------------------------------------------------- |
+| `id`                | string  | Tweet ID                                                                |
+| `text`              | string  | Full tweet text (includes Note/Article content when present)            |
+| `author`            | object  | `{ username, name }`                                                    |
+| `authorId`          | string? | Author's user ID                                                        |
+| `createdAt`         | string  | Timestamp                                                               |
+| `replyCount`        | number  | Number of replies                                                       |
+| `retweetCount`      | number  | Number of retweets                                                      |
+| `likeCount`         | number  | Number of likes                                                         |
+| `conversationId`    | string  | Thread conversation ID                                                  |
+| `inReplyToStatusId` | string? | Parent tweet ID (present if this is a reply)                            |
+| `quotedTweet`       | object? | Embedded quote tweet (same schema; depth controlled by `--quote-depth`) |
 
 When using `--json` with `following`/`followers`, user objects include:
 
-| Field | Type | Description |
-|-------|------|-------------|
-| `id` | string | User ID |
-| `username` | string | Username/handle |
-| `name` | string | Display name |
-| `description` | string? | User bio |
-| `followersCount` | number? | Followers count |
-| `followingCount` | number? | Following count |
-| `isBlueVerified` | boolean? | Blue verified flag |
- | `profileImageUrl` | string? | Profile image URL |
- | `createdAt` | string? | Account creation timestamp |
+| Field             | Type     | Description                |
+| ----------------- | -------- | -------------------------- |
+| `id`              | string   | User ID                    |
+| `username`        | string   | Username/handle            |
+| `name`            | string   | Display name               |
+| `description`     | string?  | User bio                   |
+| `followersCount`  | number?  | Followers count            |
+| `followingCount`  | number?  | Following count            |
+| `isBlueVerified`  | boolean? | Blue verified flag         |
+| `profileImageUrl` | string?  | Profile image URL          |
+| `createdAt`       | string?  | Account creation timestamp |
 
 When using `--json` with `news`/`trending`, news objects include:
 
-| Field | Type | Description |
-|-------|------|-------------|
-| `id` | string | Unique identifier for the news item |
-| `headline` | string | News headline or trend title |
-| `category` | string? | Category (e.g., "AI · Technology", "Trending", "News") |
-| `timeAgo` | string? | Relative time (e.g., "2h ago") |
-| `postCount` | number? | Number of posts |
-| `description` | string? | Item description |
-| `url` | string? | URL to the trend or news article |
-| `tweets` | array? | Related tweets (only when `--with-tweets` is used) |
-| `_raw` | object? | Raw API response (only when `--json-full` is used) |
-
+| Field         | Type    | Description                                            |
+| ------------- | ------- | ------------------------------------------------------ |
+| `id`          | string  | Unique identifier for the news item                    |
+| `headline`    | string  | News headline or trend title                           |
+| `category`    | string? | Category (e.g., "AI · Technology", "Trending", "News") |
+| `timeAgo`     | string? | Relative time (e.g., "2h ago")                         |
+| `postCount`   | number? | Number of posts                                        |
+| `description` | string? | Item description                                       |
+| `url`         | string? | URL to the trend or news article                       |
+| `tweets`      | array?  | Related tweets (only when `--with-tweets` is used)     |
+| `_raw`        | object? | Raw API response (only when `--json-full` is used)     |
 
 ## Query IDs (GraphQL)
 
@@ -414,11 +421,13 @@ X rotates GraphQL “query IDs” frequently. Each GraphQL operation is addresse
 it can refresh that mapping by scraping X’s public web client bundles and caching the result on disk.
 
 Runtime cache:
+
 - Default path: `~/.config/bird/query-ids-cache.json`
 - Override path: `BIRD_QUERY_IDS_CACHE=/path/to/file.json`
 - TTL: 24h (stale cache is still used, but marked “not fresh”)
 
 Auto-recovery:
+
 - On GraphQL `404` (query ID invalid), `bird` forces a refresh once and retries.
 - For `TweetDetail`/`SearchTimeline`, `bird` also rotates through a small set of known fallback IDs to reduce
   breakage while refreshing.
@@ -435,6 +444,7 @@ only `x-web`, `query-ids --fresh` exits `1` and names each page's cause, and bir
 baked-in IDs. Requested operations a refresh does not find are listed on stderr.
 
 Exit codes:
+
 - `0`: success
 - `1`: runtime error (network/auth/etc)
 - `2`: invalid usage/validation (e.g. bad `--user` handle)

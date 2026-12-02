@@ -3,8 +3,8 @@ import { parseCountFlag, parsePaginationFlags } from '../cli/pagination.js';
 import { type CliContext, markdownOption, obsidianOption, resumeHint } from '../cli/shared.js';
 import { mentionsQueryFromUserOption, normalizeHandle } from '../lib/normalize-handle.js';
 import { resolveTweetOutputFormat } from '../lib/output.js';
-import { TwitterClient } from '../lib/twitter-client.js';
 import { SEARCH_RESULT_TYPES, type SearchResultType } from '../lib/twitter-client-search.js';
+import { TwitterClient } from '../lib/twitter-client.js';
 import { printUsers } from './users.js';
 
 function parseSearchResultType(raw: string | undefined): SearchResultType | undefined {

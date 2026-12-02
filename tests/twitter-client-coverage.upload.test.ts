@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { TwitterClient } from '../src/lib/twitter-client.js';
 import { extractArticleText } from '../src/lib/twitter-client-utils.js';
+import { TwitterClient } from '../src/lib/twitter-client.js';
 
 const validCookies = {
   authToken: 'test_auth_token',

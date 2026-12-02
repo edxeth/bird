@@ -7,8 +7,8 @@ import { registerReadCommands } from '../src/commands/read.js';
 import { registerSearchCommands } from '../src/commands/search.js';
 import { registerUserTweetsCommand } from '../src/commands/user-tweets.js';
 import { registerUserCommands } from '../src/commands/users.js';
-import { TwitterClient } from '../src/lib/twitter-client.js';
 import type { TweetData } from '../src/lib/twitter-client-types.js';
+import { TwitterClient } from '../src/lib/twitter-client.js';
 
 // F3: every command run that ends with a next-page cursor makes it visible: in JSON stdout when the JSON shape has
 // nextCursor, otherwise once on stderr. Stdout stays a clean Markdown document or the unchanged JSON shape.
@@ -56,15 +56,18 @@ describe('next-page cursor hints', () => {
     ['list-timeline', registerListsCommand, 'getListTimeline', ['list-timeline', '1234567890']],
     ['likes --all', registerUserCommands, 'getAllLikes', ['likes', '--all', '--max-pages', '1']],
     ['likes', registerUserCommands, 'getLikes', ['likes']],
-  ] as const)('%s prints the cursor once on stderr in text, Markdown and Obsidian mode', async (_name, register, method, args) => {
-    vi.spyOn(TwitterClient.prototype, method).mockResolvedValue(page);
-    for (const flags of [[], ['--markdown'], ['--obsidian']]) {
-      const { stdout, cursorLines } = await run(register, [...args, ...flags]);
-      expect(stdout).toContain('@alpha');
-      expect(stdout).not.toContain('CURSOR2');
-      expect(cursorLines).toEqual([expect.stringContaining('Use --cursor "CURSOR2" to continue.')]);
-    }
-  });
+  ] as const)(
+    '%s prints the cursor once on stderr in text, Markdown and Obsidian mode',
+    async (_name, register, method, args) => {
+      vi.spyOn(TwitterClient.prototype, method).mockResolvedValue(page);
+      for (const flags of [[], ['--markdown'], ['--obsidian']]) {
+        const { stdout, cursorLines } = await run(register, [...args, ...flags]);
+        expect(stdout).toContain('@alpha');
+        expect(stdout).not.toContain('CURSOR2');
+        expect(cursorLines).toEqual([expect.stringContaining('Use --cursor "CURSOR2" to continue.')]);
+      }
+    },
+  );
 
   // F1: the first page of a run without --cursor was cut at -n; no cursor can re-read it, so the hint asks for a larger -n.
   it.each([
@@ -94,26 +97,29 @@ describe('next-page cursor hints', () => {
     ],
     // F9: mentions has no --cursor, so it only ever hints at a larger -n.
     ['mentions', registerSearchCommands, 'search', ['mentions', '--user', 'alpha', '-n', '1'], 'mentions'],
-  ] as const)('%s hints at a larger -n, not a cursor, when -n cut the first page', async (_name, register, method, args, noun) => {
-    vi.spyOn(TwitterClient.prototype, 'getUserIdByUsername').mockResolvedValue({
-      success: true,
-      userId: '42',
-      username: 'alpha',
-    });
-    const cut = {
-      success: true as const,
-      tweets: [tweet],
-      users: [{ id: '7', username: 'cat', name: 'Cat' }],
-      limitCutPage: true,
-    };
-    vi.spyOn(TwitterClient.prototype, method).mockResolvedValue(cut);
-    for (const flags of [[], ['--json']]) {
-      const { stderr } = await run(register, [...args, ...flags]);
-      const hints = stderr.filter((line) => line.includes('available'));
-      expect(hints).toEqual([expect.stringContaining(`More ${noun} available. Rerun with a larger -n to see them.`)]);
-      expect(stderr.join('\n')).not.toContain('--cursor');
-    }
-  });
+  ] as const)(
+    '%s hints at a larger -n, not a cursor, when -n cut the first page',
+    async (_name, register, method, args, noun) => {
+      vi.spyOn(TwitterClient.prototype, 'getUserIdByUsername').mockResolvedValue({
+        success: true,
+        userId: '42',
+        username: 'alpha',
+      });
+      const cut = {
+        success: true as const,
+        tweets: [tweet],
+        users: [{ id: '7', username: 'cat', name: 'Cat' }],
+        limitCutPage: true,
+      };
+      vi.spyOn(TwitterClient.prototype, method).mockResolvedValue(cut);
+      for (const flags of [[], ['--json']]) {
+        const { stderr } = await run(register, [...args, ...flags]);
+        const hints = stderr.filter((line) => line.includes('available'));
+        expect(hints).toEqual([expect.stringContaining(`More ${noun} available. Rerun with a larger -n to see them.`)]);
+        expect(stderr.join('\n')).not.toContain('--cursor');
+      }
+    },
+  );
 
   // F1: a resumed run whose first page was cut gets its own --cursor back; repeating it with the same -n cannot get further.
   it('user-tweets --cursor hints at a larger -n when the page at that cursor holds more than -n', async () => {
@@ -201,19 +207,22 @@ describe('next-page cursor hints', () => {
       ['list-timeline', '1234567890'],
       ['1234567890'],
     ],
-  ] as const)('%s --cursor without --all reads up to -n', async (_name, register, bounded, unbounded, args, leading) => {
-    const boundedSpy = vi.spyOn(TwitterClient.prototype, bounded).mockResolvedValue(page);
-    const unboundedSpy = vi.spyOn(TwitterClient.prototype, unbounded).mockResolvedValue(page);
+  ] as const)(
+    '%s --cursor without --all reads up to -n',
+    async (_name, register, bounded, unbounded, args, leading) => {
+      const boundedSpy = vi.spyOn(TwitterClient.prototype, bounded).mockResolvedValue(page);
+      const unboundedSpy = vi.spyOn(TwitterClient.prototype, unbounded).mockResolvedValue(page);
 
-    await run(register, [...args, '--cursor', 'START', '-n', '3']);
-    expect(boundedSpy).toHaveBeenCalledWith(...leading, 3, expect.objectContaining({ cursor: 'START' }));
-    expect(unboundedSpy).not.toHaveBeenCalled();
+      await run(register, [...args, '--cursor', 'START', '-n', '3']);
+      expect(boundedSpy).toHaveBeenCalledWith(...leading, 3, expect.objectContaining({ cursor: 'START' }));
+      expect(unboundedSpy).not.toHaveBeenCalled();
 
-    boundedSpy.mockClear();
-    await run(register, [...args, '--cursor', 'START', '--all', '-n', '3']);
-    expect(unboundedSpy).toHaveBeenCalledWith(...leading, expect.objectContaining({ cursor: 'START' }));
-    expect(boundedSpy).not.toHaveBeenCalled();
-  });
+      boundedSpy.mockClear();
+      await run(register, [...args, '--cursor', 'START', '--all', '-n', '3']);
+      expect(unboundedSpy).toHaveBeenCalledWith(...leading, expect.objectContaining({ cursor: 'START' }));
+      expect(boundedSpy).not.toHaveBeenCalled();
+    },
+  );
 
   // F1 regression (review repro): search -n 1 --cursor C with three posts behind C returned all three. Through fake
   // HTTP it now returns one post and C itself, and the hint says the page at C holds more than -n.

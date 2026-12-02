@@ -265,35 +265,33 @@ describe('users commands', () => {
   });
 
   // F6: -n -1 (or 1.5) used to slice an over-returning page to "all but the last user"; it is rejected before any request.
-  it.each([
-    ['-1'],
-    ['1.5'],
-    ['0'],
-    ['abc'],
-  ])('rejects followers -n %s before any request, naming the value', async (count) => {
-    const program = new Command();
-    registerUserCommands(program, baseCtx);
-    const followersSpy = vi
-      .spyOn(TwitterClient.prototype, 'getFollowers')
-      .mockResolvedValue({ success: true, users: [] });
-    const userSpy = vi.spyOn(TwitterClient.prototype, 'getCurrentUser').mockResolvedValue({
-      success: true,
-      user: { id: '123', username: 'tester', name: 'Tester' },
-    });
-    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockRejectedValue(new Error('no HTTP in this test'));
-    vi.spyOn(process, 'exit').mockImplementation(((code?: number) => {
-      throw new Error(`exit ${code}`);
-    }) as never);
-    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+  it.each([['-1'], ['1.5'], ['0'], ['abc']])(
+    'rejects followers -n %s before any request, naming the value',
+    async (count) => {
+      const program = new Command();
+      registerUserCommands(program, baseCtx);
+      const followersSpy = vi
+        .spyOn(TwitterClient.prototype, 'getFollowers')
+        .mockResolvedValue({ success: true, users: [] });
+      const userSpy = vi.spyOn(TwitterClient.prototype, 'getCurrentUser').mockResolvedValue({
+        success: true,
+        user: { id: '123', username: 'tester', name: 'Tester' },
+      });
+      const fetchSpy = vi.spyOn(globalThis, 'fetch').mockRejectedValue(new Error('no HTTP in this test'));
+      vi.spyOn(process, 'exit').mockImplementation(((code?: number) => {
+        throw new Error(`exit ${code}`);
+      }) as never);
+      const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
 
-    await expect(program.parseAsync(['node', 'bird', 'followers', '-n', count])).rejects.toThrow('exit 1');
-    expect(errorSpy).toHaveBeenCalledWith(
-      expect.stringContaining(`Invalid --count. Expected a positive integer. Got "${count}".`),
-    );
-    expect(followersSpy).not.toHaveBeenCalled();
-    expect(userSpy).not.toHaveBeenCalled();
-    expect(fetchSpy).not.toHaveBeenCalled();
-  });
+      await expect(program.parseAsync(['node', 'bird', 'followers', '-n', count])).rejects.toThrow('exit 1');
+      expect(errorSpy).toHaveBeenCalledWith(
+        expect.stringContaining(`Invalid --count. Expected a positive integer. Got "${count}".`),
+      );
+      expect(followersSpy).not.toHaveBeenCalled();
+      expect(userSpy).not.toHaveBeenCalled();
+      expect(fetchSpy).not.toHaveBeenCalled();
+    },
+  );
 
   // --user accepts @handle / handle / profile URL and resolves it to a user ID via the user lookup.
   it('resolves --user @handle to a user ID before fetching followers', async () => {

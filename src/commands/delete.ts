@@ -1,8 +1,8 @@
 import type { Command, CommanderError } from 'commander';
 import type { CliContext } from '../cli/shared.js';
 import { type DeleteItem, parseDateFlag, planDeleteItem } from '../lib/delete-plan.js';
-import { TwitterClient } from '../lib/twitter-client.js';
 import { TWEET_NOT_FOUND_ERROR } from '../lib/twitter-client-tweet-detail.js';
+import { TwitterClient } from '../lib/twitter-client.js';
 
 const TIMELINE_DEFAULT_COUNT = 20;
 // Kept at 10 pages of 20 posts per run for delete, below the getUserTweetsPaged cap.

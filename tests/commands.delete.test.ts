@@ -5,9 +5,9 @@ import { Command } from 'commander';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { CliContext } from '../src/cli/shared.js';
 import { registerDeleteCommand } from '../src/commands/delete.js';
-import { TwitterClient } from '../src/lib/twitter-client.js';
 import { TWEET_NOT_FOUND_ERROR } from '../src/lib/twitter-client-tweet-detail.js';
 import type { GraphqlTweetResult, TweetData } from '../src/lib/twitter-client-types.js';
+import { TwitterClient } from '../src/lib/twitter-client.js';
 
 const identity = (text: string): string => text;
 const LARGE_REPORT_FIXTURE = fileURLToPath(new URL('./fixtures/delete-large-report.ts', import.meta.url));

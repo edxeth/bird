@@ -3,8 +3,8 @@ import { parseCountFlag, parseNonNegativeIntFlag, parsePositiveIntFlag } from '.
 import { type CliContext, markdownOption, obsidianOption } from '../cli/shared.js';
 import { normalizeHandle } from '../lib/normalize-handle.js';
 import { resolveTweetOutputFormat, stripControlChars } from '../lib/output.js';
-import { TwitterClient } from '../lib/twitter-client.js';
 import { USER_TWEETS_MAX_PAGES, userTweetsDateRangeError } from '../lib/twitter-client-user-tweets.js';
+import { TwitterClient } from '../lib/twitter-client.js';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 

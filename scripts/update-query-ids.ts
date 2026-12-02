@@ -40,8 +40,7 @@ const DISCOVERY_PAGES = [
   'https://x.com/settings/profile',
 ];
 
-const BUNDLE_URL_REGEX =
-  /https:\/\/abs\.twimg\.com\/responsive-web\/client-web(?:-legacy)?\/[A-Za-z0-9.-]+\.js/g;
+const BUNDLE_URL_REGEX = /https:\/\/abs\.twimg\.com\/responsive-web\/client-web(?:-legacy)?\/[A-Za-z0-9.-]+\.js/g;
 
 const OPERATION_PATTERNS = [
   // Modern bundles export operations like:

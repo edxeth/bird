@@ -1,8 +1,8 @@
 import type { Command } from 'commander';
 import type { CliContext } from '../cli/shared.js';
 import { sanitizeTweetForTerminal, stripControlChars } from '../lib/output.js';
-import { TwitterClient } from '../lib/twitter-client.js';
 import type { ExploreTab, NewsItem } from '../lib/twitter-client-news.js';
+import { TwitterClient } from '../lib/twitter-client.js';
 
 function formatPostCount(count: number): string {
   if (count >= 1_000_000) {

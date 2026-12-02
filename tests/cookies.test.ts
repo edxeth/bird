@@ -8,16 +8,18 @@ const sweet = vi.hoisted(() => ({
 }));
 
 vi.mock('@steipete/sweet-cookie', () => ({
-  getCookies: vi.fn<(options: { browsers?: string[]; timeoutMs?: number }) => Promise<SweetCookieResult>>(async (options) => {
-    const browser = options.browsers?.[0] ?? 'unknown';
-    sweet.options.set(browser, options);
-    return (
-      sweet.results.get(browser) ?? {
-        cookies: [],
-        warnings: [],
-      }
-    );
-  }),
+  getCookies: vi.fn<(options: { browsers?: string[]; timeoutMs?: number }) => Promise<SweetCookieResult>>(
+    async (options) => {
+      const browser = options.browsers?.[0] ?? 'unknown';
+      sweet.options.set(browser, options);
+      return (
+        sweet.results.get(browser) ?? {
+          cookies: [],
+          warnings: [],
+        }
+      );
+    },
+  ),
 }));
 
 describe('cookies', () => {

@@ -224,7 +224,9 @@ describe('TwitterClient news API coverage', () => {
     });
 
     it('returns error when no news items found', async () => {
-      const mockFetch = vi.fn<FetchMock>().mockResolvedValue(makeResponse({ json: async () => makeTimelineResponse([]) }));
+      const mockFetch = vi
+        .fn<FetchMock>()
+        .mockResolvedValue(makeResponse({ json: async () => makeTimelineResponse([]) }));
 
       global.fetch = mockFetch as unknown as typeof fetch;
 
