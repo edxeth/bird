@@ -30,6 +30,7 @@
     "format": "oxfmt",
     "format:check": "oxfmt --check",
     "deadcode": "fallow dead-code",
+    "check": "bun run typecheck && bun run format:check && bun run lint && bun run deadcode && bun run test && bun run build",
     "binary": "bun run build:binary",
     "graphql:update": "tsx scripts/update-query-ids.ts"
   },

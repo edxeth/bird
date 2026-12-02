@@ -476,8 +476,13 @@ bun run build:binary
 
 bun run dev tweet "Test"
 bun run dev -- --plain check
-bun run test
-bun run lint
+
+bun run test          # vitest (not `bun test`, which is bun's own runner)
+bun run typecheck     # tsc --noEmit
+bun run lint          # oxlint, type-aware (.oxlintrc.json)
+bun run format        # oxfmt (.oxfmtrc.json); format:check only checks
+bun run deadcode      # fallow dead-code (.fallowrc.jsonc)
+bun run check         # all of the above plus the build, as CI runs it
 ```
 
 ## Notes
