@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.9.0 — 2026-12-02
 
 ### Added
 
@@ -23,6 +23,7 @@
 
 ### Fixed
 
+- `list-timeline` uses the current `ListLatestTweetsTimeline` query ID (`EaZggwYxthCW30dKBN807Q`) as its built-in fallback; the old fallback ID had expired.
 - `query-ids --fresh` no longer crashes with a stack trace when x.com links no `responsive-web` client bundles (x.com now serves the `x-web` app). It names each discovery page's cause (HTTP error, or the `x-web` entry it serves), says that bird keeps its cached or baked-in IDs, and exits 1; it also exits 1 when the bundles hold none of the operations, and lists on stderr the operations a refresh did not find. The `x-web` app's Relay query IDs are not adopted: X rejects them with HTTP 422 for bird's request variables.
 - `user-tweets`, `search`, `mentions`, `bookmarks` (also `--folder-id`), `likes`, `list-timeline` and the client methods `getUserTweetsPaged()`, `searchUserTweets()`, `search()`, `searchUsers()`, `getLikes()`, `getBookmarks()`, `getBookmarkFolderTimeline()` and `getListTimeline()` no longer skip posts when continuing after `-n`/`limit` ended inside a page: the returned cursor now re-reads that page (continuing may repeat a few posts; `-n` stays exact). When `-n` ends inside the first page of a run, no cursor is returned (`limitCutPage: true` in the client result) and the CLI suggests a larger `-n` on stderr. `getUserTweetsPaged({ wholePages: true })` still returns whole pages.
 - `search`, `bookmarks`, `list-timeline` and `likes` print the cursor to continue on stderr in the default text output too, and plain-text output keeps the full body of X Articles that start with a `# Title` heading.
