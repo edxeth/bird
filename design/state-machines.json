@@ -1,0 +1,3995 @@
+{
+  "schema": "implicit-to-explicit/ledger@1",
+  "project": "bird",
+  "scope": "The whole repository: the command-line program and its library (src) and the maintenance scripts (scripts). Leaves out the tests, the website under docs and the X service itself.",
+  "commit": "5d51d45c94dd4d1f44c780946cfeaad0b0699686",
+  "coverage": [
+    {
+      "area": "src/cli.ts",
+      "inScope": true,
+      "files": 1,
+      "read": "in full",
+      "by": "agent",
+      "machines": []
+    },
+    {
+      "area": "src/index.ts",
+      "inScope": true,
+      "files": 1,
+      "read": "in full",
+      "by": "agent",
+      "machines": []
+    },
+    {
+      "area": "src/cli",
+      "inScope": true,
+      "files": 4,
+      "read": "in full",
+      "by": "agent",
+      "machines": [
+        "output-mode"
+      ]
+    },
+    {
+      "area": "src/commands/delete.ts",
+      "inScope": true,
+      "files": 1,
+      "read": "in full",
+      "by": "agent",
+      "machines": [
+        "post-deletion"
+      ]
+    },
+    {
+      "area": "src/commands/post.ts",
+      "inScope": true,
+      "files": 1,
+      "read": "in full",
+      "by": "agent",
+      "machines": [
+        "tweet-posting"
+      ]
+    },
+    {
+      "area": "src/commands/query-ids.ts",
+      "inScope": true,
+      "files": 1,
+      "read": "in full",
+      "by": "agent",
+      "machines": [
+        "query-id-cache"
+      ]
+    },
+    {
+      "area": "src/commands/follow.ts",
+      "inScope": true,
+      "files": 1,
+      "read": "in full",
+      "by": "agent",
+      "machines": [
+        "follow-relationship"
+      ]
+    },
+    {
+      "area": "src/commands/unbookmark.ts",
+      "inScope": true,
+      "files": 1,
+      "read": "in full",
+      "by": "agent",
+      "machines": []
+    },
+    {
+      "area": "src/commands",
+      "inScope": true,
+      "files": 15,
+      "read": "searched",
+      "by": "agent",
+      "note": "Searched every file for stored flags, retries, waits and writes to X; read in full only the files listed as their own areas. The other commands read from X and print.",
+      "machines": []
+    },
+    {
+      "area": "src/lib/delete-plan.ts",
+      "inScope": true,
+      "files": 1,
+      "read": "in full",
+      "by": "agent",
+      "machines": [
+        "post-deletion"
+      ]
+    },
+    {
+      "area": "src/lib/runtime-query-ids.ts",
+      "inScope": true,
+      "files": 1,
+      "read": "in full",
+      "by": "agent",
+      "machines": [
+        "query-id-cache"
+      ]
+    },
+    {
+      "area": "src/lib/runtime-features.ts",
+      "inScope": true,
+      "files": 1,
+      "read": "in full",
+      "by": "agent",
+      "machines": [
+        "feature-settings-cache"
+      ]
+    },
+    {
+      "area": "src/lib/twitter-client-base.ts",
+      "inScope": true,
+      "files": 1,
+      "read": "in full",
+      "by": "agent",
+      "machines": [
+        "query-id-cache",
+        "signed-in-account-id"
+      ]
+    },
+    {
+      "area": "src/lib/twitter-client.ts",
+      "inScope": true,
+      "files": 1,
+      "read": "in full",
+      "by": "agent",
+      "machines": []
+    },
+    {
+      "area": "src/lib/twitter-client-constants.ts",
+      "inScope": true,
+      "files": 1,
+      "read": "in full",
+      "by": "agent",
+      "machines": []
+    },
+    {
+      "area": "src/lib/twitter-client-features.ts",
+      "inScope": true,
+      "files": 1,
+      "read": "in full",
+      "by": "agent",
+      "machines": []
+    },
+    {
+      "area": "src/lib/paginate-cursor.ts",
+      "inScope": true,
+      "files": 1,
+      "read": "in full",
+      "by": "agent",
+      "machines": [
+        "page-reading"
+      ]
+    },
+    {
+      "area": "src/lib/cookies.ts",
+      "inScope": true,
+      "files": 1,
+      "read": "in full",
+      "by": "agent",
+      "machines": []
+    },
+    {
+      "area": "src/lib/version.ts",
+      "inScope": true,
+      "files": 1,
+      "read": "in full",
+      "by": "agent",
+      "machines": []
+    },
+    {
+      "area": "src/lib/twitter-client-posting.ts",
+      "inScope": true,
+      "files": 1,
+      "read": "in full",
+      "by": "agent",
+      "machines": [
+        "tweet-posting"
+      ]
+    },
+    {
+      "area": "src/lib/twitter-client-media.ts",
+      "inScope": true,
+      "files": 1,
+      "read": "in full",
+      "by": "agent",
+      "machines": [
+        "media-upload"
+      ]
+    },
+    {
+      "area": "src/lib/twitter-client-engagement.ts",
+      "inScope": true,
+      "files": 1,
+      "read": "in full",
+      "by": "agent",
+      "machines": [
+        "post-deletion"
+      ]
+    },
+    {
+      "area": "src/lib/twitter-client-user-tweets.ts",
+      "inScope": true,
+      "files": 1,
+      "read": "in full",
+      "by": "agent",
+      "machines": [
+        "page-reading"
+      ]
+    },
+    {
+      "area": "src/lib/twitter-client-follow.ts",
+      "inScope": true,
+      "files": 1,
+      "read": "in full",
+      "by": "agent",
+      "machines": [
+        "follow-relationship"
+      ]
+    },
+    {
+      "area": "src/lib/twitter-client-tweet-detail.ts",
+      "inScope": true,
+      "files": 1,
+      "read": "in part",
+      "by": "agent",
+      "note": "Read the post lookup that the delete command uses (lines 200 to 340); the replies and thread readers were only searched.",
+      "machines": [
+        "post-deletion"
+      ]
+    },
+    {
+      "area": "src/lib",
+      "inScope": true,
+      "files": 42,
+      "read": "searched",
+      "by": "agent",
+      "note": "Searched every file for stored flags, retries, waits and writes; read in full only the files listed as their own areas. The rest parse X replies into posts and users.",
+      "machines": [
+        "signed-in-account-id"
+      ]
+    },
+    {
+      "area": "scripts",
+      "inScope": true,
+      "files": 3,
+      "read": "searched",
+      "by": "agent",
+      "note": "Searched: two build and maintenance scripts that write the bundled query list and copy files; no machine found.",
+      "machines": []
+    }
+  ],
+  "machines": [
+    {
+      "id": "post-deletion",
+      "name": "A post chosen for deletion",
+      "loss": "A post the user did not mean to remove is deleted for good, or the report says a post was handled when it was not.",
+      "treatment": "modelled",
+      "scores": {
+        "harm": "high",
+        "interleavings": 2,
+        "noMeaning": 0,
+        "modules": 3
+      },
+      "carriers": [
+        {
+          "what": "the status of each chosen post: listed, done, skipped or failed",
+          "at": [
+            "src/lib/delete-plan.ts:17-26",
+            "src/commands/delete.ts:344",
+            "src/commands/delete.ts:349"
+          ]
+        },
+        {
+          "what": "whether the run is a dry run or a real run",
+          "at": [
+            "src/commands/delete.ts:296"
+          ]
+        },
+        {
+          "what": "the posts already chosen in this run",
+          "at": [
+            "src/commands/delete.ts:197-208",
+            "src/commands/delete.ts:238-240",
+            "src/commands/delete.ts:287-290"
+          ]
+        },
+        {
+          "what": "the error that stops a run whose timeline could not be read",
+          "at": [
+            "src/commands/delete.ts:272-285"
+          ]
+        }
+      ],
+      "writers": [
+        {
+          "what": "the look-up of each named post sets its first status",
+          "by": "user action",
+          "at": [
+            "src/commands/delete.ts:239-269"
+          ]
+        },
+        {
+          "what": "the plan for one post decides listed, skipped or failed",
+          "by": "user action",
+          "at": [
+            "src/lib/delete-plan.ts:86-116"
+          ]
+        },
+        {
+          "what": "the timeline read lists the user's recent posts",
+          "by": "user action",
+          "at": [
+            "src/commands/delete.ts:273-292"
+          ]
+        },
+        {
+          "what": "the deletion loop sets done or failed",
+          "by": "user action",
+          "at": [
+            "src/commands/delete.ts:318-360"
+          ]
+        }
+      ],
+      "states": [
+        {
+          "id": "selected",
+          "name": "chosen",
+          "kind": "start",
+          "means": "The user named the post, or it is on the part of the timeline the run reads; nobody has looked at it yet.",
+          "stored": "no item in the run's list yet; the id is in the requested list or the timeline page"
+        },
+        {
+          "id": "planned",
+          "name": "on the list",
+          "kind": "normal",
+          "means": "The post is the user's own and will be deleted, or the repost undone, when the run is real.",
+          "stored": "status planned with the kind of change set"
+        },
+        {
+          "id": "skipped",
+          "name": "skipped",
+          "kind": "end",
+          "means": "The post is left alone: X cannot find it, it is outside the dates, it belongs to someone else and came from the timeline, or the run could not undo the user's repost of it.",
+          "stored": "status skipped with a reason"
+        },
+        {
+          "id": "failed",
+          "name": "failed",
+          "kind": "end",
+          "means": "The post could not be handled and the run ends with an error.",
+          "stored": "status failed with a reason"
+        },
+        {
+          "id": "done",
+          "name": "deleted",
+          "kind": "end",
+          "means": "X accepted the deletion or the undo of the repost.",
+          "stored": "status done"
+        }
+      ],
+      "events": [
+        {
+          "id": "confirm",
+          "name": "the user asks for a real run",
+          "by": "user action",
+          "creates": false
+        },
+        {
+          "id": "found-own",
+          "name": "the post turns out to be the user's own and inside the dates",
+          "by": "user action",
+          "creates": false
+        },
+        {
+          "id": "found-excluded",
+          "name": "the post turns out to be left out",
+          "by": "user action",
+          "creates": false
+        },
+        {
+          "id": "look-up-fails",
+          "name": "the post cannot be used",
+          "by": "user action",
+          "creates": false
+        },
+        {
+          "id": "x-accepts",
+          "name": "X accepts the deletion",
+          "by": "other code",
+          "creates": false
+        },
+        {
+          "id": "x-refuses",
+          "name": "X refuses the deletion",
+          "by": "other code",
+          "creates": false
+        },
+        {
+          "id": "its-repost-stays",
+          "name": "undoing the user's repost of the post failed in this run",
+          "by": "other code",
+          "creates": false
+        }
+      ],
+      "cells": [
+        {
+          "state": "selected",
+          "event": "confirm",
+          "results": [
+            {
+              "outcome": "moves",
+              "to": "selected",
+              "does": "the run becomes a real run that will delete",
+              "at": [
+                "src/commands/delete.ts:296"
+              ]
+            }
+          ]
+        },
+        {
+          "state": "planned",
+          "event": "confirm",
+          "results": [
+            {
+              "outcome": "cannot happen"
+            }
+          ]
+        },
+        {
+          "state": "skipped",
+          "event": "confirm",
+          "results": [
+            {
+              "outcome": "cannot happen"
+            }
+          ]
+        },
+        {
+          "state": "failed",
+          "event": "confirm",
+          "results": [
+            {
+              "outcome": "cannot happen"
+            }
+          ]
+        },
+        {
+          "state": "done",
+          "event": "confirm",
+          "results": [
+            {
+              "outcome": "cannot happen"
+            }
+          ]
+        },
+        {
+          "state": "selected",
+          "event": "found-own",
+          "results": [
+            {
+              "outcome": "moves",
+              "to": "planned",
+              "does": "the post is put on the list: a post to delete, or a repost to undo",
+              "at": [
+                "src/lib/delete-plan.ts:105-115",
+                "src/commands/delete.ts:268",
+                "src/commands/delete.ts:291"
+              ]
+            }
+          ]
+        },
+        {
+          "state": "planned",
+          "event": "found-own",
+          "results": [
+            {
+              "outcome": "refused",
+              "does": "the post was already chosen in this run, so the second copy is dropped",
+              "at": [
+                "src/commands/delete.ts:206",
+                "src/commands/delete.ts:287-289"
+              ]
+            }
+          ]
+        },
+        {
+          "state": "skipped",
+          "event": "found-own",
+          "results": [
+            {
+              "outcome": "refused",
+              "does": "the post was already chosen in this run, so the second copy is dropped",
+              "at": [
+                "src/commands/delete.ts:206",
+                "src/commands/delete.ts:287-289"
+              ]
+            }
+          ]
+        },
+        {
+          "state": "failed",
+          "event": "found-own",
+          "results": [
+            {
+              "outcome": "refused",
+              "does": "the post was already chosen in this run, so the second copy is dropped",
+              "at": [
+                "src/commands/delete.ts:206",
+                "src/commands/delete.ts:287-289"
+              ]
+            }
+          ]
+        },
+        {
+          "state": "done",
+          "event": "found-own",
+          "results": [
+            {
+              "outcome": "cannot happen"
+            }
+          ]
+        },
+        {
+          "state": "selected",
+          "event": "found-excluded",
+          "results": [
+            {
+              "outcome": "moves",
+              "to": "skipped",
+              "does": "the post is left alone and reported as skipped with the reason",
+              "at": [
+                "src/commands/delete.ts:242-249",
+                "src/lib/delete-plan.ts:92-103"
+              ]
+            }
+          ]
+        },
+        {
+          "state": "planned",
+          "event": "found-excluded",
+          "results": [
+            {
+              "outcome": "refused",
+              "does": "the post was already chosen in this run, so the second copy is dropped",
+              "at": [
+                "src/commands/delete.ts:206",
+                "src/commands/delete.ts:287-289"
+              ]
+            }
+          ]
+        },
+        {
+          "state": "skipped",
+          "event": "found-excluded",
+          "results": [
+            {
+              "outcome": "refused",
+              "does": "the post was already chosen in this run, so the second copy is dropped",
+              "at": [
+                "src/commands/delete.ts:206",
+                "src/commands/delete.ts:287-289"
+              ]
+            }
+          ]
+        },
+        {
+          "state": "failed",
+          "event": "found-excluded",
+          "results": [
+            {
+              "outcome": "refused",
+              "does": "the post was already chosen in this run, so the second copy is dropped",
+              "at": [
+                "src/commands/delete.ts:206",
+                "src/commands/delete.ts:287-289"
+              ]
+            }
+          ]
+        },
+        {
+          "state": "done",
+          "event": "found-excluded",
+          "results": [
+            {
+              "outcome": "cannot happen"
+            }
+          ]
+        },
+        {
+          "state": "selected",
+          "event": "look-up-fails",
+          "results": [
+            {
+              "outcome": "moves",
+              "to": "failed",
+              "does": "the post is reported as failed and the run will end with an error",
+              "at": [
+                "src/commands/delete.ts:251-257",
+                "src/lib/delete-plan.ts:92-98",
+                "src/lib/delete-plan.ts:109-111",
+                "src/commands/delete.ts:259-266"
+              ]
+            }
+          ]
+        },
+        {
+          "state": "planned",
+          "event": "look-up-fails",
+          "results": [
+            {
+              "outcome": "refused",
+              "does": "the post was already chosen in this run, so the second copy is dropped",
+              "at": [
+                "src/commands/delete.ts:206",
+                "src/commands/delete.ts:287-289"
+              ]
+            }
+          ]
+        },
+        {
+          "state": "skipped",
+          "event": "look-up-fails",
+          "results": [
+            {
+              "outcome": "refused",
+              "does": "the post was already chosen in this run, so the second copy is dropped",
+              "at": [
+                "src/commands/delete.ts:206",
+                "src/commands/delete.ts:287-289"
+              ]
+            }
+          ]
+        },
+        {
+          "state": "failed",
+          "event": "look-up-fails",
+          "results": [
+            {
+              "outcome": "refused",
+              "does": "the post was already chosen in this run, so the second copy is dropped",
+              "at": [
+                "src/commands/delete.ts:206",
+                "src/commands/delete.ts:287-289"
+              ]
+            }
+          ]
+        },
+        {
+          "state": "done",
+          "event": "look-up-fails",
+          "results": [
+            {
+              "outcome": "cannot happen"
+            }
+          ]
+        },
+        {
+          "state": "selected",
+          "event": "x-accepts",
+          "results": [
+            {
+              "outcome": "cannot happen"
+            }
+          ]
+        },
+        {
+          "state": "planned",
+          "event": "x-accepts",
+          "results": [
+            {
+              "outcome": "moves",
+              "to": "done",
+              "when": "the run is a real run and the timeline could be read",
+              "does": "the post is reported as deleted, or the repost as undone",
+              "at": [
+                "src/commands/delete.ts:342-344"
+              ]
+            },
+            {
+              "outcome": "refused",
+              "when": "otherwise",
+              "does": "a dry run, or a run whose timeline could not be read, sends nothing",
+              "at": [
+                "src/commands/delete.ts:307-317"
+              ]
+            }
+          ]
+        },
+        {
+          "state": "skipped",
+          "event": "x-accepts",
+          "results": [
+            {
+              "outcome": "refused",
+              "does": "only posts on the list are sent to X",
+              "at": [
+                "src/commands/delete.ts:297",
+                "src/commands/delete.ts:320-336"
+              ]
+            }
+          ]
+        },
+        {
+          "state": "failed",
+          "event": "x-accepts",
+          "results": [
+            {
+              "outcome": "refused",
+              "does": "only posts on the list are sent to X",
+              "at": [
+                "src/commands/delete.ts:297",
+                "src/commands/delete.ts:320-336"
+              ]
+            }
+          ]
+        },
+        {
+          "state": "done",
+          "event": "x-accepts",
+          "results": [
+            {
+              "outcome": "refused",
+              "does": "only posts on the list are sent to X",
+              "at": [
+                "src/commands/delete.ts:297",
+                "src/commands/delete.ts:320-336"
+              ]
+            }
+          ]
+        },
+        {
+          "state": "selected",
+          "event": "x-refuses",
+          "results": [
+            {
+              "outcome": "cannot happen"
+            }
+          ]
+        },
+        {
+          "state": "planned",
+          "event": "x-refuses",
+          "results": [
+            {
+              "outcome": "moves",
+              "to": "failed",
+              "when": "the run is a real run and the timeline could be read",
+              "does": "the post is reported as failed with the reason X gave",
+              "at": [
+                "src/commands/delete.ts:342",
+                "src/commands/delete.ts:348-353"
+              ]
+            },
+            {
+              "outcome": "refused",
+              "when": "otherwise",
+              "does": "a dry run, or a run whose timeline could not be read, sends nothing",
+              "at": [
+                "src/commands/delete.ts:307-317"
+              ]
+            }
+          ]
+        },
+        {
+          "state": "skipped",
+          "event": "x-refuses",
+          "results": [
+            {
+              "outcome": "refused",
+              "does": "only posts on the list are sent to X",
+              "at": [
+                "src/commands/delete.ts:297",
+                "src/commands/delete.ts:320-336"
+              ]
+            }
+          ]
+        },
+        {
+          "state": "failed",
+          "event": "x-refuses",
+          "results": [
+            {
+              "outcome": "refused",
+              "does": "only posts on the list are sent to X",
+              "at": [
+                "src/commands/delete.ts:297",
+                "src/commands/delete.ts:320-336"
+              ]
+            }
+          ]
+        },
+        {
+          "state": "done",
+          "event": "x-refuses",
+          "results": [
+            {
+              "outcome": "refused",
+              "does": "only posts on the list are sent to X",
+              "at": [
+                "src/commands/delete.ts:297",
+                "src/commands/delete.ts:320-336"
+              ]
+            }
+          ]
+        },
+        {
+          "state": "selected",
+          "event": "its-repost-stays",
+          "results": [
+            {
+              "outcome": "cannot happen"
+            }
+          ]
+        },
+        {
+          "state": "planned",
+          "event": "its-repost-stays",
+          "results": [
+            {
+              "outcome": "moves",
+              "to": "skipped",
+              "when": "the run is a real run",
+              "does": "the post is kept and reported as skipped, with the repost whose undo failed as the reason; the other posts are still deleted (owner decision 2026-12-02)",
+              "at": [
+                "src/commands/delete.ts:323-335",
+                "src/commands/delete.ts:348-352"
+              ]
+            },
+            {
+              "outcome": "refused",
+              "when": "otherwise",
+              "does": "a dry run undoes no repost, so no undo can fail",
+              "at": [
+                "src/commands/delete.ts:307-317"
+              ]
+            }
+          ]
+        },
+        {
+          "state": "skipped",
+          "event": "its-repost-stays",
+          "results": [
+            {
+              "outcome": "refused",
+              "does": "only posts on the list are sent to X or kept for a failed undo",
+              "at": [
+                "src/commands/delete.ts:296",
+                "src/commands/delete.ts:319-327"
+              ]
+            }
+          ]
+        },
+        {
+          "state": "failed",
+          "event": "its-repost-stays",
+          "results": [
+            {
+              "outcome": "refused",
+              "does": "only posts on the list are sent to X or kept for a failed undo",
+              "at": [
+                "src/commands/delete.ts:296",
+                "src/commands/delete.ts:319-327"
+              ]
+            }
+          ]
+        },
+        {
+          "state": "done",
+          "event": "its-repost-stays",
+          "results": [
+            {
+              "outcome": "refused",
+              "does": "only posts on the list are sent to X or kept for a failed undo",
+              "at": [
+                "src/commands/delete.ts:296",
+                "src/commands/delete.ts:319-327"
+              ]
+            }
+          ]
+        }
+      ],
+      "kinds": [
+        {
+          "kind": "a combination with no meaning",
+          "leads": [],
+          "none": "Each post has one status; the kind of change and the original post are set only together with the status that needs them (delete-plan.ts lines 105 to 114)."
+        },
+        {
+          "kind": "a step that nothing checks",
+          "leads": [],
+          "none": "Every change of status happens in the look-up or in the deletion loop, and the deletion loop takes only listed posts."
+        },
+        {
+          "kind": "a case that nothing handles",
+          "leads": [],
+          "none": "Every status is counted in the summary and the report; a post X cannot find is reported as skipped with its reason."
+        },
+        {
+          "kind": "a stuck state",
+          "leads": [],
+          "none": "A listed post in a dry run stays listed by design: the run ends there and nothing is changed."
+        },
+        {
+          "kind": "events in another order",
+          "leads": [
+            "L-own-post-and-its-repost"
+          ]
+        },
+        {
+          "kind": "check, then act",
+          "leads": [
+            "L-dry-run-list-drifts"
+          ]
+        },
+        {
+          "kind": "a copy that drifts",
+          "leads": [],
+          "none": "The program stores no copy of a post's status outside the one list of the run."
+        },
+        {
+          "kind": "life in the wrong order",
+          "leads": [],
+          "none": "All look-ups end before the first deletion (delete.ts lines 225 to 288), and the run ends after the report."
+        },
+        {
+          "kind": "stored state",
+          "leads": [],
+          "none": "Nothing is stored between runs: each run plans again from X."
+        },
+        {
+          "kind": "retries and timers",
+          "leads": [],
+          "none": "The run sends each deletion once and never retries; the wait between deletions only spaces them out."
+        },
+        {
+          "kind": "a hidden mode",
+          "leads": [],
+          "none": "The dry-run mode is one value read in one place, before the deletion loop."
+        },
+        {
+          "kind": "an error path",
+          "leads": [],
+          "none": "A failed deletion marks only its own post as failed and the run goes on; a timeline error stops the run before any change."
+        },
+        {
+          "kind": "exits",
+          "leads": [],
+          "none": "The command holds no lock or busy value that an early exit could leave set."
+        },
+        {
+          "kind": "siblings",
+          "leads": [],
+          "none": "The two writers of a post's status, the look-up and the deletion loop, run one after the other in one run."
+        },
+        {
+          "kind": "pairs",
+          "leads": [],
+          "none": "No paired operation: a deletion has no counterpart that must follow."
+        },
+        {
+          "kind": "suspensions",
+          "leads": [
+            "L-post-changes-before-deletion"
+          ]
+        },
+        {
+          "kind": "overlaps",
+          "leads": [],
+          "none": "One run handles its own list alone; two runs share no stored value in the program, and X is the only shared place (see the lead about the dry run)."
+        },
+        {
+          "kind": "cases",
+          "leads": [],
+          "none": "Every place that branches on the status (summary, report, exit code) names each of the four statuses."
+        }
+      ],
+      "leads": [
+        {
+          "id": "L-dry-run-list-drifts",
+          "kind": "check, then act",
+          "text": "A real run chooses the posts again instead of taking the list the dry run showed. When a new post appears on the timeline between the dry run and the real run, the real run deletes a post the dry run never listed; with a small count it deletes that post instead of the listed ones.",
+          "states": [
+            "done"
+          ],
+          "cells": [
+            {
+              "state": "planned",
+              "event": "x-accepts"
+            }
+          ],
+          "mark": "replayed",
+          "gap": {
+            "at": "src/commands/delete.ts:276-281",
+            "what": "The dry run and the real run are two separate runs; in between anyone can post, and the real run reads the timeline again."
+          },
+          "rule": "ListedBeforeDeleted",
+          "result": "fixed",
+          "replay": "tests/state-machines.replay.test.ts",
+          "question": "Q1",
+          "steps": [
+            {
+              "does": "The dry run reads the newest entry of the user's timeline and lists post 1.",
+              "at": "src/commands/delete.ts:273-292"
+            },
+            {
+              "does": "The user posts again; the real run with the same options reads the timeline afresh and finds the new post first.",
+              "at": "src/commands/delete.ts:276-281"
+            },
+            {
+              "does": "The real run sends every listed post of its own list to X, the new post included.",
+              "at": "src/commands/delete.ts:318-344"
+            }
+          ],
+          "missing": {
+            "does": "Nothing ties the real run to the list the dry run showed.",
+            "at": "src/commands/delete.ts:297"
+          },
+          "harm": "A post the user never saw in the dry run's list is deleted for good.",
+          "attempt": {
+            "outcome": "reproduced",
+            "test": "tests/state-machines.replay.test.ts",
+            "harmShown": true
+          },
+          "fixedIn": "5d51d45c94dd4d1f44c780946cfeaad0b0699686"
+        },
+        {
+          "id": "L-own-post-and-its-repost",
+          "kind": "events in another order",
+          "text": "When one run holds both the user's own post and the user's repost of it, the order of the list decides whether the repost is undone before the post is deleted; when the post goes first, undoing the repost may fail and the run ends with an error although both are gone.",
+          "cells": [
+            {
+              "state": "planned",
+              "event": "x-refuses"
+            }
+          ],
+          "mark": "read",
+          "gap": {
+            "at": "src/commands/delete.ts:336-342",
+            "what": "The deletions run one after another in the order of the list; the first one changes what X answers to the second."
+          },
+          "result": "cleared",
+          "question": "Q2",
+          "attempt": {
+            "outcome": "refused by the code",
+            "test": "tests/state-machines.replay.test.ts",
+            "at": "src/commands/delete.ts:319-323",
+            "harmShown": false
+          },
+          "clearedBy": [
+            "src/commands/delete.ts:319-323"
+          ]
+        },
+        {
+          "id": "L-post-changes-before-deletion",
+          "kind": "suspensions",
+          "text": "Between the look-up of a post and its deletion the run waits; the post may be deleted elsewhere in the meantime. X reports success for a post that no longer exists, so the run says deleted. Its owner cannot change in that time, so no post of another account can be deleted this way.",
+          "cells": [
+            {
+              "state": "planned",
+              "event": "x-accepts"
+            }
+          ],
+          "result": "cleared",
+          "mark": "read",
+          "clearedBy": [
+            "src/lib/delete-plan.ts:92-98"
+          ]
+        }
+      ],
+      "model": {
+        "spec": "design/state-machines/post-deletion/PostDeletion.tla",
+        "view": "design/state-machines/post-deletion/view.mjs",
+        "bounds": "One chosen post, through at most the runs that the finite values allow: each run is a dry run or a real run, a dry run may be followed by another run, and that run is given the dry run's IDs or chooses from the timeline again.",
+        "leavesOut": "The text and dates of the post, the timeline as a whole, the wait between deletions, the order of the posts in one run (reposts are undone first; a failed undo is the event that keeps the reposted post), the warning a real run with the timeline prints, IDs the user types in that no dry run listed, and how X answers beyond accepting or refusing. A timeline that cannot be read is folded into the refusal of the dry run branch.",
+        "chartStates": [
+          {
+            "label": "chosen",
+            "state": "selected"
+          },
+          {
+            "label": "chosen, listed by the dry run, chosen from the timeline",
+            "state": "selected"
+          },
+          {
+            "label": "chosen, listed by the dry run, given by ID",
+            "state": "selected"
+          },
+          {
+            "label": "chosen, not listed by the dry run, chosen from the timeline",
+            "state": "selected"
+          },
+          {
+            "label": "chosen, not listed by the dry run, given by ID",
+            "state": "selected"
+          },
+          {
+            "label": "on the list",
+            "state": "planned"
+          },
+          {
+            "label": "on the list, listed by the dry run, chosen from the timeline",
+            "state": "planned"
+          },
+          {
+            "label": "on the list, listed by the dry run, given by ID",
+            "state": "planned"
+          },
+          {
+            "label": "on the list, not listed by the dry run, chosen from the timeline",
+            "state": "planned"
+          },
+          {
+            "label": "on the list, not listed by the dry run, given by ID",
+            "state": "planned"
+          },
+          {
+            "label": "skipped",
+            "state": "skipped"
+          },
+          {
+            "label": "skipped, listed by the dry run, chosen from the timeline",
+            "state": "skipped"
+          },
+          {
+            "label": "skipped, listed by the dry run, given by ID",
+            "state": "skipped"
+          },
+          {
+            "label": "skipped, not listed by the dry run, chosen from the timeline",
+            "state": "skipped"
+          },
+          {
+            "label": "skipped, not listed by the dry run, given by ID",
+            "state": "skipped"
+          },
+          {
+            "label": "failed",
+            "state": "failed"
+          },
+          {
+            "label": "failed, listed by the dry run, chosen from the timeline",
+            "state": "failed"
+          },
+          {
+            "label": "failed, listed by the dry run, given by ID",
+            "state": "failed"
+          },
+          {
+            "label": "failed, not listed by the dry run, chosen from the timeline",
+            "state": "failed"
+          },
+          {
+            "label": "failed, not listed by the dry run, given by ID",
+            "state": "failed"
+          },
+          {
+            "label": "deleted",
+            "state": "done"
+          },
+          {
+            "label": "deleted, listed by the dry run, chosen from the timeline",
+            "state": "done"
+          },
+          {
+            "label": "deleted, listed by the dry run, given by ID",
+            "state": "done"
+          },
+          {
+            "label": "deleted, not listed by the dry run, chosen from the timeline",
+            "state": "done"
+          },
+          {
+            "label": "deleted, not listed by the dry run, given by ID",
+            "state": "done",
+            "lead": "L-dry-run-list-drifts"
+          }
+        ],
+        "rules": [
+          {
+            "id": "TypeOK",
+            "kind": "type",
+            "says": "The machine is always in one of its states."
+          },
+          {
+            "id": "CannotHappen",
+            "kind": "type",
+            "says": "An event that cannot happen in a state never happens there."
+          },
+          {
+            "id": "NoDeadlock",
+            "kind": "deadlock",
+            "says": "Every state that is not an end has a way out."
+          },
+          {
+            "id": "NeverReachesSkipped",
+            "kind": "rule",
+            "says": "The machine never reaches the end state \"skipped\"; the checker breaks it to show that it can."
+          },
+          {
+            "id": "NeverReachesFailed",
+            "kind": "rule",
+            "says": "The machine never reaches the end state \"failed\"; the checker breaks it to show that it can."
+          },
+          {
+            "id": "NeverReachesDone",
+            "kind": "rule",
+            "says": "The machine never reaches the end state \"deleted\"; the checker breaks it to show that it can."
+          },
+          {
+            "id": "ListedBeforeDeleted",
+            "kind": "rule",
+            "says": "A post that a real run given the dry run's IDs deletes was listed by that dry run."
+          }
+        ],
+        "runs": [
+          {
+            "config": "MC_code.cfg",
+            "kind": "code",
+            "rules": [
+              {
+                "rule": "TypeOK",
+                "expect": "holds"
+              },
+              {
+                "rule": "CannotHappen",
+                "expect": "holds"
+              },
+              {
+                "rule": "NoDeadlock",
+                "expect": "holds"
+              },
+              {
+                "rule": "ListedBeforeDeleted",
+                "expect": "holds"
+              }
+            ],
+            "checked": {
+              "engine": "TLC2 Version 2.19 of 08 August 2024 (everystate 0.4.5)",
+              "states": 45,
+              "verdicts": [
+                {
+                  "rule": "TypeOK",
+                  "verdict": "holds"
+                },
+                {
+                  "rule": "CannotHappen",
+                  "verdict": "holds"
+                },
+                {
+                  "rule": "NoDeadlock",
+                  "verdict": "holds"
+                },
+                {
+                  "rule": "ListedBeforeDeleted",
+                  "verdict": "holds"
+                }
+              ],
+              "chart": "design/state-machines/post-deletion/charts/MC_code.svg"
+            }
+          },
+          {
+            "config": "MC_break_stuck.cfg",
+            "kind": "broken on purpose",
+            "differs": "An end state may not stay as it is, so the machine gets stuck there.",
+            "rules": [
+              {
+                "rule": "TypeOK",
+                "expect": "holds"
+              },
+              {
+                "rule": "CannotHappen",
+                "expect": "holds"
+              },
+              {
+                "rule": "NoDeadlock",
+                "expect": "breaks"
+              }
+            ],
+            "checked": {
+              "engine": "TLC2 Version 2.19 of 08 August 2024 (everystate 0.4.5)",
+              "states": 45,
+              "verdicts": [
+                {
+                  "rule": "TypeOK",
+                  "verdict": "holds"
+                },
+                {
+                  "rule": "CannotHappen",
+                  "verdict": "holds"
+                },
+                {
+                  "rule": "NoDeadlock",
+                  "verdict": "breaks"
+                }
+              ],
+              "path": [
+                {
+                  "step": null,
+                  "label": "chosen",
+                  "state": "selected"
+                },
+                {
+                  "step": "the user asks for a real run",
+                  "label": "chosen",
+                  "state": "selected"
+                },
+                {
+                  "step": "the program looks the post up",
+                  "label": "skipped",
+                  "state": "skipped"
+                }
+              ],
+              "chart": "design/state-machines/post-deletion/charts/MC_break_stuck.svg"
+            }
+          },
+          {
+            "config": "MC_break_ids.cfg",
+            "kind": "broken on purpose",
+            "differs": "A run given the dry run's IDs may also choose a post the dry run did not list, as a run that chooses from the timeline again does.",
+            "rules": [
+              {
+                "rule": "TypeOK",
+                "expect": "holds"
+              },
+              {
+                "rule": "CannotHappen",
+                "expect": "holds"
+              },
+              {
+                "rule": "ListedBeforeDeleted",
+                "expect": "breaks"
+              }
+            ],
+            "checked": {
+              "engine": "TLC2 Version 2.19 of 08 August 2024 (everystate 0.4.5)",
+              "states": 54,
+              "verdicts": [
+                {
+                  "rule": "TypeOK",
+                  "verdict": "holds"
+                },
+                {
+                  "rule": "CannotHappen",
+                  "verdict": "holds"
+                },
+                {
+                  "rule": "ListedBeforeDeleted",
+                  "verdict": "breaks"
+                }
+              ],
+              "path": [
+                {
+                  "step": null,
+                  "label": "chosen, not listed by the dry run, given by ID",
+                  "state": "selected"
+                },
+                {
+                  "step": "the user asks for a real run",
+                  "label": "chosen, not listed by the dry run, given by ID",
+                  "state": "selected"
+                },
+                {
+                  "step": "the program looks the post up",
+                  "label": "on the list, not listed by the dry run, given by ID",
+                  "state": "planned"
+                },
+                {
+                  "step": "X accepts the deletion",
+                  "label": "deleted, not listed by the dry run, given by ID",
+                  "state": "done"
+                }
+              ],
+              "chart": "design/state-machines/post-deletion/charts/MC_break_ids.svg"
+            }
+          },
+          {
+            "config": "MC_reaches_skipped.cfg",
+            "kind": "reaches",
+            "differs": "Shows that the machine can reach skipped.",
+            "rules": [
+              {
+                "rule": "NeverReachesSkipped",
+                "expect": "breaks"
+              }
+            ],
+            "checked": {
+              "engine": "TLC2 Version 2.19 of 08 August 2024 (everystate 0.4.5)",
+              "states": 45,
+              "verdicts": [
+                {
+                  "rule": "NeverReachesSkipped",
+                  "verdict": "breaks"
+                }
+              ],
+              "path": [
+                {
+                  "step": null,
+                  "label": "chosen",
+                  "state": "selected"
+                },
+                {
+                  "step": "the program looks the post up",
+                  "label": "skipped",
+                  "state": "skipped"
+                }
+              ],
+              "chart": "design/state-machines/post-deletion/charts/MC_reaches_skipped.svg"
+            }
+          },
+          {
+            "config": "MC_reaches_failed.cfg",
+            "kind": "reaches",
+            "differs": "Shows that the machine can reach failed.",
+            "rules": [
+              {
+                "rule": "NeverReachesFailed",
+                "expect": "breaks"
+              }
+            ],
+            "checked": {
+              "engine": "TLC2 Version 2.19 of 08 August 2024 (everystate 0.4.5)",
+              "states": 45,
+              "verdicts": [
+                {
+                  "rule": "NeverReachesFailed",
+                  "verdict": "breaks"
+                }
+              ],
+              "path": [
+                {
+                  "step": null,
+                  "label": "chosen",
+                  "state": "selected"
+                },
+                {
+                  "step": "the program looks the post up",
+                  "label": "failed",
+                  "state": "failed"
+                }
+              ],
+              "chart": "design/state-machines/post-deletion/charts/MC_reaches_failed.svg"
+            }
+          },
+          {
+            "config": "MC_reaches_done.cfg",
+            "kind": "reaches",
+            "differs": "Shows that the machine can reach deleted.",
+            "rules": [
+              {
+                "rule": "NeverReachesDone",
+                "expect": "breaks"
+              }
+            ],
+            "checked": {
+              "engine": "TLC2 Version 2.19 of 08 August 2024 (everystate 0.4.5)",
+              "states": 45,
+              "verdicts": [
+                {
+                  "rule": "NeverReachesDone",
+                  "verdict": "breaks"
+                }
+              ],
+              "path": [
+                {
+                  "step": null,
+                  "label": "chosen",
+                  "state": "selected"
+                },
+                {
+                  "step": "the user asks for a real run",
+                  "label": "chosen",
+                  "state": "selected"
+                },
+                {
+                  "step": "the program looks the post up",
+                  "label": "on the list",
+                  "state": "planned"
+                },
+                {
+                  "step": "X accepts the deletion",
+                  "label": "deleted",
+                  "state": "done"
+                }
+              ],
+              "chart": "design/state-machines/post-deletion/charts/MC_reaches_done.svg"
+            }
+          }
+        ],
+        "notInMachine": [
+          "listed",
+          "afterDryRun",
+          "fromTimeline"
+        ]
+      },
+      "picture": "design/state-machines/post-deletion/post-deletion.svg"
+    },
+    {
+      "id": "follow-relationship",
+      "name": "Following an account",
+      "loss": "The user follows an account they asked to stop following, or is told an unfollow worked when it did not.",
+      "treatment": "modelled",
+      "scores": {
+        "harm": "medium",
+        "interleavings": 0,
+        "noMeaning": 0,
+        "modules": 3
+      },
+      "carriers": [
+        {
+          "what": "whether X records that the user follows the account (kept by X, not by the program)",
+          "at": [
+            "src/lib/twitter-client-follow.ts:18-48"
+          ]
+        }
+      ],
+      "writers": [
+        {
+          "what": "the follow command asks X to follow",
+          "by": "user action",
+          "at": [
+            "src/commands/follow.ts:9-37",
+            "src/commands/follow.ts:69"
+          ]
+        },
+        {
+          "what": "the unfollow command asks X to stop following",
+          "by": "user action",
+          "at": [
+            "src/commands/follow.ts:108"
+          ]
+        },
+        {
+          "what": "the fallback that sends the follow or unfollow request with a list of operation codes",
+          "by": "user action",
+          "at": [
+            "src/lib/twitter-client-follow.ts:136-242"
+          ]
+        }
+      ],
+      "states": [
+        {
+          "id": "not-following",
+          "name": "not following",
+          "kind": "start",
+          "means": "The user does not follow the account.",
+          "stored": "X has no follow record for the pair"
+        },
+        {
+          "id": "following",
+          "name": "following",
+          "kind": "normal",
+          "means": "The user follows the account.",
+          "stored": "X has a follow record for the pair"
+        }
+      ],
+      "events": [
+        {
+          "id": "follow",
+          "name": "the user asks to follow",
+          "by": "user action",
+          "creates": false
+        },
+        {
+          "id": "unfollow",
+          "name": "the user asks to stop following",
+          "by": "user action",
+          "creates": false
+        }
+      ],
+      "cells": [
+        {
+          "state": "not-following",
+          "event": "follow",
+          "results": [
+            {
+              "outcome": "moves",
+              "to": "following",
+              "does": "X records the follow and the program says so",
+              "at": [
+                "src/lib/twitter-client-follow.ts:18-32",
+                "src/lib/twitter-client-follow.ts:227-242"
+              ]
+            }
+          ]
+        },
+        {
+          "state": "following",
+          "event": "follow",
+          "results": [
+            {
+              "outcome": "moves",
+              "to": "following",
+              "does": "X answers that the user already follows, and the program reports success",
+              "at": [
+                "src/lib/twitter-client-follow.ts:80-86"
+              ]
+            }
+          ]
+        },
+        {
+          "state": "following",
+          "event": "unfollow",
+          "results": [
+            {
+              "outcome": "moves",
+              "to": "not-following",
+              "when": "X accepts the unfollow request",
+              "does": "X removes the follow and the program says so",
+              "at": [
+                "src/lib/twitter-client-follow.ts:34-48"
+              ]
+            },
+            {
+              "outcome": "moves",
+              "when": "otherwise",
+              "does": "both plain unfollow addresses and every unfollow code fail, also when X answers that the user already follows; the program says that the unfollow failed, and nothing changes",
+              "at": [
+                "src/lib/twitter-client-follow.ts:82-86",
+                "src/lib/twitter-client-follow.ts:136-225",
+                "src/lib/twitter-client-follow.ts:227-242"
+              ],
+              "to": "following"
+            }
+          ]
+        },
+        {
+          "state": "not-following",
+          "event": "unfollow",
+          "results": [
+            {
+              "outcome": "moves",
+              "to": "not-following",
+              "when": "X accepts the unfollow request of an account the user does not follow",
+              "does": "the program reports success and nothing changes",
+              "at": [
+                "src/lib/twitter-client-follow.ts:103-127"
+              ]
+            },
+            {
+              "outcome": "moves",
+              "when": "otherwise",
+              "does": "both plain unfollow addresses and every unfollow code fail, also when X answers that the user already follows; the program says that the unfollow failed, and nothing changes",
+              "at": [
+                "src/lib/twitter-client-follow.ts:82-86",
+                "src/lib/twitter-client-follow.ts:136-225",
+                "src/lib/twitter-client-follow.ts:227-242"
+              ],
+              "to": "not-following"
+            }
+          ]
+        }
+      ],
+      "kinds": [
+        {
+          "kind": "a combination with no meaning",
+          "leads": [],
+          "none": "One value, kept by X."
+        },
+        {
+          "kind": "a step that nothing checks",
+          "leads": [],
+          "none": "The program never reads the follow record; X decides each request."
+        },
+        {
+          "kind": "a case that nothing handles",
+          "leads": [
+            "L-digits-taken-as-handle"
+          ]
+        },
+        {
+          "kind": "a stuck state",
+          "leads": [],
+          "none": "Both states accept both events."
+        },
+        {
+          "kind": "events in another order",
+          "leads": [],
+          "none": "Each request stands alone and X answers an unneeded one with success."
+        },
+        {
+          "kind": "check, then act",
+          "leads": [],
+          "none": "The program reads no state before it writes."
+        },
+        {
+          "kind": "a copy that drifts",
+          "leads": [],
+          "none": "The program keeps no copy of the follow record."
+        },
+        {
+          "kind": "life in the wrong order",
+          "leads": [],
+          "none": "The client is created and used once per command."
+        },
+        {
+          "kind": "stored state",
+          "leads": [],
+          "none": "Nothing is stored by the program."
+        },
+        {
+          "kind": "retries and timers",
+          "leads": [],
+          "none": "Each address and code is tried once in a fixed order; the list is finite."
+        },
+        {
+          "kind": "a hidden mode",
+          "leads": [],
+          "none": "No mode."
+        },
+        {
+          "kind": "an error path",
+          "leads": [],
+          "none": "A failure of every route is reported as a failure and exits 1 (follow.ts lines 76 to 79)."
+        },
+        {
+          "kind": "exits",
+          "leads": [],
+          "none": "No busy value or lock."
+        },
+        {
+          "kind": "siblings",
+          "leads": [
+            "L-unfollow-sends-follow-code"
+          ]
+        },
+        {
+          "kind": "pairs",
+          "leads": [],
+          "none": "Follow and unfollow are separate commands; neither must follow the other."
+        },
+        {
+          "kind": "suspensions",
+          "leads": [],
+          "none": "No shared value continues after a wait."
+        },
+        {
+          "kind": "overlaps",
+          "leads": [],
+          "none": "The program writes nothing that two runs share."
+        },
+        {
+          "kind": "cases",
+          "leads": [],
+          "none": "Each place that branches on follow or unfollow names both."
+        }
+      ],
+      "leads": [
+        {
+          "id": "L-unfollow-sends-follow-code",
+          "kind": "siblings",
+          "text": "The fallback list of codes for an unfollow ends with the code of the follow operation, while the follow's list holds only follow codes. When both plain unfollow addresses fail and the unfollow code is unknown to X, the program sends the follow code and reports that the unfollow worked. Whether X then follows the account is not known from here; the test shows that the follow code is sent.",
+          "states": [
+            "following"
+          ],
+          "cells": [
+            {
+              "state": "following",
+              "event": "unfollow"
+            },
+            {
+              "state": "not-following",
+              "event": "unfollow"
+            }
+          ],
+          "result": "fixed",
+          "mark": "replayed",
+          "replay": "tests/state-machines.replay.test.ts",
+          "question": "Q3",
+          "steps": [
+            {
+              "does": "The user runs unfollow; both plain unfollow addresses fail.",
+              "at": "src/lib/twitter-client-follow.ts:34-48"
+            },
+            {
+              "does": "The fallback tries the unfollow code, which X does not know.",
+              "at": "src/lib/twitter-client-follow.ts:142-165"
+            },
+            {
+              "does": "The next code in the list is the follow operation's code, sent as the unfollow request, and its answer counts as success.",
+              "at": "src/lib/twitter-client-follow.ts:227-242"
+            }
+          ],
+          "missing": {
+            "does": "The list for an unfollow holds only unfollow codes.",
+            "at": "src/lib/twitter-client-follow.ts:228-241"
+          },
+          "harm": "The user may end up following the account they asked to stop following, and is told the unfollow worked.",
+          "rule": "NeverSendsFollowCode",
+          "attempt": {
+            "outcome": "reproduced",
+            "test": "tests/state-machines.replay.test.ts",
+            "harmShown": true
+          },
+          "fixedIn": "5d51d45c94dd4d1f44c780946cfeaad0b0699686"
+        },
+        {
+          "id": "L-digits-taken-as-handle",
+          "kind": "a case that nothing handles",
+          "text": "An account given as digits is first looked up as a user name; when an account has that name, the follow or unfollow goes to that account and not to the account with that number.",
+          "cells": [
+            {
+              "state": "following",
+              "event": "unfollow"
+            },
+            {
+              "state": "not-following",
+              "event": "follow"
+            }
+          ],
+          "result": "cleared",
+          "mark": "read",
+          "question": "Q4",
+          "clearedBy": [
+            "src/commands/follow.ts:14-18"
+          ],
+          "attempt": {
+            "outcome": "refused by the code",
+            "test": "tests/commands.follow.test.ts",
+            "at": "src/commands/follow.ts:14-18",
+            "harmShown": false
+          }
+        }
+      ],
+      "model": {
+        "spec": "design/state-machines/follow-relationship/FollowRelationship.tla",
+        "view": "design/state-machines/follow-relationship/view.mjs",
+        "bounds": "One account and one user; any number of follow and unfollow requests, which the finite values bound.",
+        "leavesOut": "Which address or code X accepts: each branch of the table is possible, also an unfollow that fails while the user follows. A follow that fails is left out, and a follow is assumed to follow: it sends only follow codes, under the same pairing assumption as the unfollow (a saved follow code is sent only when discovery verified it, and a built-in or verified unfollow code is never sent as a follow; owner decision 2026-12-02). How codes are paired with operations in X's files is assumed, not modelled (see the rule that an unfollow never sends the follow code). The broken runs assume, as the lead says, that X takes the follow code as a follow.",
+        "chartStates": [
+          {
+            "label": "not following",
+            "state": "not-following"
+          },
+          {
+            "label": "not following, the follow code was sent",
+            "state": "not-following"
+          },
+          {
+            "label": "not following, after an unfollow reported done",
+            "state": "not-following"
+          },
+          {
+            "label": "not following, after an unfollow reported done, the follow code was sent",
+            "state": "not-following"
+          },
+          {
+            "label": "not following, after a failed unfollow",
+            "state": "not-following"
+          },
+          {
+            "label": "not following, after a failed unfollow, the follow code was sent",
+            "state": "not-following"
+          },
+          {
+            "label": "following",
+            "state": "following"
+          },
+          {
+            "label": "following, the follow code was sent",
+            "state": "following"
+          },
+          {
+            "label": "following, after an unfollow reported done",
+            "state": "following"
+          },
+          {
+            "label": "following, after an unfollow reported done, the follow code was sent",
+            "state": "following",
+            "lead": "L-unfollow-sends-follow-code"
+          },
+          {
+            "label": "following, after a failed unfollow",
+            "state": "following"
+          },
+          {
+            "label": "following, after a failed unfollow, the follow code was sent",
+            "state": "following",
+            "lead": "L-unfollow-sends-follow-code"
+          }
+        ],
+        "rules": [
+          {
+            "id": "TypeOK",
+            "kind": "type",
+            "says": "The machine is always in one of its states."
+          },
+          {
+            "id": "CannotHappen",
+            "kind": "type",
+            "says": "An event that cannot happen in a state never happens there."
+          },
+          {
+            "id": "NeverSendsFollowCode",
+            "kind": "rule",
+            "says": "An unfollow never sends the code of the follow operation. This holds under an assumption the model does not check: a saved unfollow code is sent only when discovery found it in the same object as the unfollow's name, and the built-in codes were paired the same way."
+          },
+          {
+            "id": "ReportedUnfollowHolds",
+            "kind": "rule",
+            "says": "After an unfollow that the program reports as done, the user does not follow the account; a failed unfollow, also one that X answers with \"already following\", is reported as failed."
+          },
+          {
+            "id": "NeverReachesFollowing",
+            "kind": "rule",
+            "says": "The machine never reaches the state \"following\"; the checker breaks it to show that it can."
+          }
+        ],
+        "runs": [
+          {
+            "config": "MC_code.cfg",
+            "kind": "code",
+            "rules": [
+              {
+                "rule": "TypeOK",
+                "expect": "holds"
+              },
+              {
+                "rule": "CannotHappen",
+                "expect": "holds"
+              },
+              {
+                "rule": "NeverSendsFollowCode",
+                "expect": "holds"
+              },
+              {
+                "rule": "ReportedUnfollowHolds",
+                "expect": "holds"
+              }
+            ],
+            "checked": {
+              "engine": "TLC2 Version 2.19 of 08 August 2024 (everystate 0.4.5)",
+              "states": 5,
+              "verdicts": [
+                {
+                  "rule": "TypeOK",
+                  "verdict": "holds"
+                },
+                {
+                  "rule": "CannotHappen",
+                  "verdict": "holds"
+                },
+                {
+                  "rule": "NeverSendsFollowCode",
+                  "verdict": "holds"
+                },
+                {
+                  "rule": "ReportedUnfollowHolds",
+                  "verdict": "holds"
+                }
+              ],
+              "chart": "design/state-machines/follow-relationship/charts/MC_code.svg"
+            }
+          },
+          {
+            "config": "MC_break_follow_code.cfg",
+            "kind": "broken on purpose",
+            "differs": "The list of codes for an unfollow ends with the follow code again, as before the fix, and X takes it as a follow.",
+            "rules": [
+              {
+                "rule": "TypeOK",
+                "expect": "holds"
+              },
+              {
+                "rule": "CannotHappen",
+                "expect": "holds"
+              },
+              {
+                "rule": "ReportedUnfollowHolds",
+                "expect": "breaks"
+              }
+            ],
+            "checked": {
+              "engine": "TLC2 Version 2.19 of 08 August 2024 (everystate 0.4.5)",
+              "states": 10,
+              "verdicts": [
+                {
+                  "rule": "TypeOK",
+                  "verdict": "holds"
+                },
+                {
+                  "rule": "CannotHappen",
+                  "verdict": "holds"
+                },
+                {
+                  "rule": "ReportedUnfollowHolds",
+                  "verdict": "breaks"
+                }
+              ],
+              "path": [
+                {
+                  "step": null,
+                  "label": "not following",
+                  "state": "not-following"
+                },
+                {
+                  "step": "the unfollow sends the follow code and X follows",
+                  "label": "following, after an unfollow reported done, the follow code was sent",
+                  "state": "following"
+                }
+              ],
+              "chart": "design/state-machines/follow-relationship/charts/MC_break_follow_code.svg"
+            }
+          },
+          {
+            "config": "MC_break_follow_code_sent.cfg",
+            "kind": "broken on purpose",
+            "differs": "The list of codes for an unfollow ends with the follow code again, as before the fix.",
+            "rules": [
+              {
+                "rule": "TypeOK",
+                "expect": "holds"
+              },
+              {
+                "rule": "CannotHappen",
+                "expect": "holds"
+              },
+              {
+                "rule": "NeverSendsFollowCode",
+                "expect": "breaks"
+              }
+            ],
+            "checked": {
+              "engine": "TLC2 Version 2.19 of 08 August 2024 (everystate 0.4.5)",
+              "states": 10,
+              "verdicts": [
+                {
+                  "rule": "TypeOK",
+                  "verdict": "holds"
+                },
+                {
+                  "rule": "CannotHappen",
+                  "verdict": "holds"
+                },
+                {
+                  "rule": "NeverSendsFollowCode",
+                  "verdict": "breaks"
+                }
+              ],
+              "path": [
+                {
+                  "step": null,
+                  "label": "not following",
+                  "state": "not-following"
+                },
+                {
+                  "step": "the unfollow sends the follow code and X follows",
+                  "label": "following, after an unfollow reported done, the follow code was sent",
+                  "state": "following"
+                }
+              ],
+              "chart": "design/state-machines/follow-relationship/charts/MC_break_follow_code_sent.svg"
+            }
+          },
+          {
+            "config": "MC_reaches_following.cfg",
+            "kind": "reaches",
+            "differs": "Shows that the user can come to follow the account.",
+            "rules": [
+              {
+                "rule": "NeverReachesFollowing",
+                "expect": "breaks"
+              }
+            ],
+            "checked": {
+              "engine": "TLC2 Version 2.19 of 08 August 2024 (everystate 0.4.5)",
+              "states": 5,
+              "verdicts": [
+                {
+                  "rule": "NeverReachesFollowing",
+                  "verdict": "breaks"
+                }
+              ],
+              "path": [
+                {
+                  "step": null,
+                  "label": "not following",
+                  "state": "not-following"
+                },
+                {
+                  "step": "the user asks to follow",
+                  "label": "following",
+                  "state": "following"
+                }
+              ],
+              "chart": "design/state-machines/follow-relationship/charts/MC_reaches_following.svg"
+            }
+          },
+          {
+            "config": "MC_break_160.cfg",
+            "kind": "broken on purpose",
+            "differs": "X's answer \"already following\" to an unfollow counts as a done unfollow, as before the fix.",
+            "rules": [
+              {
+                "rule": "TypeOK",
+                "expect": "holds"
+              },
+              {
+                "rule": "CannotHappen",
+                "expect": "holds"
+              },
+              {
+                "rule": "ReportedUnfollowHolds",
+                "expect": "breaks"
+              }
+            ],
+            "checked": {
+              "engine": "TLC2 Version 2.19 of 08 August 2024 (everystate 0.4.5)",
+              "states": 6,
+              "verdicts": [
+                {
+                  "rule": "TypeOK",
+                  "verdict": "holds"
+                },
+                {
+                  "rule": "CannotHappen",
+                  "verdict": "holds"
+                },
+                {
+                  "rule": "ReportedUnfollowHolds",
+                  "verdict": "breaks"
+                }
+              ],
+              "path": [
+                {
+                  "step": null,
+                  "label": "not following",
+                  "state": "not-following"
+                },
+                {
+                  "step": "the user asks to follow",
+                  "label": "following",
+                  "state": "following"
+                },
+                {
+                  "step": "X answers the unfollow that the user already follows, and the program reports it done",
+                  "label": "following, after an unfollow reported done",
+                  "state": "following"
+                }
+              ],
+              "chart": "design/state-machines/follow-relationship/charts/MC_break_160.svg"
+            }
+          }
+        ]
+      },
+      "picture": "design/state-machines/follow-relationship/follow-relationship.svg"
+    },
+    {
+      "id": "query-id-cache",
+      "name": "The saved list of request codes",
+      "loss": "Commands fail or need extra requests because codes the program had saved are dropped or never written.",
+      "treatment": "modelled",
+      "scores": {
+        "harm": "medium",
+        "interleavings": 1,
+        "noMeaning": 0,
+        "modules": 3
+      },
+      "carriers": [
+        {
+          "what": "the saved list file with its fetch time and codes",
+          "at": [
+            "src/lib/runtime-query-ids.ts:144-218"
+          ]
+        },
+        {
+          "what": "the list held in memory for the run",
+          "at": [
+            "src/lib/runtime-query-ids.ts:364-383"
+          ]
+        },
+        {
+          "what": "the queue of refreshes in one run",
+          "at": [
+            "src/lib/runtime-query-ids.ts:366-369",
+            "src/lib/runtime-query-ids.ts:445-463"
+          ]
+        }
+      ],
+      "writers": [
+        {
+          "what": "a refresh after a request met a 404 asks for every operation",
+          "by": "request",
+          "at": [
+            "src/lib/twitter-client-base.ts:51-61"
+          ]
+        },
+        {
+          "what": "the query-ids command with --fresh asks for its own list of ten operations",
+          "by": "user action",
+          "at": [
+            "src/commands/query-ids.ts:34-52"
+          ]
+        },
+        {
+          "what": "the refresh writes the file and the memory copy",
+          "by": "other code",
+          "at": [
+            "src/lib/runtime-query-ids.ts:432-440"
+          ]
+        }
+      ],
+      "states": [
+        {
+          "id": "none",
+          "name": "nothing saved",
+          "kind": "start",
+          "means": "No list of codes is saved, so requests use the codes built into the program.",
+          "stored": "no cache file, or one that does not read as a list"
+        },
+        {
+          "id": "fresh",
+          "name": "saved and recent",
+          "kind": "normal",
+          "means": "A list of codes is saved and is less than a day old.",
+          "stored": "cache file with fetchedAt within its ttl"
+        },
+        {
+          "id": "stale",
+          "name": "saved but old",
+          "kind": "normal",
+          "means": "A list of codes is saved and is more than a day old; it is still used.",
+          "stored": "cache file with fetchedAt older than its ttl"
+        }
+      ],
+      "events": [
+        {
+          "id": "refresh",
+          "name": "the program fetches new codes from X",
+          "by": "request",
+          "creates": false
+        },
+        {
+          "id": "time-passes",
+          "name": "time passes",
+          "by": "timer",
+          "creates": false
+        }
+      ],
+      "cells": [
+        {
+          "state": "none",
+          "event": "refresh",
+          "results": [
+            {
+              "outcome": "moves",
+              "to": "fresh",
+              "when": "X's code files hold at least one requested operation, in less than a day since the refresh started",
+              "does": "the codes found replace those of the requested operations, a requested operation not found loses its code, and the saved codes of the other operations stay with their own age",
+              "at": [
+                "src/lib/runtime-query-ids.ts:260-294",
+                "src/lib/runtime-query-ids.ts:411-443"
+              ]
+            },
+            {
+              "outcome": "moves",
+              "to": "stale",
+              "when": "X's code files hold at least one requested operation, but a day passed since the refresh started",
+              "does": "the codes found are saved, dated from the start of the refresh, so the list counts as old at once",
+              "at": [
+                "src/lib/runtime-query-ids.ts:418",
+                "src/lib/runtime-query-ids.ts:432-439"
+              ]
+            },
+            {
+              "outcome": "refused",
+              "when": "otherwise",
+              "does": "the saved list stays as it was; the run uses the saved or built-in codes",
+              "at": [
+                "src/lib/runtime-query-ids.ts:420-424",
+                "src/lib/twitter-client-base.ts:51-61"
+              ]
+            }
+          ]
+        },
+        {
+          "state": "fresh",
+          "event": "refresh",
+          "results": [
+            {
+              "outcome": "moves",
+              "to": "fresh",
+              "when": "X's code files hold at least one requested operation, in less than a day since the refresh started",
+              "does": "the codes found replace those of the requested operations, a requested operation not found loses its code, and the saved codes of the other operations stay with their own age",
+              "at": [
+                "src/lib/runtime-query-ids.ts:260-294",
+                "src/lib/runtime-query-ids.ts:411-443"
+              ]
+            },
+            {
+              "outcome": "moves",
+              "to": "stale",
+              "when": "X's code files hold at least one requested operation, but a day passed since the refresh started",
+              "does": "the codes found are saved, dated from the start of the refresh, so the list counts as old at once",
+              "at": [
+                "src/lib/runtime-query-ids.ts:418",
+                "src/lib/runtime-query-ids.ts:432-439"
+              ]
+            },
+            {
+              "outcome": "refused",
+              "when": "otherwise",
+              "does": "the saved list stays as it was; the run uses the saved or built-in codes",
+              "at": [
+                "src/lib/runtime-query-ids.ts:420-424",
+                "src/lib/twitter-client-base.ts:51-61"
+              ]
+            }
+          ]
+        },
+        {
+          "state": "stale",
+          "event": "refresh",
+          "results": [
+            {
+              "outcome": "moves",
+              "to": "fresh",
+              "when": "X's code files hold at least one requested operation, no saved code of another operation is old, and less than a day passed since the refresh started",
+              "does": "the codes found replace those of the requested operations, a requested operation not found loses its code, and the saved codes of the other operations stay with their own age",
+              "at": [
+                "src/lib/runtime-query-ids.ts:260-294",
+                "src/lib/runtime-query-ids.ts:411-443"
+              ]
+            },
+            {
+              "outcome": "moves",
+              "to": "stale",
+              "when": "X's code files hold at least one requested operation, and an old saved code of another operation stays or a day passed since the refresh started",
+              "does": "the codes found are saved, and the list still counts as old because it keeps an old code",
+              "at": [
+                "src/lib/runtime-query-ids.ts:260-294",
+                "src/lib/runtime-query-ids.ts:385-391",
+                "src/lib/runtime-query-ids.ts:418"
+              ]
+            },
+            {
+              "outcome": "refused",
+              "when": "otherwise",
+              "does": "the saved list stays as it was; the run uses the saved or built-in codes",
+              "at": [
+                "src/lib/runtime-query-ids.ts:420-424",
+                "src/lib/twitter-client-base.ts:51-61"
+              ]
+            }
+          ]
+        },
+        {
+          "state": "none",
+          "event": "time-passes",
+          "results": [
+            {
+              "outcome": "moves",
+              "to": "none",
+              "does": "nothing is saved, so nothing ages",
+              "at": [
+                "src/lib/runtime-query-ids.ts:385-391"
+              ]
+            }
+          ]
+        },
+        {
+          "state": "fresh",
+          "event": "time-passes",
+          "results": [
+            {
+              "outcome": "moves",
+              "to": "stale",
+              "when": "a day has passed since the codes were fetched",
+              "does": "the saved list counts as old; it is still used",
+              "at": [
+                "src/lib/runtime-query-ids.ts:385-391"
+              ]
+            },
+            {
+              "outcome": "moves",
+              "to": "fresh",
+              "when": "otherwise",
+              "does": "nothing changes",
+              "at": [
+                "src/lib/runtime-query-ids.ts:385-391"
+              ]
+            }
+          ]
+        },
+        {
+          "state": "stale",
+          "event": "time-passes",
+          "results": [
+            {
+              "outcome": "moves",
+              "to": "stale",
+              "does": "the list stays old and is still used",
+              "at": [
+                "src/lib/runtime-query-ids.ts:385-391"
+              ]
+            }
+          ]
+        }
+      ],
+      "kinds": [
+        {
+          "kind": "a combination with no meaning",
+          "leads": [],
+          "none": "The file is one record; a file that does not parse reads as nothing saved."
+        },
+        {
+          "kind": "a step that nothing checks",
+          "leads": [],
+          "none": "Every write goes through the one refresh function."
+        },
+        {
+          "kind": "a case that nothing handles",
+          "leads": [],
+          "none": "The three outcomes of a refresh are each handled by the query-ids command."
+        },
+        {
+          "kind": "a stuck state",
+          "leads": [],
+          "none": "Every state accepts a refresh, and a failed refresh leaves the list usable."
+        },
+        {
+          "kind": "events in another order",
+          "leads": [],
+          "none": "Refreshes in one run wait in one queue and each judges the list as the one before it left it."
+        },
+        {
+          "kind": "check, then act",
+          "leads": [],
+          "none": "The freshness check and the write are in one queued refresh; no other refresh of the run runs in between."
+        },
+        {
+          "kind": "a copy that drifts",
+          "leads": [],
+          "none": "The memory copy is set right after the file is written, in the same refresh."
+        },
+        {
+          "kind": "life in the wrong order",
+          "leads": [],
+          "none": "The store is created once when the program loads."
+        },
+        {
+          "kind": "stored state",
+          "leads": [
+            "L-partial-refresh-drops-codes"
+          ]
+        },
+        {
+          "kind": "retries and timers",
+          "leads": [],
+          "none": "A refresh is tried once per failing request; the age check reads the clock and starts nothing."
+        },
+        {
+          "kind": "a hidden mode",
+          "leads": [],
+          "none": "No mode."
+        },
+        {
+          "kind": "an error path",
+          "leads": [],
+          "none": "A refresh that throws leaves the file as it was, and the caller falls back to the built-in codes."
+        },
+        {
+          "kind": "exits",
+          "leads": [],
+          "none": "The holder removes the lock file when it is done, and only while the file still holds its own token; a holder that dies leaves it, and a process on the same host takes it over once that process is gone (file-lock.ts lines 93 to 139)."
+        },
+        {
+          "kind": "siblings",
+          "leads": [
+            "L-partial-refresh-drops-codes"
+          ]
+        },
+        {
+          "kind": "pairs",
+          "leads": [],
+          "none": "No paired operation."
+        },
+        {
+          "kind": "suspensions",
+          "leads": [],
+          "none": "Inside one run, each refresh waits on the network inside the queue. Across runs, a refresh merges with the file as it is under the lock, and dates the codes it found from the start of its refresh."
+        },
+        {
+          "kind": "overlaps",
+          "leads": [
+            "L-two-runs-write-at-once"
+          ]
+        },
+        {
+          "kind": "cases",
+          "leads": [],
+          "none": "The query-ids command names all three outcomes."
+        }
+      ],
+      "leads": [
+        {
+          "id": "L-partial-refresh-drops-codes",
+          "kind": "stored state",
+          "text": "A refresh writes a new list that holds only the operations it was asked for. The query-ids command asks for ten of the thirty operations, so running it drops the saved codes of the other twenty, and later runs fall back to the built-in codes for them until a request fails and a full refresh runs.",
+          "states": [
+            "fresh"
+          ],
+          "cells": [
+            {
+              "state": "fresh",
+              "event": "refresh"
+            }
+          ],
+          "result": "fixed",
+          "mark": "replayed",
+          "replay": "tests/state-machines.replay.test.ts",
+          "question": "Q5",
+          "rule": "KeepsUnrequestedCodes",
+          "steps": [
+            {
+              "does": "A request met a 404 and refreshed every operation; all codes are saved.",
+              "at": "src/lib/twitter-client-base.ts:53-61"
+            },
+            {
+              "does": "The user runs the query-ids command with --fresh, which asks for ten operations.",
+              "at": "src/commands/query-ids.ts:34-52"
+            },
+            {
+              "does": "The refresh writes a list with only those ten codes.",
+              "at": "src/lib/runtime-query-ids.ts:477-490"
+            }
+          ],
+          "missing": {
+            "does": "The new list keeps the saved codes of operations it was not asked for.",
+            "at": "src/lib/runtime-query-ids.ts:298-303"
+          },
+          "harm": "Requests for the dropped operations use built-in codes that may be out of date, so they fail once and cost an extra round of requests.",
+          "attempt": {
+            "outcome": "reproduced",
+            "test": "tests/state-machines.replay.test.ts",
+            "harmShown": true
+          },
+          "gap": {
+            "at": "src/commands/query-ids.ts:52",
+            "what": "The full refresh and the command's short refresh happen in separate runs; the later one writes over what the earlier one saved."
+          },
+          "fixedIn": "5d51d45c94dd4d1f44c780946cfeaad0b0699686"
+        },
+        {
+          "id": "L-two-runs-write-at-once",
+          "kind": "overlaps",
+          "text": "Two runs of the program can refresh at the same time and write the file at once; a run that reads it in between can see half a file.",
+          "cells": [
+            {
+              "state": "fresh",
+              "event": "refresh"
+            }
+          ],
+          "result": "cleared",
+          "mark": "read",
+          "clearedBy": [
+            "src/lib/runtime-query-ids.ts:209-218",
+            "src/lib/runtime-query-ids.ts:432-439",
+            "src/lib/file-lock.ts:93-139"
+          ]
+        }
+      ],
+      "model": {
+        "spec": "design/state-machines/query-id-cache/QueryIdCache.tla",
+        "view": "design/state-machines/query-id-cache/view.mjs",
+        "bounds": "Two operations stand for all of them and two processes for all bird processes; any number of refreshes, each asking for some operations and finding some of those, and passing days, also while a refresh fetches, which the finite values bound.",
+        "leavesOut": "Which codes X serves, failed downloads, and a refresh that finds nothing, because it changes nothing. The read, merge and write of the file is one step: that is the lock file, which keeps apart only processes on one host (it is taken over only when its owner's process on this host is dead, an owner on another host is waited for, and three processes that take over one dead lock at the same moment are not covered). The queue of refreshes inside one process is left out.",
+        "chartStates": [
+          {
+            "label": "nothing saved",
+            "state": "none"
+          },
+          {
+            "label": "nothing saved, an unrequested code was dropped",
+            "state": "none"
+          },
+          {
+            "label": "nothing saved, holding an old code",
+            "state": "none"
+          },
+          {
+            "label": "nothing saved, holding an old code, an unrequested code was dropped",
+            "state": "none"
+          },
+          {
+            "label": "saved and recent",
+            "state": "fresh"
+          },
+          {
+            "label": "saved and recent, an unrequested code was dropped",
+            "state": "fresh",
+            "lead": "L-partial-refresh-drops-codes"
+          },
+          {
+            "label": "saved and recent, holding an old code",
+            "state": "fresh"
+          },
+          {
+            "label": "saved and recent, holding an old code, an unrequested code was dropped",
+            "state": "fresh"
+          },
+          {
+            "label": "saved but old",
+            "state": "stale"
+          },
+          {
+            "label": "saved but old, an unrequested code was dropped",
+            "state": "stale"
+          },
+          {
+            "label": "saved but old, holding an old code",
+            "state": "stale"
+          },
+          {
+            "label": "saved but old, holding an old code, an unrequested code was dropped",
+            "state": "stale"
+          }
+        ],
+        "rules": [
+          {
+            "id": "TypeOK",
+            "kind": "type",
+            "says": "The machine is always in one of its states."
+          },
+          {
+            "id": "CannotHappen",
+            "kind": "type",
+            "says": "An event that cannot happen in a state never happens there."
+          },
+          {
+            "id": "NeverFresh",
+            "kind": "rule",
+            "says": "A recent list is never saved; the checker breaks it to show that one can be."
+          },
+          {
+            "id": "KeepsUnrequestedCodes",
+            "kind": "rule",
+            "says": "A refresh never drops the saved code of an operation it was not asked for, also when two processes refresh at once."
+          },
+          {
+            "id": "RecentMeansAllRecent",
+            "kind": "rule",
+            "says": "The saved list counts as recent only when none of its codes is old, also when days passed while a refresh fetched."
+          },
+          {
+            "id": "NeverReachesStale",
+            "kind": "rule",
+            "says": "The machine never reaches the state \"saved but old\"; the checker breaks it to show that it can."
+          }
+        ],
+        "runs": [
+          {
+            "config": "MC_code.cfg",
+            "kind": "code",
+            "rules": [
+              {
+                "rule": "TypeOK",
+                "expect": "holds"
+              },
+              {
+                "rule": "CannotHappen",
+                "expect": "holds"
+              },
+              {
+                "rule": "KeepsUnrequestedCodes",
+                "expect": "holds"
+              },
+              {
+                "rule": "RecentMeansAllRecent",
+                "expect": "holds"
+              }
+            ],
+            "checked": {
+              "engine": "TLC2 Version 2.19 of 08 August 2024 (everystate 0.4.5)",
+              "states": 1089,
+              "verdicts": [
+                {
+                  "rule": "TypeOK",
+                  "verdict": "holds"
+                },
+                {
+                  "rule": "CannotHappen",
+                  "verdict": "holds"
+                },
+                {
+                  "rule": "KeepsUnrequestedCodes",
+                  "verdict": "holds"
+                },
+                {
+                  "rule": "RecentMeansAllRecent",
+                  "verdict": "holds"
+                }
+              ],
+              "chart": null,
+              "chartNote": "The checker draws no chart above 500 states when no rule breaks."
+            }
+          },
+          {
+            "config": "MC_break_drop.cfg",
+            "kind": "broken on purpose",
+            "differs": "A refresh writes only the codes it found, as before the fix.",
+            "rules": [
+              {
+                "rule": "TypeOK",
+                "expect": "holds"
+              },
+              {
+                "rule": "CannotHappen",
+                "expect": "holds"
+              },
+              {
+                "rule": "KeepsUnrequestedCodes",
+                "expect": "breaks"
+              }
+            ],
+            "checked": {
+              "engine": "TLC2 Version 2.19 of 08 August 2024 (everystate 0.4.5)",
+              "states": 2057,
+              "verdicts": [
+                {
+                  "rule": "TypeOK",
+                  "verdict": "holds"
+                },
+                {
+                  "rule": "CannotHappen",
+                  "verdict": "holds"
+                },
+                {
+                  "rule": "KeepsUnrequestedCodes",
+                  "verdict": "breaks"
+                }
+              ],
+              "path": [
+                {
+                  "step": null,
+                  "label": "nothing saved",
+                  "state": "none"
+                },
+                {
+                  "step": "a bird process notes the time and fetches new codes from X",
+                  "label": "nothing saved",
+                  "state": "none"
+                },
+                {
+                  "step": "a bird process saves the codes it found",
+                  "label": "saved and recent",
+                  "state": "fresh"
+                },
+                {
+                  "step": "a bird process notes the time and fetches new codes from X",
+                  "label": "saved and recent",
+                  "state": "fresh"
+                },
+                {
+                  "step": "a bird process saves the codes it found",
+                  "label": "saved and recent, an unrequested code was dropped",
+                  "state": "fresh"
+                }
+              ],
+              "chart": "design/state-machines/query-id-cache/charts/MC_break_drop.svg"
+            }
+          },
+          {
+            "config": "MC_break_age.cfg",
+            "kind": "broken on purpose",
+            "differs": "A refresh dates the whole list now, so a kept old code counts as recent, as before the fix.",
+            "rules": [
+              {
+                "rule": "TypeOK",
+                "expect": "holds"
+              },
+              {
+                "rule": "CannotHappen",
+                "expect": "holds"
+              },
+              {
+                "rule": "RecentMeansAllRecent",
+                "expect": "breaks"
+              }
+            ],
+            "checked": {
+              "engine": "TLC2 Version 2.19 of 08 August 2024 (everystate 0.4.5)",
+              "states": 1281,
+              "verdicts": [
+                {
+                  "rule": "TypeOK",
+                  "verdict": "holds"
+                },
+                {
+                  "rule": "CannotHappen",
+                  "verdict": "holds"
+                },
+                {
+                  "rule": "RecentMeansAllRecent",
+                  "verdict": "breaks"
+                }
+              ],
+              "path": [
+                {
+                  "step": null,
+                  "label": "nothing saved",
+                  "state": "none"
+                },
+                {
+                  "step": "a bird process notes the time and fetches new codes from X",
+                  "label": "nothing saved",
+                  "state": "none"
+                },
+                {
+                  "step": "a bird process saves the codes it found",
+                  "label": "saved and recent",
+                  "state": "fresh"
+                },
+                {
+                  "step": "a bird process notes the time and fetches new codes from X",
+                  "label": "saved and recent",
+                  "state": "fresh"
+                },
+                {
+                  "step": "time passes",
+                  "label": "saved but old, holding an old code",
+                  "state": "stale"
+                },
+                {
+                  "step": "a bird process saves the codes it found",
+                  "label": "saved and recent, holding an old code",
+                  "state": "fresh"
+                }
+              ],
+              "chart": "design/state-machines/query-id-cache/charts/MC_break_age.svg"
+            }
+          },
+          {
+            "config": "MC_reaches_fresh.cfg",
+            "kind": "reaches",
+            "differs": "Shows that a recent list can be saved.",
+            "rules": [
+              {
+                "rule": "NeverFresh",
+                "expect": "breaks"
+              }
+            ],
+            "checked": {
+              "engine": "TLC2 Version 2.19 of 08 August 2024 (everystate 0.4.5)",
+              "states": 1089,
+              "verdicts": [
+                {
+                  "rule": "NeverFresh",
+                  "verdict": "breaks"
+                }
+              ],
+              "path": [
+                {
+                  "step": null,
+                  "label": "nothing saved",
+                  "state": "none"
+                },
+                {
+                  "step": "a bird process notes the time and fetches new codes from X",
+                  "label": "nothing saved",
+                  "state": "none"
+                },
+                {
+                  "step": "a bird process saves the codes it found",
+                  "label": "saved and recent",
+                  "state": "fresh"
+                }
+              ],
+              "chart": "design/state-machines/query-id-cache/charts/MC_reaches_fresh.svg"
+            }
+          },
+          {
+            "config": "MC_reaches_stale.cfg",
+            "kind": "reaches",
+            "differs": "Shows that the machine can reach saved but old.",
+            "rules": [
+              {
+                "rule": "NeverReachesStale",
+                "expect": "breaks"
+              }
+            ],
+            "checked": {
+              "engine": "TLC2 Version 2.19 of 08 August 2024 (everystate 0.4.5)",
+              "states": 1089,
+              "verdicts": [
+                {
+                  "rule": "NeverReachesStale",
+                  "verdict": "breaks"
+                }
+              ],
+              "path": [
+                {
+                  "step": null,
+                  "label": "nothing saved",
+                  "state": "none"
+                },
+                {
+                  "step": "a bird process notes the time and fetches new codes from X",
+                  "label": "nothing saved",
+                  "state": "none"
+                },
+                {
+                  "step": "a bird process saves the codes it found",
+                  "label": "saved and recent",
+                  "state": "fresh"
+                },
+                {
+                  "step": "time passes",
+                  "label": "saved but old, holding an old code",
+                  "state": "stale"
+                }
+              ],
+              "chart": "design/state-machines/query-id-cache/charts/MC_reaches_stale.svg"
+            }
+          },
+          {
+            "config": "MC_break_fetch_age.cfg",
+            "kind": "broken on purpose",
+            "differs": "A refresh dates the codes it found when it writes them, not from its start, as before the fix.",
+            "rules": [
+              {
+                "rule": "TypeOK",
+                "expect": "holds"
+              },
+              {
+                "rule": "CannotHappen",
+                "expect": "holds"
+              },
+              {
+                "rule": "RecentMeansAllRecent",
+                "expect": "breaks"
+              }
+            ],
+            "checked": {
+              "engine": "TLC2 Version 2.19 of 08 August 2024 (everystate 0.4.5)",
+              "states": 1569,
+              "verdicts": [
+                {
+                  "rule": "TypeOK",
+                  "verdict": "holds"
+                },
+                {
+                  "rule": "CannotHappen",
+                  "verdict": "holds"
+                },
+                {
+                  "rule": "RecentMeansAllRecent",
+                  "verdict": "breaks"
+                }
+              ],
+              "path": [
+                {
+                  "step": null,
+                  "label": "nothing saved",
+                  "state": "none"
+                },
+                {
+                  "step": "a bird process notes the time and fetches new codes from X",
+                  "label": "nothing saved",
+                  "state": "none"
+                },
+                {
+                  "step": "time passes",
+                  "label": "nothing saved",
+                  "state": "none"
+                },
+                {
+                  "step": "a bird process saves the codes it found",
+                  "label": "saved and recent, holding an old code",
+                  "state": "fresh"
+                }
+              ],
+              "chart": "design/state-machines/query-id-cache/charts/MC_break_fetch_age.svg"
+            }
+          },
+          {
+            "config": "MC_break_lock.cfg",
+            "kind": "broken on purpose",
+            "differs": "A refresh reads the file and writes later without the lock, so another process can write in between.",
+            "rules": [
+              {
+                "rule": "TypeOK",
+                "expect": "holds"
+              },
+              {
+                "rule": "CannotHappen",
+                "expect": "holds"
+              },
+              {
+                "rule": "KeepsUnrequestedCodes",
+                "expect": "breaks"
+              }
+            ],
+            "checked": {
+              "engine": "TLC2 Version 2.19 of 08 August 2024 (everystate 0.4.5)",
+              "states": 24297,
+              "verdicts": [
+                {
+                  "rule": "TypeOK",
+                  "verdict": "holds"
+                },
+                {
+                  "rule": "CannotHappen",
+                  "verdict": "holds"
+                },
+                {
+                  "rule": "KeepsUnrequestedCodes",
+                  "verdict": "breaks"
+                }
+              ],
+              "path": [
+                {
+                  "step": null,
+                  "label": "nothing saved",
+                  "state": "none"
+                },
+                {
+                  "step": "a bird process notes the time and fetches new codes from X",
+                  "label": "nothing saved",
+                  "state": "none"
+                },
+                {
+                  "step": "a bird process reads the file without the lock",
+                  "label": "nothing saved",
+                  "state": "none"
+                },
+                {
+                  "step": "a bird process notes the time and fetches new codes from X",
+                  "label": "nothing saved",
+                  "state": "none"
+                },
+                {
+                  "step": "a bird process reads the file without the lock",
+                  "label": "nothing saved",
+                  "state": "none"
+                },
+                {
+                  "step": "a bird process saves the codes it found",
+                  "label": "saved and recent",
+                  "state": "fresh"
+                },
+                {
+                  "step": "a bird process saves the codes it found",
+                  "label": "saved and recent, an unrequested code was dropped",
+                  "state": "fresh"
+                }
+              ],
+              "chart": "design/state-machines/query-id-cache/charts/MC_break_lock.svg"
+            }
+          }
+        ]
+      },
+      "picture": "design/state-machines/query-id-cache/query-id-cache.svg"
+    },
+    {
+      "id": "media-upload",
+      "name": "A picture or video being uploaded",
+      "loss": "A post goes out without its picture or video, or with media that X never finished processing.",
+      "treatment": "modelled",
+      "scores": {
+        "harm": "medium",
+        "interleavings": 0,
+        "noMeaning": 0,
+        "modules": 2
+      },
+      "carriers": [
+        {
+          "what": "the processing state X last reported for the upload",
+          "at": [
+            "src/lib/twitter-client-media.ts:100-156"
+          ]
+        },
+        {
+          "what": "the number of checks made so far",
+          "at": [
+            "src/lib/twitter-client-media.ts:110-155"
+          ]
+        }
+      ],
+      "writers": [
+        {
+          "what": "the upload sends the file and then asks X how processing goes",
+          "by": "user action",
+          "at": [
+            "src/lib/twitter-client-media.ts:29-173"
+          ]
+        },
+        {
+          "what": "the tweet and reply commands upload each file before they post",
+          "by": "user action",
+          "at": [
+            "src/commands/post.ts:6-25"
+          ]
+        }
+      ],
+      "states": [
+        {
+          "id": "uploading",
+          "name": "uploading",
+          "kind": "start",
+          "means": "The file is being sent to X.",
+          "stored": "before the processing check"
+        },
+        {
+          "id": "processing",
+          "name": "being processed",
+          "kind": "normal",
+          "means": "X has the file and is still preparing it.",
+          "stored": "processing state pending or in progress"
+        },
+        {
+          "id": "ready",
+          "name": "ready",
+          "kind": "end",
+          "means": "The program treats the file as ready to attach to the post.",
+          "stored": "upload returns success with the media id"
+        },
+        {
+          "id": "failed",
+          "name": "failed",
+          "kind": "end",
+          "means": "The upload failed and the post is not sent.",
+          "stored": "upload returns an error"
+        }
+      ],
+      "events": [
+        {
+          "id": "upload-ends",
+          "name": "X has received the whole file",
+          "by": "other code",
+          "creates": false
+        },
+        {
+          "id": "upload-fails",
+          "name": "X rejects a part of the upload",
+          "by": "other code",
+          "creates": false
+        },
+        {
+          "id": "x-finishes",
+          "name": "X reports that processing finished",
+          "by": "other code",
+          "creates": false
+        },
+        {
+          "id": "x-fails",
+          "name": "X reports that processing failed",
+          "by": "other code",
+          "creates": false
+        },
+        {
+          "id": "checks-run-out",
+          "name": "the program has checked twenty times",
+          "by": "timer",
+          "creates": false
+        }
+      ],
+      "cells": [
+        {
+          "state": "uploading",
+          "event": "upload-ends",
+          "results": [
+            {
+              "outcome": "moves",
+              "to": "processing",
+              "when": "X says it must still process the file",
+              "does": "the program starts asking X how processing goes",
+              "at": [
+                "src/lib/twitter-client-media.ts:108-112"
+              ]
+            },
+            {
+              "outcome": "moves",
+              "to": "ready",
+              "when": "otherwise",
+              "does": "the upload counts as ready",
+              "at": [
+                "src/lib/twitter-client-media.ts:109",
+                "src/lib/twitter-client-media.ts:157-169"
+              ]
+            }
+          ]
+        },
+        {
+          "state": "uploading",
+          "event": "upload-fails",
+          "results": [
+            {
+              "outcome": "moves",
+              "to": "failed",
+              "does": "the post is not sent and the user sees the error",
+              "at": [
+                "src/lib/twitter-client-media.ts:49-52",
+                "src/lib/twitter-client-media.ts:81-84",
+                "src/lib/twitter-client-media.ts:95-98",
+                "src/commands/post.ts:17-21"
+              ]
+            }
+          ]
+        },
+        {
+          "state": "uploading",
+          "event": "x-finishes",
+          "results": [
+            {
+              "outcome": "cannot happen"
+            }
+          ]
+        },
+        {
+          "state": "uploading",
+          "event": "x-fails",
+          "results": [
+            {
+              "outcome": "cannot happen"
+            }
+          ]
+        },
+        {
+          "state": "uploading",
+          "event": "checks-run-out",
+          "results": [
+            {
+              "outcome": "cannot happen"
+            }
+          ]
+        },
+        {
+          "state": "processing",
+          "event": "upload-ends",
+          "results": [
+            {
+              "outcome": "cannot happen"
+            }
+          ]
+        },
+        {
+          "state": "processing",
+          "event": "upload-fails",
+          "results": [
+            {
+              "outcome": "cannot happen"
+            }
+          ]
+        },
+        {
+          "state": "processing",
+          "event": "x-finishes",
+          "results": [
+            {
+              "outcome": "moves",
+              "to": "ready",
+              "does": "the upload counts as ready",
+              "at": [
+                "src/lib/twitter-client-media.ts:112"
+              ]
+            }
+          ]
+        },
+        {
+          "state": "processing",
+          "event": "x-fails",
+          "results": [
+            {
+              "outcome": "moves",
+              "to": "failed",
+              "does": "the post is not sent and the user sees X's reason, also when the answer comes with the twentieth check",
+              "at": [
+                "src/lib/twitter-client-media.ts:113-116",
+                "src/lib/twitter-client-media.ts:113-116",
+                "src/commands/post.ts:17-21"
+              ]
+            }
+          ]
+        },
+        {
+          "state": "processing",
+          "event": "checks-run-out",
+          "results": [
+            {
+              "outcome": "moves",
+              "to": "failed",
+              "does": "after twenty checks X has not said that processing succeeded (a reply without a processing state counts as such a check); the upload fails, the post is not sent and the user sees why",
+              "at": [
+                "src/lib/twitter-client-media.ts:117-122",
+                "src/commands/post.ts:17-21"
+              ]
+            }
+          ]
+        },
+        {
+          "state": "ready",
+          "event": "upload-ends",
+          "results": [
+            {
+              "outcome": "cannot happen"
+            }
+          ]
+        },
+        {
+          "state": "ready",
+          "event": "upload-fails",
+          "results": [
+            {
+              "outcome": "cannot happen"
+            }
+          ]
+        },
+        {
+          "state": "ready",
+          "event": "x-finishes",
+          "results": [
+            {
+              "outcome": "cannot happen"
+            }
+          ]
+        },
+        {
+          "state": "ready",
+          "event": "x-fails",
+          "results": [
+            {
+              "outcome": "cannot happen"
+            }
+          ]
+        },
+        {
+          "state": "ready",
+          "event": "checks-run-out",
+          "results": [
+            {
+              "outcome": "cannot happen"
+            }
+          ]
+        },
+        {
+          "state": "failed",
+          "event": "upload-ends",
+          "results": [
+            {
+              "outcome": "cannot happen"
+            }
+          ]
+        },
+        {
+          "state": "failed",
+          "event": "upload-fails",
+          "results": [
+            {
+              "outcome": "cannot happen"
+            }
+          ]
+        },
+        {
+          "state": "failed",
+          "event": "x-finishes",
+          "results": [
+            {
+              "outcome": "cannot happen"
+            }
+          ]
+        },
+        {
+          "state": "failed",
+          "event": "x-fails",
+          "results": [
+            {
+              "outcome": "cannot happen"
+            }
+          ]
+        },
+        {
+          "state": "failed",
+          "event": "checks-run-out",
+          "results": [
+            {
+              "outcome": "cannot happen"
+            }
+          ]
+        }
+      ],
+      "kinds": [
+        {
+          "kind": "a combination with no meaning",
+          "leads": [],
+          "none": "One reported state and one counter, both local to the upload."
+        },
+        {
+          "kind": "a step that nothing checks",
+          "leads": [],
+          "none": "Each answer is read inside the loop."
+        },
+        {
+          "kind": "a case that nothing handles",
+          "leads": [],
+          "none": "States other than finished and failed are treated as still in progress, which is what they mean."
+        },
+        {
+          "kind": "a stuck state",
+          "leads": [],
+          "none": "The loop is bounded by twenty checks."
+        },
+        {
+          "kind": "events in another order",
+          "leads": [],
+          "none": "One upload asks one question at a time."
+        },
+        {
+          "kind": "check, then act",
+          "leads": [],
+          "none": "Nothing else writes the upload's state."
+        },
+        {
+          "kind": "a copy that drifts",
+          "leads": [],
+          "none": "No stored copy."
+        },
+        {
+          "kind": "life in the wrong order",
+          "leads": [],
+          "none": "The upload ends before the post is sent (post.ts lines 60 and 108)."
+        },
+        {
+          "kind": "stored state",
+          "leads": [],
+          "none": "Nothing is stored; an interrupted upload leaves only a file at X that is never posted."
+        },
+        {
+          "kind": "retries and timers",
+          "leads": [
+            "L-gives-up-as-ready"
+          ]
+        },
+        {
+          "kind": "a hidden mode",
+          "leads": [],
+          "none": "No mode."
+        },
+        {
+          "kind": "an error path",
+          "leads": [],
+          "none": "Every failed answer returns an error and the command exits (post.ts lines 18 to 21)."
+        },
+        {
+          "kind": "exits",
+          "leads": [
+            "L-gives-up-as-ready"
+          ]
+        },
+        {
+          "kind": "siblings",
+          "leads": [],
+          "none": "One writer."
+        },
+        {
+          "kind": "pairs",
+          "leads": [],
+          "none": "No paired operation."
+        },
+        {
+          "kind": "suspensions",
+          "leads": [],
+          "none": "Nothing else changes the upload while the program waits."
+        },
+        {
+          "kind": "overlaps",
+          "leads": [],
+          "none": "Each file is uploaded alone, one after another (post.ts lines 16 to 23)."
+        },
+        {
+          "kind": "cases",
+          "leads": [],
+          "none": "The two end answers are handled; every other answer means keep waiting."
+        }
+      ],
+      "leads": [
+        {
+          "id": "L-gives-up-as-ready",
+          "kind": "retries and timers",
+          "text": "When X is still processing after twenty checks, or its last answer says processing failed, the program stops checking and reports the upload as ready; the post is then sent with a file X has not prepared.",
+          "states": [
+            "ready"
+          ],
+          "cells": [
+            {
+              "state": "processing",
+              "event": "checks-run-out"
+            },
+            {
+              "state": "processing",
+              "event": "x-fails"
+            }
+          ],
+          "result": "cleared",
+          "mark": "checked",
+          "question": "Q6",
+          "rule": "ReadyMeansFinished",
+          "clearedBy": [
+            "src/lib/twitter-client-media.ts:117-122"
+          ],
+          "attempt": {
+            "outcome": "refused by the code",
+            "test": "tests/twitter-client.media.test.ts",
+            "at": "src/lib/twitter-client-media.ts:117-122",
+            "harmShown": false
+          }
+        }
+      ],
+      "model": {
+        "spec": "design/state-machines/media-upload/MediaUpload.tla",
+        "view": "design/state-machines/media-upload/view.mjs",
+        "bounds": "One upload; the twenty checks are one event, so the count itself is not modelled.",
+        "leavesOut": "The bytes, the parts of the upload, the wait between checks and the description text that follows a picture.",
+        "chartStates": [
+          {
+            "label": "uploading",
+            "state": "uploading"
+          },
+          {
+            "label": "uploading, without a finished answer",
+            "state": "uploading"
+          },
+          {
+            "label": "being processed",
+            "state": "processing"
+          },
+          {
+            "label": "being processed, without a finished answer",
+            "state": "processing"
+          },
+          {
+            "label": "ready",
+            "state": "ready"
+          },
+          {
+            "label": "ready, without a finished answer",
+            "state": "ready",
+            "lead": "L-gives-up-as-ready"
+          },
+          {
+            "label": "failed",
+            "state": "failed"
+          },
+          {
+            "label": "failed, without a finished answer",
+            "state": "failed"
+          }
+        ],
+        "rules": [
+          {
+            "id": "TypeOK",
+            "kind": "type",
+            "says": "The machine is always in one of its states."
+          },
+          {
+            "id": "CannotHappen",
+            "kind": "type",
+            "says": "An event that cannot happen in a state never happens there."
+          },
+          {
+            "id": "NoDeadlock",
+            "kind": "deadlock",
+            "says": "Every state that is not an end has a way out."
+          },
+          {
+            "id": "NeverReachesReady",
+            "kind": "rule",
+            "says": "The machine never reaches the end state \"ready\"; the checker breaks it to show that it can."
+          },
+          {
+            "id": "NeverReachesFailed",
+            "kind": "rule",
+            "says": "The machine never reaches the end state \"failed\"; the checker breaks it to show that it can."
+          },
+          {
+            "id": "ReadyMeansFinished",
+            "kind": "rule",
+            "says": "An upload counts as ready only when the program did not give up on it: X reported that processing finished, or the upload never needed processing (its last step reports no processing, as for most pictures)."
+          }
+        ],
+        "runs": [
+          {
+            "config": "MC_code.cfg",
+            "kind": "code",
+            "rules": [
+              {
+                "rule": "TypeOK",
+                "expect": "holds"
+              },
+              {
+                "rule": "CannotHappen",
+                "expect": "holds"
+              },
+              {
+                "rule": "NoDeadlock",
+                "expect": "holds"
+              },
+              {
+                "rule": "ReadyMeansFinished",
+                "expect": "holds"
+              }
+            ],
+            "checked": {
+              "engine": "TLC2 Version 2.19 of 08 August 2024 (everystate 0.4.5)",
+              "states": 5,
+              "verdicts": [
+                {
+                  "rule": "TypeOK",
+                  "verdict": "holds"
+                },
+                {
+                  "rule": "CannotHappen",
+                  "verdict": "holds"
+                },
+                {
+                  "rule": "NoDeadlock",
+                  "verdict": "holds"
+                },
+                {
+                  "rule": "ReadyMeansFinished",
+                  "verdict": "holds"
+                }
+              ],
+              "chart": "design/state-machines/media-upload/charts/MC_code.svg"
+            }
+          },
+          {
+            "config": "MC_break_stuck.cfg",
+            "kind": "broken on purpose",
+            "differs": "An end state may not stay as it is, so the machine gets stuck there.",
+            "rules": [
+              {
+                "rule": "TypeOK",
+                "expect": "holds"
+              },
+              {
+                "rule": "CannotHappen",
+                "expect": "holds"
+              },
+              {
+                "rule": "NoDeadlock",
+                "expect": "breaks"
+              }
+            ],
+            "checked": {
+              "engine": "TLC2 Version 2.19 of 08 August 2024 (everystate 0.4.5)",
+              "states": 5,
+              "verdicts": [
+                {
+                  "rule": "TypeOK",
+                  "verdict": "holds"
+                },
+                {
+                  "rule": "CannotHappen",
+                  "verdict": "holds"
+                },
+                {
+                  "rule": "NoDeadlock",
+                  "verdict": "breaks"
+                }
+              ],
+              "path": [
+                {
+                  "step": null,
+                  "label": "uploading",
+                  "state": "uploading"
+                },
+                {
+                  "step": "X answers",
+                  "label": "ready",
+                  "state": "ready"
+                }
+              ],
+              "chart": "design/state-machines/media-upload/charts/MC_break_stuck.svg"
+            }
+          },
+          {
+            "config": "MC_break_ready.cfg",
+            "kind": "broken on purpose",
+            "differs": "When the checks run out or the last check says failed, the upload counts as ready, as before the fix.",
+            "rules": [
+              {
+                "rule": "TypeOK",
+                "expect": "holds"
+              },
+              {
+                "rule": "CannotHappen",
+                "expect": "holds"
+              },
+              {
+                "rule": "ReadyMeansFinished",
+                "expect": "breaks"
+              }
+            ],
+            "checked": {
+              "engine": "TLC2 Version 2.19 of 08 August 2024 (everystate 0.4.5)",
+              "states": 6,
+              "verdicts": [
+                {
+                  "rule": "TypeOK",
+                  "verdict": "holds"
+                },
+                {
+                  "rule": "CannotHappen",
+                  "verdict": "holds"
+                },
+                {
+                  "rule": "ReadyMeansFinished",
+                  "verdict": "breaks"
+                }
+              ],
+              "path": [
+                {
+                  "step": null,
+                  "label": "uploading",
+                  "state": "uploading"
+                },
+                {
+                  "step": "X answers",
+                  "label": "being processed",
+                  "state": "processing"
+                },
+                {
+                  "step": "the program stops checking and counts the upload as ready",
+                  "label": "ready, without a finished answer",
+                  "state": "ready"
+                }
+              ],
+              "chart": "design/state-machines/media-upload/charts/MC_break_ready.svg"
+            }
+          },
+          {
+            "config": "MC_reaches_ready.cfg",
+            "kind": "reaches",
+            "differs": "Shows that the machine can reach ready.",
+            "rules": [
+              {
+                "rule": "NeverReachesReady",
+                "expect": "breaks"
+              }
+            ],
+            "checked": {
+              "engine": "TLC2 Version 2.19 of 08 August 2024 (everystate 0.4.5)",
+              "states": 5,
+              "verdicts": [
+                {
+                  "rule": "NeverReachesReady",
+                  "verdict": "breaks"
+                }
+              ],
+              "path": [
+                {
+                  "step": null,
+                  "label": "uploading",
+                  "state": "uploading"
+                },
+                {
+                  "step": "X answers",
+                  "label": "ready",
+                  "state": "ready"
+                }
+              ],
+              "chart": "design/state-machines/media-upload/charts/MC_reaches_ready.svg"
+            }
+          },
+          {
+            "config": "MC_reaches_failed.cfg",
+            "kind": "reaches",
+            "differs": "Shows that the machine can reach failed.",
+            "rules": [
+              {
+                "rule": "NeverReachesFailed",
+                "expect": "breaks"
+              }
+            ],
+            "checked": {
+              "engine": "TLC2 Version 2.19 of 08 August 2024 (everystate 0.4.5)",
+              "states": 5,
+              "verdicts": [
+                {
+                  "rule": "NeverReachesFailed",
+                  "verdict": "breaks"
+                }
+              ],
+              "path": [
+                {
+                  "step": null,
+                  "label": "uploading",
+                  "state": "uploading"
+                },
+                {
+                  "step": "X answers",
+                  "label": "failed",
+                  "state": "failed"
+                }
+              ],
+              "chart": "design/state-machines/media-upload/charts/MC_reaches_failed.svg"
+            }
+          }
+        ]
+      },
+      "picture": "design/state-machines/media-upload/media-upload.svg"
+    },
+    {
+      "id": "tweet-posting",
+      "name": "A new post or reply being sent",
+      "loss": "A post is sent twice, or the user is told it failed when it went out.",
+      "treatment": "pending",
+      "why": "found, not traced yet"
+    },
+    {
+      "id": "page-reading",
+      "name": "Reading a timeline page by page",
+      "loss": "Posts are skipped or the user is told the timeline ended when it did not.",
+      "treatment": "pending",
+      "why": "found, not traced yet"
+    },
+    {
+      "id": "feature-settings-cache",
+      "name": "The saved request settings",
+      "loss": "Requests are sent with old settings after the user refreshed them.",
+      "treatment": "pending",
+      "why": "found, not traced yet"
+    },
+    {
+      "id": "signed-in-account-id",
+      "name": "The signed-in account number",
+      "loss": "Requests go out without naming the signed-in account.",
+      "treatment": "pending",
+      "why": "found, not traced yet"
+    },
+    {
+      "id": "output-mode",
+      "name": "How output is shown",
+      "loss": "Output is shown in colours or symbols the user switched off.",
+      "treatment": "pending",
+      "why": "found, not traced yet"
+    }
+  ],
+  "questions": [
+    {
+      "id": "Q1",
+      "leads": [
+        "post-deletion/L-dry-run-list-drifts"
+      ],
+      "asks": "When a real run (--yes) after a dry run finds posts that the dry run did not list, for example a post written in between, should it delete them?",
+      "options": [
+        {
+          "id": "keep",
+          "text": "Yes, as today: a real run chooses the posts again; say so in the help."
+        },
+        {
+          "id": "pipe-the-list",
+          "text": "Only through the list: tell users to pass the dry run's list of IDs to the real run (--json, then --stdin), and warn when --yes is used with --timeline."
+        },
+        {
+          "id": "plan-file",
+          "text": "Only listed posts: the dry run saves its list and the real run deletes only posts on it."
+        }
+      ],
+      "recommended": "pipe-the-list",
+      "because": "The help already tells the user to run the dry run first and check the list (delete.ts line 117), so a user expects the checked list to be what is deleted; passing the IDs uses options the command already has and stores nothing new.",
+      "at": [
+        "src/commands/delete.ts:118"
+      ],
+      "answer": "Only through the list: tell users to pass the dry run's list of IDs to the real run (--json, then --stdin), and warn when --yes is used with --timeline."
+    },
+    {
+      "id": "Q2",
+      "leads": [
+        "post-deletion/L-own-post-and-its-repost"
+      ],
+      "asks": "When one run removes both a post of yours and your repost of it, should the repost be undone first, and should a failed undo after the post is gone count as a failure?",
+      "options": [
+        {
+          "id": "undo-first",
+          "text": "Undo reposts before deleting posts in the same run, so the order of the list does not matter."
+        },
+        {
+          "id": "keep",
+          "text": "Keep the order of the list and report whatever X answers."
+        }
+      ],
+      "recommended": "undo-first",
+      "because": "The run already reports each undo and deletion separately (delete.ts lines 287 to 309); undoing first makes the result the same in every order and needs no new stored value.",
+      "answer": "Undo reposts before deleting posts in the same run, so the order of the list does not matter."
+    },
+    {
+      "id": "Q3",
+      "leads": [
+        "follow-relationship/L-unfollow-sends-follow-code"
+      ],
+      "asks": "When an unfollow cannot use its usual routes, should it ever send the request code that X uses for following?",
+      "options": [
+        {
+          "id": "remove",
+          "text": "No: an unfollow tries only unfollow codes, and fails when none works."
+        },
+        {
+          "id": "keep",
+          "text": "Keep the list as it is."
+        }
+      ],
+      "recommended": "remove",
+      "because": "The follow's own list holds only follow codes (twitter-client-follow.ts line 222), and the unfollow already fails when every route fails, so removing the follow code keeps the error path the command has.",
+      "at": [
+        "src/lib/twitter-client-follow.ts:228-241"
+      ],
+      "answer": "No: an unfollow tries only unfollow codes, and fails when none works."
+    },
+    {
+      "id": "Q4",
+      "leads": [
+        "follow-relationship/L-digits-taken-as-handle"
+      ],
+      "asks": "When the user gives an account as digits and an account also has those digits as its name, which account should follow and unfollow act on?",
+      "options": [
+        {
+          "id": "number",
+          "text": "The account with that number, as the help text says (user ID)."
+        },
+        {
+          "id": "name",
+          "text": "The account with that name, as today."
+        }
+      ],
+      "recommended": "number",
+      "because": "The help names the argument 'Username (with or without @) or user ID', and plain digits read as an ID; an at sign still selects the name.",
+      "at": [
+        "src/commands/follow.ts:14-33"
+      ],
+      "answer": "The account with that number, as the help text says (user ID)."
+    },
+    {
+      "id": "Q5",
+      "leads": [
+        "query-id-cache/L-partial-refresh-drops-codes"
+      ],
+      "asks": "When the query-ids command refreshes its ten operations, should the other saved codes stay?",
+      "options": [
+        {
+          "id": "merge",
+          "text": "Yes: a refresh keeps the saved codes of operations it was not asked for."
+        },
+        {
+          "id": "all",
+          "text": "The command refreshes every operation, as a failing request does."
+        },
+        {
+          "id": "keep",
+          "text": "Keep: the list holds only what the last refresh asked for."
+        }
+      ],
+      "recommended": "merge",
+      "because": "The command's warning says bird uses its built-in codes only for operations missing from the bundles (query-ids.ts lines 70 to 77), not for operations it never asked about.",
+      "at": [
+        "src/commands/query-ids.ts:70-77"
+      ],
+      "answer": "Yes: a refresh keeps the saved codes of operations it was not asked for."
+    },
+    {
+      "id": "Q6",
+      "leads": [
+        "media-upload/L-gives-up-as-ready"
+      ],
+      "asks": "When X has not finished preparing a picture or video after twenty checks, or its last answer is a failure, what should happen to the post?",
+      "options": [
+        {
+          "id": "fail",
+          "text": "The upload fails with a message, and the post is not sent."
+        },
+        {
+          "id": "keep",
+          "text": "Send the post anyway, as today."
+        }
+      ],
+      "recommended": "fail",
+      "because": "A failure reported before the twentieth check already stops the post (twitter-client-media.ts lines 109 to 112); the same answer one check later should not send it.",
+      "at": [
+        "src/lib/twitter-client-media.ts:108-156"
+      ],
+      "answer": "The upload fails with a message, and the post is not sent."
+    }
+  ]
+}

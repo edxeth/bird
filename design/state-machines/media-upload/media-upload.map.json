@@ -1,0 +1,114 @@
+{
+  "wide": {
+    "nodes": {
+      "s0": "uploading",
+      "s1": "processing",
+      "s2": "ready",
+      "s3": "failed"
+    },
+    "edges": [
+      {
+        "id": "edge1",
+        "from": "uploading",
+        "to": "processing",
+        "events": [
+          "upload-ends"
+        ],
+        "undecided": false
+      },
+      {
+        "id": "edge2",
+        "from": "uploading",
+        "to": "ready",
+        "events": [
+          "upload-ends"
+        ],
+        "undecided": false
+      },
+      {
+        "id": "edge3",
+        "from": "uploading",
+        "to": "failed",
+        "events": [
+          "upload-fails"
+        ],
+        "undecided": false
+      },
+      {
+        "id": "edge4",
+        "from": "processing",
+        "to": "ready",
+        "events": [
+          "x-finishes"
+        ],
+        "undecided": false
+      },
+      {
+        "id": "edge5",
+        "from": "processing",
+        "to": "failed",
+        "events": [
+          "x-fails",
+          "checks-run-out"
+        ],
+        "undecided": false
+      }
+    ]
+  },
+  "tall": {
+    "nodes": {
+      "s0": "uploading",
+      "s1": "processing",
+      "s2": "ready",
+      "s3": "failed"
+    },
+    "edges": [
+      {
+        "id": "edge1",
+        "from": "uploading",
+        "to": "processing",
+        "events": [
+          "upload-ends"
+        ],
+        "undecided": false
+      },
+      {
+        "id": "edge2",
+        "from": "uploading",
+        "to": "ready",
+        "events": [
+          "upload-ends"
+        ],
+        "undecided": false
+      },
+      {
+        "id": "edge3",
+        "from": "uploading",
+        "to": "failed",
+        "events": [
+          "upload-fails"
+        ],
+        "undecided": false
+      },
+      {
+        "id": "edge4",
+        "from": "processing",
+        "to": "ready",
+        "events": [
+          "x-finishes"
+        ],
+        "undecided": false
+      },
+      {
+        "id": "edge5",
+        "from": "processing",
+        "to": "failed",
+        "events": [
+          "x-fails",
+          "checks-run-out"
+        ],
+        "undecided": false
+      }
+    ]
+  }
+}

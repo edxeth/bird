@@ -1,0 +1,19 @@
+stateDiagram-v2
+  direction LR
+  classDef nomeaning fill:#fff3e6,stroke:#e8730c
+  classDef end stroke-width:3px
+  s0: chosen
+  s1: on the list
+  s2: skipped
+  s3: failed
+  s4: deleted
+  [*] --> s0
+  s0 --> s1: the post turns out to be the user#39;s own and inside the dates
+  s0 --> s2: the post turns out to be left out
+  s0 --> s3: the post cannot be used
+  s1 --> s4: X accepts the deletion
+  s1 --> s3: X refuses the deletion
+  s1 --> s2: undoing the user#39;s repost of the post failed in this run
+  class s2 end
+  class s3 end
+  class s4 end

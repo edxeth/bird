@@ -1,0 +1,53 @@
+stateDiagram-v2
+  state "Legend" as legend {
+    lg0: Breaks ReportedUnfollowHolds
+    lg1: Path to the ReportedUnfollowHolds bug
+  }
+  class lg0 breaks
+  class lg1 bugPath
+  s0: not following
+  s1: following
+  s2: following, after an unfollow reported done, the follow code was sent
+  s3: not following, after a failed unfollow
+  s4: not following, after an unfollow reported done
+  s5: following, the follow code was sent
+  s6: following, after a failed unfollow
+  s7: following, after a failed unfollow, the follow code was sent
+  s8: not following, after an unfollow reported done, the follow code was sent
+  s9: not following, after a failed unfollow, the follow code was sent
+  [*] --> s0
+  s0 --> s1: the user asks to follow
+  s0 --> s2: the unfollow sends the follow code and X follows
+  s0 --> s3: the user asks to stop following, and every route fails
+  s0 --> s4: the user asks to stop following, and it works
+  s1 --> s2: the unfollow sends the follow code and X follows
+  s1 --> s4: the user asks to stop following, and it works
+  s1 --> s6: the user asks to stop following, and every route fails
+  s2 --> s5: the user asks to follow
+  s2 --> s7: the user asks to stop following, and every route fails
+  s2 --> s8: the user asks to stop following, and it works
+  s3 --> s1: the user asks to follow
+  s3 --> s2: the unfollow sends the follow code and X follows
+  s3 --> s4: the user asks to stop following, and it works
+  s4 --> s1: the user asks to follow
+  s4 --> s2: the unfollow sends the follow code and X follows
+  s4 --> s3: the user asks to stop following, and every route fails
+  s5 --> s2: the unfollow sends the follow code and X follows
+  s5 --> s7: the user asks to stop following, and every route fails
+  s5 --> s8: the user asks to stop following, and it works
+  s6 --> s1: the user asks to follow
+  s6 --> s2: the unfollow sends the follow code and X follows
+  s6 --> s4: the user asks to stop following, and it works
+  s7 --> s2: the unfollow sends the follow code and X follows
+  s7 --> s5: the user asks to follow
+  s7 --> s8: the user asks to stop following, and it works
+  s8 --> s2: the unfollow sends the follow code and X follows
+  s8 --> s5: the user asks to follow
+  s8 --> s9: the user asks to stop following, and every route fails
+  s9 --> s2: the unfollow sends the follow code and X follows
+  s9 --> s5: the user asks to follow
+  s9 --> s8: the user asks to stop following, and it works
+  classDef breaks fill:#ffecee,stroke:#e72e3b,stroke-width:2.5px,color:#cd2834
+  class s0 bugPath
+  class s2 breaks
+  class s2 bugPath

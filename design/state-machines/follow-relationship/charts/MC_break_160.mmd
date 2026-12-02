@@ -1,0 +1,35 @@
+stateDiagram-v2
+  state "Legend" as legend {
+    lg0: Breaks ReportedUnfollowHolds
+    lg1: Path to the ReportedUnfollowHolds bug
+  }
+  class lg0 breaks
+  class lg1 bugPath
+  s0: not following
+  s1: following
+  s2: not following, after a failed unfollow
+  s3: not following, after an unfollow reported done
+  s4: following, after a failed unfollow
+  s5: following, after an unfollow reported done
+  [*] --> s0
+  s0 --> s1: the user asks to follow
+  s0 --> s2: the user asks to stop following, and every route fails
+  s0 --> s3: the user asks to stop following, and it works
+  s1 --> s3: the user asks to stop following, and it works
+  s1 --> s4: the user asks to stop following, and every route fails
+  s1 --> s5: X answers the unfollow that the user already follows, and the program reports it done
+  s2 --> s1: the user asks to follow
+  s2 --> s3: the user asks to stop following, and it works
+  s3 --> s1: the user asks to follow
+  s3 --> s2: the user asks to stop following, and every route fails
+  s4 --> s1: the user asks to follow
+  s4 --> s3: the user asks to stop following, and it works
+  s4 --> s5: X answers the unfollow that the user already follows, and the program reports it done
+  s5 --> s1: the user asks to follow
+  s5 --> s3: the user asks to stop following, and it works
+  s5 --> s4: the user asks to stop following, and every route fails
+  classDef breaks fill:#ffecee,stroke:#e72e3b,stroke-width:2.5px,color:#cd2834
+  class s0 bugPath
+  class s1 bugPath
+  class s5 breaks
+  class s5 bugPath

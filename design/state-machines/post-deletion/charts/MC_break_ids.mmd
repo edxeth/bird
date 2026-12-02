@@ -1,0 +1,101 @@
+stateDiagram-v2
+  state "Legend" as legend {
+    lg0: Breaks ListedBeforeDeleted
+    lg1: Path to the ListedBeforeDeleted bug
+  }
+  class lg0 breaks
+  class lg1 bugPath
+  s0: chosen
+  s1: chosen, not listed by the dry run, given by ID
+  s2: chosen, not listed by the dry run, chosen from the timeline
+  s3: failed
+  s4: failed, not listed by the dry run, given by ID
+  s5: failed, not listed by the dry run, chosen from the timeline
+  s6: on the list
+  s7: on the list, not listed by the dry run, given by ID
+  s8: on the list, not listed by the dry run, chosen from the timeline
+  s9: skipped
+  s10: skipped, not listed by the dry run, given by ID
+  s11: skipped, not listed by the dry run, chosen from the timeline
+  s12: chosen, listed by the dry run, given by ID
+  s13: chosen, listed by the dry run, chosen from the timeline
+  s14: deleted
+  s15: deleted, not listed by the dry run, given by ID
+  s16: deleted, not listed by the dry run, chosen from the timeline
+  s17: failed, listed by the dry run, given by ID
+  s18: failed, listed by the dry run, chosen from the timeline
+  s19: on the list, listed by the dry run, given by ID
+  s20: on the list, listed by the dry run, chosen from the timeline
+  s21: skipped, listed by the dry run, given by ID
+  s22: skipped, listed by the dry run, chosen from the timeline
+  s23: deleted, listed by the dry run, given by ID
+  s24: deleted, listed by the dry run, chosen from the timeline
+  [*] --> s0
+  [*] --> s1
+  [*] --> s2
+  s0 --> s3: the program looks the post up
+  s0 --> s6: the program looks the post up
+  s0 --> s9: the program looks the post up
+  s1 --> s4: the program looks the post up
+  s1 --> s7: the program looks the post up
+  s1 --> s1: the user asks for a real run
+  s1 --> s10: the program looks the post up
+  s2 --> s5: the program looks the post up
+  s2 --> s8: the program looks the post up
+  s2 --> s11: the program looks the post up
+  s3 --> s1: the dry run ends and the user runs the command again
+  s3 --> s2: the dry run ends and the user runs the command again
+  s4 --> s1: the dry run ends and the user runs the command again
+  s4 --> s2: the dry run ends and the user runs the command again
+  s5 --> s1: the dry run ends and the user runs the command again
+  s5 --> s2: the dry run ends and the user runs the command again
+  s6 --> s12: the dry run ends and the user runs the command again
+  s6 --> s13: the dry run ends and the user runs the command again
+  s7 --> s12: the dry run ends and the user runs the command again
+  s7 --> s13: the dry run ends and the user runs the command again
+  s8 --> s12: the dry run ends and the user runs the command again
+  s8 --> s13: the dry run ends and the user runs the command again
+  s9 --> s1: the dry run ends and the user runs the command again
+  s9 --> s2: the dry run ends and the user runs the command again
+  s10 --> s1: the dry run ends and the user runs the command again
+  s10 --> s2: the dry run ends and the user runs the command again
+  s11 --> s1: the dry run ends and the user runs the command again
+  s11 --> s2: the dry run ends and the user runs the command again
+  s6 --> s3: X refuses the deletion
+  s6 --> s9: the undo of the user's repost of the post failed, so the post is kept
+  s6 --> s14: X accepts the deletion
+  s7 --> s4: X refuses the deletion
+  s7 --> s10: the undo of the user's repost of the post failed, so the post is kept
+  s7 --> s15: X accepts the deletion
+  s8 --> s5: X refuses the deletion
+  s8 --> s11: the undo of the user's repost of the post failed, so the post is kept
+  s8 --> s16: X accepts the deletion
+  s12 --> s17: the program looks the post up
+  s12 --> s19: the program looks the post up
+  s12 --> s21: the program looks the post up
+  s13 --> s18: the program looks the post up
+  s13 --> s20: the program looks the post up
+  s13 --> s22: the program looks the post up
+  s17 --> s1: the dry run ends and the user runs the command again
+  s17 --> s2: the dry run ends and the user runs the command again
+  s18 --> s1: the dry run ends and the user runs the command again
+  s18 --> s2: the dry run ends and the user runs the command again
+  s19 --> s12: the dry run ends and the user runs the command again
+  s19 --> s13: the dry run ends and the user runs the command again
+  s20 --> s12: the dry run ends and the user runs the command again
+  s20 --> s13: the dry run ends and the user runs the command again
+  s21 --> s1: the dry run ends and the user runs the command again
+  s21 --> s2: the dry run ends and the user runs the command again
+  s22 --> s1: the dry run ends and the user runs the command again
+  s22 --> s2: the dry run ends and the user runs the command again
+  s19 --> s17: X refuses the deletion
+  s19 --> s21: the undo of the user's repost of the post failed, so the post is kept
+  s19 --> s23: X accepts the deletion
+  s20 --> s18: X refuses the deletion
+  s20 --> s22: the undo of the user's repost of the post failed, so the post is kept
+  s20 --> s24: X accepts the deletion
+  classDef breaks fill:#ffecee,stroke:#e72e3b,stroke-width:2.5px,color:#cd2834
+  class s1 bugPath
+  class s7 bugPath
+  class s15 breaks
+  class s15 bugPath

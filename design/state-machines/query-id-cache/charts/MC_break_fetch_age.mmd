@@ -1,0 +1,16 @@
+stateDiagram-v2
+  state "Legend" as legend {
+    lg0: Breaks RecentMeansAllRecent
+    lg1: Path to the RecentMeansAllRecent bug
+  }
+  class lg0 breaks
+  class lg1 bugPath
+  s0: nothing saved
+  s1: saved and recent, holding an old code
+  [*] --> s0
+  s0 --> s0: a bird process notes the time and fetches new codes from X or time passes
+  s0 --> s1: a bird process saves the codes it found
+  classDef breaks fill:#ffecee,stroke:#e72e3b,stroke-width:2.5px,color:#cd2834
+  class s0 bugPath
+  class s1 breaks
+  class s1 bugPath

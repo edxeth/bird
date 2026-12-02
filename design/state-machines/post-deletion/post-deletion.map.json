@@ -1,0 +1,132 @@
+{
+  "wide": {
+    "nodes": {
+      "s0": "selected",
+      "s1": "planned",
+      "s2": "skipped",
+      "s3": "failed",
+      "s4": "done"
+    },
+    "edges": [
+      {
+        "id": "edge1",
+        "from": "selected",
+        "to": "planned",
+        "events": [
+          "found-own"
+        ],
+        "undecided": false
+      },
+      {
+        "id": "edge2",
+        "from": "selected",
+        "to": "skipped",
+        "events": [
+          "found-excluded"
+        ],
+        "undecided": false
+      },
+      {
+        "id": "edge3",
+        "from": "selected",
+        "to": "failed",
+        "events": [
+          "look-up-fails"
+        ],
+        "undecided": false
+      },
+      {
+        "id": "edge4",
+        "from": "planned",
+        "to": "done",
+        "events": [
+          "x-accepts"
+        ],
+        "undecided": false
+      },
+      {
+        "id": "edge5",
+        "from": "planned",
+        "to": "failed",
+        "events": [
+          "x-refuses"
+        ],
+        "undecided": false
+      },
+      {
+        "id": "edge6",
+        "from": "planned",
+        "to": "skipped",
+        "events": [
+          "its-repost-stays"
+        ],
+        "undecided": false
+      }
+    ]
+  },
+  "tall": {
+    "nodes": {
+      "s0": "selected",
+      "s1": "planned",
+      "s2": "skipped",
+      "s3": "failed",
+      "s4": "done"
+    },
+    "edges": [
+      {
+        "id": "edge1",
+        "from": "selected",
+        "to": "planned",
+        "events": [
+          "found-own"
+        ],
+        "undecided": false
+      },
+      {
+        "id": "edge2",
+        "from": "selected",
+        "to": "skipped",
+        "events": [
+          "found-excluded"
+        ],
+        "undecided": false
+      },
+      {
+        "id": "edge3",
+        "from": "selected",
+        "to": "failed",
+        "events": [
+          "look-up-fails"
+        ],
+        "undecided": false
+      },
+      {
+        "id": "edge4",
+        "from": "planned",
+        "to": "done",
+        "events": [
+          "x-accepts"
+        ],
+        "undecided": false
+      },
+      {
+        "id": "edge5",
+        "from": "planned",
+        "to": "failed",
+        "events": [
+          "x-refuses"
+        ],
+        "undecided": false
+      },
+      {
+        "id": "edge6",
+        "from": "planned",
+        "to": "skipped",
+        "events": [
+          "its-repost-stays"
+        ],
+        "undecided": false
+      }
+    ]
+  }
+}

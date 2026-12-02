@@ -1,0 +1,54 @@
+{
+  "wide": {
+    "nodes": {
+      "s0": "not-following",
+      "s1": "following"
+    },
+    "edges": [
+      {
+        "id": "edge1",
+        "from": "not-following",
+        "to": "following",
+        "events": [
+          "follow"
+        ],
+        "undecided": false
+      },
+      {
+        "id": "edge2",
+        "from": "following",
+        "to": "not-following",
+        "events": [
+          "unfollow"
+        ],
+        "undecided": false
+      }
+    ]
+  },
+  "tall": {
+    "nodes": {
+      "s0": "not-following",
+      "s1": "following"
+    },
+    "edges": [
+      {
+        "id": "edge1",
+        "from": "not-following",
+        "to": "following",
+        "events": [
+          "follow"
+        ],
+        "undecided": false
+      },
+      {
+        "id": "edge2",
+        "from": "following",
+        "to": "not-following",
+        "events": [
+          "unfollow"
+        ],
+        "undecided": false
+      }
+    ]
+  }
+}

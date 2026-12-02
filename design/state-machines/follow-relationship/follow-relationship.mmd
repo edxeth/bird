@@ -1,0 +1,9 @@
+stateDiagram-v2
+  direction LR
+  classDef nomeaning fill:#fff3e6,stroke:#e8730c
+  classDef end stroke-width:3px
+  s0: not following
+  s1: following
+  [*] --> s0
+  s0 --> s1: the user asks to follow
+  s1 --> s0: the user asks to stop following

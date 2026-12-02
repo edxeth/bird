@@ -1,0 +1,13 @@
+stateDiagram-v2
+  s0: uploading
+  s1: failed
+  s2: being processed
+  s3: ready
+  s4: failed, without a finished answer
+  [*] --> s0
+  s0 --> s1: X answers
+  s0 --> s2: X answers
+  s0 --> s3: X answers
+  s2 --> s1: X answers
+  s2 --> s3: X answers
+  s2 --> s4: the program stops checking

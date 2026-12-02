@@ -1,0 +1,214 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="pele pele-state" viewBox="0 0 1672 1121" width="1672" height="1121" style="max-width:100%;height:auto;--_bg:var(--pele-bg,#fff);--_fg:var(--pele-fg,#1f1f1f);--_m:var(--pele-muted,#6e6e6e);--_l:var(--pele-line,#1f1f1f);--_s:var(--pele-surface,#f3f3f3);--_a:var(--pele-surface-alt,#e6e6e6);--_b:var(--pele-border,#8a8a8a);--_c:var(--pele-accent,#5b7bd5);color:var(--_fg);--_fm:var(--pele-font-mono,monospace);font:16px sans-serif;letter-spacing:normal;word-spacing:normal;text-transform:none;direction:ltr;font-family:var(--pele-font,sans-serif)" fill="var(--_fg)" role="graphics-document document" aria-roledescription="state"><style>.pele {
+  --pele-bg: #ffffff;
+  --pele-fg: #1c1c1c;
+  --pele-muted: #656565;
+  --pele-line: #808080;
+  --pele-surface: #fcfcfc;
+  --pele-surface-alt: #f1f1f1;
+  --pele-border: #c9c9c9;
+}
+.pele .blue rect { fill: #c3e0ff; }
+.pele .orange rect { fill: #f0d3bf; }
+.pele .purple rect { fill: #e3d5ff; }
+.pele .yellow rect { fill: #f0dcbf; }
+.pele .teal rect { fill: #bfe3df; }
+.pele .tan rect { fill: #e5d9ce; }
+.pele .pink rect { fill: #ffcbe6; }
+.pele .breaks rect {
+  fill: #ffecee !important;
+  stroke: #e72e3b !important;
+  stroke-width: 2.5px !important;
+}
+.pele .breaks text {
+  fill: #cd2834 !important;
+}
+.pele .mayBreak rect {
+  fill: #fff3e6 !important;
+  stroke: #e8730c !important;
+  stroke-width: 2.5px !important;
+}
+.pele .mayBreak text {
+  fill: #b85a06 !important;
+}
+.pele .bugPath rect {
+  stroke: #1680f3 !important;
+  stroke-width: 2.5px !important;
+}
+.pele .repeats rect {
+  stroke: #9b35d6 !important;
+  stroke-width: 2.5px !important;
+  stroke-dasharray: 6 3;
+}
+.pele .target rect, .pele .target polygon, .pele .target circle {
+  fill: #e8f2ff !important;
+  stroke: #1680f3 !important;
+  stroke-width: 2.5px !important;
+}
+.pele .target text { fill: #0d4ea6 !important; }
+.pele .goalRoot rect, .pele .goalRoot polygon, .pele .goalRoot circle {
+  fill: #e8f2ff !important;
+  stroke: #1680f3 !important;
+  stroke-width: 2px !important;
+}
+.pele .goalRoot text { fill: #0d4ea6 !important; }
+.pele .subRoot rect, .pele .subRoot polygon, .pele .subRoot circle {
+  fill: #eef2ff !important;
+  stroke: #6366f1 !important;
+  stroke-width: 2px !important;
+}
+.pele .subRoot text { fill: #3730a3 !important; }
+.pele .termRoot rect, .pele .termRoot polygon, .pele .termRoot circle {
+  fill: #f0fdfa !important;
+  stroke: #0d9488 !important;
+  stroke-width: 2px !important;
+}
+.pele .termRoot text { fill: #115e59 !important; }
+.pele .closed rect, .pele .closed polygon, .pele .closed circle {
+  fill: #e9f7ef !important;
+  stroke: #229954 !important;
+  stroke-width: 1.5px !important;
+}
+.pele .closed text { fill: #145a32 !important; }
+.pele .folded rect, .pele .folded polygon, .pele .folded circle {
+  fill: #f3ecff !important;
+  stroke: #8b5cf6 !important;
+  stroke-width: 1.5px !important;
+}
+.pele .folded text { fill: #5b21b6 !important; }
+.pele .stub rect, .pele .stub polygon, .pele .stub circle {
+  fill: #f4f4f5 !important;
+  stroke: #71717a !important;
+  stroke-width: 1.5px !important;
+  stroke-dasharray: 5 3;
+}
+.pele .stub text { fill: #52525b !important; }
+.pele .note rect, .pele .note polygon, .pele .note circle {
+  fill: #fafafa !important;
+  stroke: #d4d4d8 !important;
+  stroke-width: 1px !important;
+}
+.pele .note text { fill: #52525b !important; }
+.pele .doubtPath rect, .pele .doubtPath polygon, .pele .doubtPath circle {
+  stroke: #e72e3b !important;
+  stroke-width: 2.5px !important;
+}
+.pele .open rect, .pele .open polygon, .pele .open circle,
+.pele .axiom rect, .pele .axiom polygon, .pele .axiom circle,
+.pele .restsOn rect, .pele .restsOn polygon, .pele .restsOn circle {
+  fill: #fff3e6 !important;
+  stroke: #e8730c !important;
+  stroke-width: 2.5px !important;
+}
+.pele .open text, .pele .axiom text, .pele .restsOn text {
+  fill: #b85a06 !important;
+}
+.pele .sorry rect, .pele .sorry polygon, .pele .sorry circle,
+.pele .error rect, .pele .error polygon, .pele .error circle,
+.pele .native rect, .pele .native polygon, .pele .native circle {
+  fill: #ffecee !important;
+  stroke: #e72e3b !important;
+  stroke-width: 2.5px !important;
+}
+.pele .sorry text, .pele .error text, .pele .native text {
+  fill: #cd2834 !important;
+}
+@media (prefers-color-scheme: dark) {
+  .pele {
+    --pele-bg: #1f1f1f;
+    --pele-fg: #f5f5f5;
+    --pele-muted: #acacac;
+    --pele-line: #939393;
+    --pele-surface: #121212;
+    --pele-surface-alt: #2c2c2c;
+    --pele-border: #4e4e4e;
+  }
+  .pele .blue rect { fill: #1b3857; }
+  .pele .orange rect { fill: #573117; }
+  .pele .purple rect { fill: #3c2e57; }
+  .pele .yellow rect { fill: #573d17; }
+  .pele .teal rect { fill: #174641; }
+  .pele .tan rect { fill: #3d3127; }
+  .pele .pink rect { fill: #57233e; }
+  .pele .breaks rect {
+    fill: #2e2021 !important;
+    stroke: #cf2b35 !important;
+  }
+  .pele .breaks text {
+    fill: #ff6463 !important;
+  }
+  .pele .mayBreak rect {
+    fill: #2e2619 !important;
+    stroke: #d0700f !important;
+  }
+  .pele .mayBreak text {
+    fill: #ffa257 !important;
+  }
+  .pele .bugPath rect {
+    stroke: #116dd2 !important;
+  }
+  .pele .repeats rect {
+    stroke: #9a3fcf !important;
+  }
+  .pele .target rect, .pele .target polygon, .pele .target circle {
+    fill: #172d47 !important;
+    stroke: #4c9aff !important;
+  }
+  .pele .target text { fill: #9cc9ff !important; }
+  .pele .goalRoot rect, .pele .goalRoot polygon, .pele .goalRoot circle {
+    fill: #172d47 !important;
+    stroke: #4c9aff !important;
+  }
+  .pele .goalRoot text { fill: #9cc9ff !important; }
+  .pele .subRoot rect, .pele .subRoot polygon, .pele .subRoot circle {
+    fill: #1e1b4b !important;
+    stroke: #818cf8 !important;
+  }
+  .pele .subRoot text { fill: #c7d2fe !important; }
+  .pele .termRoot rect, .pele .termRoot polygon, .pele .termRoot circle {
+    fill: #134e4a !important;
+    stroke: #2dd4bf !important;
+  }
+  .pele .termRoot text { fill: #99f6e4 !important; }
+  .pele .closed rect, .pele .closed polygon, .pele .closed circle {
+    fill: #153323 !important;
+    stroke: #34d399 !important;
+  }
+  .pele .closed text { fill: #86efac !important; }
+  .pele .folded rect, .pele .folded polygon, .pele .folded circle {
+    fill: #2c1f4a !important;
+    stroke: #a78bfa !important;
+  }
+  .pele .folded text { fill: #ddd6fe !important; }
+  .pele .stub rect, .pele .stub polygon, .pele .stub circle {
+    fill: #27272a !important;
+    stroke: #a1a1aa !important;
+  }
+  .pele .stub text { fill: #d4d4d8 !important; }
+  .pele .note rect, .pele .note polygon, .pele .note circle {
+    fill: #262626 !important;
+    stroke: #52525b !important;
+  }
+  .pele .note text { fill: #d4d4d8 !important; }
+  .pele .doubtPath rect, .pele .doubtPath polygon, .pele .doubtPath circle {
+    stroke: #cf2b35 !important;
+  }
+  .pele .open rect, .pele .open polygon, .pele .open circle,
+  .pele .axiom rect, .pele .axiom polygon, .pele .axiom circle,
+  .pele .restsOn rect, .pele .restsOn polygon, .pele .restsOn circle {
+    fill: #2e2619 !important;
+    stroke: #d0700f !important;
+  }
+  .pele .open text, .pele .axiom text, .pele .restsOn text {
+    fill: #ffa257 !important;
+  }
+  .pele .sorry rect, .pele .sorry polygon, .pele .sorry circle,
+  .pele .error rect, .pele .error polygon, .pele .error circle,
+  .pele .native rect, .pele .native polygon, .pele .native circle {
+    fill: #2e2021 !important;
+    stroke: #cf2b35 !important;
+  }
+  .pele .sorry text, .pele .error text, .pele .native text {
+    fill: #ff6463 !important;
+  }
+}
+</style><g class="pele-clusters"><g class="pele-cluster pele-state-composite" data-id="legend"><rect x="1138.39" y="8" width="524.64" height="256" rx="10" fill="var(--_a)" fill-opacity="0.5" stroke="var(--_b)"/><path d="M1138.39,44H1663.03" fill="none" stroke="var(--_b)"/><text class="pele-cluster-label" x="1400.71" y="31.6" text-anchor="middle">Legend</text></g></g><g class="pele-edges" fill="none" stroke="var(--_l)" stroke-linecap="round"><g class="pele-edge pele-transition" data-id="edge0"><path d="M1091.39,264L1091.39,301"/><path class="pele-marker" d="M1091.39,308L1088.03,300L1094.75,300Z" fill="var(--_l)" stroke="none"/></g><g class="pele-edge pele-transition" data-id="edge1"><path d="M1078.21,352C1078.21,356.63 660.24,365.88 660.24,370.5L660.24,414"/><path class="pele-marker" d="M660.24,421L656.88,413L663.6,413Z" fill="var(--_l)" stroke="none"/></g><g class="pele-edge pele-transition" data-id="edge2"><path d="M1110.21,352C1110.21,386.5 1436.07,386.5 1436.07,421L1436.07,1019C1436.07,1025.31 1207.18,1031.69 1207.18,1038L1207.18,1044"/><path class="pele-marker" d="M1207.18,1051L1203.82,1043L1210.54,1043Z" fill="var(--_l)" stroke="none"/></g><g class="pele-edge pele-transition" data-id="edge3"><path d="M1094.21,352C1094.21,386.5 1200.65,386.5 1200.65,421L1200.65,869.5C1200.65,875.13 699.48,886.38 699.48,892L699.48,898"/><path class="pele-marker" d="M699.48,905L696.12,897L702.84,897Z" fill="var(--_l)" stroke="none"/></g><g class="pele-edge pele-transition" data-id="edge4"><path d="M625.12,465L625.12,478C625.12,510.5 109.71,510.5 109.71,543L109.71,869.5C109.71,875.13 583.22,886.38 583.22,892L583.22,898"/><path class="pele-marker" d="M583.22,905L579.86,897L586.58,897Z" fill="var(--_l)" stroke="none"/></g><g class="pele-edge pele-transition" data-id="edge5"><path d="M636.83,465L636.83,478C636.83,505.5 352.09,505.5 352.09,533L352.09,588"/><path class="pele-marker" d="M352.09,595L348.73,587L355.45,587Z" fill="var(--_l)" stroke="none"/></g><g class="pele-edge pele-transition" data-id="edge6"><path d="M660.24,465L660.24,478C660.24,494.74 676.92,505 704.14,505C731.35,505 748.03,519.44 748.03,543L748.03,722.5C748.03,734.25 735.44,734.25 735.44,746L735.44,752"/><path class="pele-marker" d="M735.44,759L732.08,751L738.8,751Z" fill="var(--_l)" stroke="none"/></g><g class="pele-edge pele-transition" data-id="edge7"><path d="M1191.18,1051L1191.18,1038C1191.18,1028.5 1310.36,1028.5 1310.36,1019L1310.36,543C1310.36,515.52 695.36,505.48 695.36,478L695.36,472"/><path class="pele-marker" d="M695.36,465L698.72,473L692,473Z" fill="var(--_l)" stroke="none"/></g><g class="pele-edge pele-transition" data-id="edge8"><path d="M1085.31,1051L1085.31,1041.38C1085.31,1038.28 628.59,1032.09 628.59,1029L628.59,974"/><path class="pele-marker" d="M628.59,967L631.95,975L625.23,975Z" fill="var(--_l)" stroke="none"/></g><g class="pele-edge pele-transition" data-id="edge9"><path d="M683.48,905L683.48,892C683.48,886.08 1025.8,875.42 1025.8,869.5L1025.8,543C1025.8,510.5 683.66,510.5 683.66,478L683.66,472"/><path class="pele-marker" d="M683.66,465L687.02,473L680.3,473Z" fill="var(--_l)" stroke="none"/></g><g class="pele-edge pele-transition" data-id="edge10"><path d="M681.97,967L681.97,976.63C681.97,979.72 1134.25,985.91 1134.25,989L1134.25,1044"/><path class="pele-marker" d="M1134.25,1051L1130.89,1043L1137.61,1043Z" fill="var(--_l)" stroke="none"/></g><g class="pele-edge pele-transition" data-id="edge11"><path d="M409.29,595L409.29,585.38C409.29,582.28 648.54,576.09 648.54,573L648.54,472"/><path class="pele-marker" d="M648.54,465L651.9,473L645.18,473Z" fill="var(--_l)" stroke="none"/></g><g class="pele-edge pele-transition" data-id="edge12"><path d="M306.06,657L306.06,869.5C306.06,876.41 599.22,885.09 599.22,892L599.22,898"/><path class="pele-marker" d="M599.22,905L595.86,897L602.58,897Z" fill="var(--_l)" stroke="none"/></g><g class="pele-edge pele-transition" data-id="edge13"><path d="M405.31,657L405.31,666.63C405.31,672.81 417.34,672.81 417.34,679L417.34,737C417.34,739.81 622.32,745.44 622.32,748.25L622.32,752"/><path class="pele-marker" d="M622.32,759L618.96,751L625.68,751Z" fill="var(--_l)" stroke="none"/></g><g class="pele-edge pele-transition" data-id="edge14"><path d="M751.44,759L751.44,746C751.44,734.44 942.55,734.06 942.55,722.5L942.55,543C942.55,512 891.14,493 807.25,493C723.37,493 671.95,487.02 671.95,477.25L671.95,472"/><path class="pele-marker" d="M671.95,465L675.31,473L668.59,473Z" fill="var(--_l)" stroke="none"/></g><g class="pele-edge pele-transition" data-id="edge15"><path d="M683.54,821L683.54,879.5C683.54,886.44 667.48,886.44 667.48,893.38L667.48,898"/><path class="pele-marker" d="M667.48,905L664.12,897L670.84,897Z" fill="var(--_l)" stroke="none"/></g><g class="pele-edge pele-transition" data-id="edge16"><path d="M638.32,759L638.32,679C638.32,676.19 421.31,670.56 421.31,667.75L421.31,664"/><path class="pele-marker" d="M421.31,657L424.67,665L417.95,665Z" fill="var(--_l)" stroke="none"/></g></g><g class="pele-edge-labels" font-size="14"><g class="pele-edge-label" data-id="edge1"><rect x="586.99" y="372.5" width="146.5" height="21" rx="3" fill="var(--_bg)"/><text x="660.24" y="387.9" text-anchor="middle">the user asks to follow</text></g><g class="pele-edge-label" data-id="edge2"><rect x="1336.36" y="608" width="199.42" height="36" rx="3" fill="var(--_bg)"/><text text-anchor="middle" xml:space="preserve"><tspan x="1436.07" y="621.9">the user asks to stop following,</tspan><tspan x="1436.07" y="639.9">and every route fails</tspan></text></g><g class="pele-edge-label" data-id="edge3"><rect x="1100.94" y="608" width="199.42" height="36" rx="3" fill="var(--_bg)"/><text text-anchor="middle" xml:space="preserve"><tspan x="1200.65" y="621.9">the user asks to stop following,</tspan><tspan x="1200.65" y="639.9">and it works</tspan></text></g><g class="pele-edge-label" data-id="edge4"><rect x="10" y="608" width="199.42" height="36" rx="3" fill="var(--_bg)"/><text text-anchor="middle" xml:space="preserve"><tspan x="109.71" y="621.9">the user asks to stop following,</tspan><tspan x="109.71" y="639.9">and it works</tspan></text></g><g class="pele-edge-label" data-id="edge5"><rect x="252.38" y="535" width="199.42" height="36" rx="3" fill="var(--_bg)"/><text text-anchor="middle" xml:space="preserve"><tspan x="352.09" y="548.9">the user asks to stop following,</tspan><tspan x="352.09" y="566.9">and every route fails</tspan></text></g><g class="pele-edge-label" data-id="edge6"><rect x="646.76" y="599" width="202.54" height="54" rx="3" fill="var(--_bg)"/><text text-anchor="middle" xml:space="preserve"><tspan x="748.03" y="612.9">X answers the unfollow that the</tspan><tspan x="748.03" y="630.9">user already follows, and the</tspan><tspan x="748.03" y="648.9">program reports it done</tspan></text></g><g class="pele-edge-label" data-id="edge7"><rect x="1237.11" y="779.5" width="146.5" height="21" rx="3" fill="var(--_bg)"/><text x="1310.36" y="794.9" text-anchor="middle">the user asks to follow</text></g><g class="pele-edge-label" data-id="edge8"><rect x="528.88" y="991" width="199.42" height="36" rx="3" fill="var(--_bg)"/><text text-anchor="middle" xml:space="preserve"><tspan x="628.59" y="1004.9">the user asks to stop following,</tspan><tspan x="628.59" y="1022.9">and it works</tspan></text></g><g class="pele-edge-label" data-id="edge9"><rect x="952.55" y="779.5" width="146.5" height="21" rx="3" fill="var(--_bg)"/><text x="1025.8" y="794.9" text-anchor="middle">the user asks to follow</text></g><g class="pele-edge-label" data-id="edge10"><rect x="1034.54" y="991" width="199.42" height="36" rx="3" fill="var(--_bg)"/><text text-anchor="middle" xml:space="preserve"><tspan x="1134.25" y="1004.9">the user asks to stop following,</tspan><tspan x="1134.25" y="1022.9">and every route fails</tspan></text></g><g class="pele-edge-label" data-id="edge11"><rect x="575.29" y="542.5" width="146.5" height="21" rx="3" fill="var(--_bg)"/><text x="648.54" y="557.9" text-anchor="middle">the user asks to follow</text></g><g class="pele-edge-label" data-id="edge12"><rect x="206.35" y="772" width="199.42" height="36" rx="3" fill="var(--_bg)"/><text text-anchor="middle" xml:space="preserve"><tspan x="306.06" y="785.9">the user asks to stop following,</tspan><tspan x="306.06" y="803.9">and it works</tspan></text></g><g class="pele-edge-label" data-id="edge13"><rect x="316.06" y="681" width="202.54" height="54" rx="3" fill="var(--_bg)"/><text text-anchor="middle" xml:space="preserve"><tspan x="417.34" y="694.9">X answers the unfollow that the</tspan><tspan x="417.34" y="712.9">user already follows, and the</tspan><tspan x="417.34" y="730.9">program reports it done</tspan></text></g><g class="pele-edge-label" data-id="edge14"><rect x="869.3" y="615.5" width="146.5" height="21" rx="3" fill="var(--_bg)"/><text x="942.55" y="630.9" text-anchor="middle">the user asks to follow</text></g><g class="pele-edge-label" data-id="edge15"><rect x="583.83" y="841.5" width="199.42" height="36" rx="3" fill="var(--_bg)"/><text text-anchor="middle" xml:space="preserve"><tspan x="683.54" y="855.4">the user asks to stop following,</tspan><tspan x="683.54" y="873.4">and it works</tspan></text></g><g class="pele-edge-label" data-id="edge16"><rect x="538.61" y="690" width="199.42" height="36" rx="3" fill="var(--_bg)"/><text text-anchor="middle" xml:space="preserve"><tspan x="638.32" y="703.9">the user asks to stop following,</tspan><tspan x="638.32" y="721.9">and every route fails</tspan></text></g></g><g class="pele-nodes"><g class="pele-node pele-state bugPath" data-id="s0" transform="translate(1091.39,330)"><rect x="-60.46" y="-22" width="120.93" height="44" rx="10" fill="var(--_s)" stroke="var(--_b)"/><text class="pele-label" x="0" y="5.6" text-anchor="middle">not following</text></g><g class="pele-node pele-state bugPath" data-id="s1" transform="translate(660.24,443)"><rect x="-47.12" y="-22" width="94.24" height="44" rx="10" fill="var(--_s)" stroke="var(--_b)"/><text class="pele-label" x="0" y="5.6" text-anchor="middle">following</text></g><g class="pele-node pele-state" data-id="s2" transform="translate(1142.25,1082)"><rect x="-108.94" y="-31" width="217.87" height="62" rx="10" fill="var(--_s)" stroke="var(--_b)"/><text class="pele-label" text-anchor="middle" xml:space="preserve"><tspan x="0" y="-4.9">not following, after a failed</tspan><tspan x="0" y="16.1">unfollow</tspan></text></g><g class="pele-node pele-state" data-id="s3" transform="translate(636.59,936)"><rect x="-97.38" y="-31" width="194.75" height="62" rx="10" fill="var(--_s)" stroke="var(--_b)"/><text class="pele-label" text-anchor="middle" xml:space="preserve"><tspan x="0" y="-4.9">not following, after an</tspan><tspan x="0" y="16.1">unfollow reported done</tspan></text></g><g class="pele-node pele-state" data-id="s4" transform="translate(365.7,626)"><rect x="-95.59" y="-31" width="191.18" height="62" rx="10" fill="var(--_s)" stroke="var(--_b)"/><text class="pele-label" text-anchor="middle" xml:space="preserve"><tspan x="0" y="-4.9">following, after a failed</tspan><tspan x="0" y="16.1">unfollow</tspan></text></g><g class="pele-node pele-state breaks bugPath" data-id="s5" transform="translate(683.54,790)"><rect x="-110.26" y="-31" width="220.53" height="62" rx="10" fill="var(--_s)" stroke="var(--_b)" style="fill:#ffecee;stroke:#e72e3b;stroke-width:2.5px;"/><text class="pele-label" style="fill:#cd2834;" text-anchor="middle" xml:space="preserve"><tspan x="0" y="-4.9">following, after an unfollow</tspan><tspan x="0" y="16.1">reported done</tspan></text></g><g class="pele-node pele-state-start" data-id="root_start" transform="translate(1091.39,257)"><circle r="7" fill="var(--_l)"/></g><g class="pele-node pele-state breaks" data-id="lg0" transform="translate(1266.88,154)"><rect x="-112.49" y="-94" width="224.98" height="188" rx="10" fill="var(--_s)" stroke="var(--_b)" style="fill:#ffecee;stroke:#e72e3b;stroke-width:2.5px;"/><text class="pele-label" style="fill:#cd2834;" text-anchor="middle" xml:space="preserve"><tspan x="0" y="-67.9">Breaks: After an unfollow</tspan><tspan x="0" y="-46.9">that the program reports as</tspan><tspan x="0" y="-25.9">done, the user does not</tspan><tspan x="0" y="-4.9">follow the account; a failed</tspan><tspan x="0" y="16.1">unfollow, also one that X</tspan><tspan x="0" y="37.1">answers with &quot;already</tspan><tspan x="0" y="58.1">following&quot;, is reported as</tspan><tspan x="0" y="79.1">failed</tspan></text></g><g class="pele-node pele-state bugPath" data-id="lg1" transform="translate(1533.2,154)"><rect x="-113.83" y="-94" width="227.66" height="188" rx="10" fill="var(--_s)" stroke="var(--_b)"/><text class="pele-label" text-anchor="middle" xml:space="preserve"><tspan x="0" y="-67.9">Path to the break of: After</tspan><tspan x="0" y="-46.9">an unfollow that the</tspan><tspan x="0" y="-25.9">program reports as done,</tspan><tspan x="0" y="-4.9">the user does not follow the</tspan><tspan x="0" y="16.1">account; a failed unfollow,</tspan><tspan x="0" y="37.1">also one that X answers</tspan><tspan x="0" y="58.1">with &quot;already following&quot;, is</tspan><tspan x="0" y="79.1">reported as failed</tspan></text></g></g></svg>

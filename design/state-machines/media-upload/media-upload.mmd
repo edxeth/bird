@@ -1,0 +1,16 @@
+stateDiagram-v2
+  direction LR
+  classDef nomeaning fill:#fff3e6,stroke:#e8730c
+  classDef end stroke-width:3px
+  s0: uploading
+  s1: being processed
+  s2: ready
+  s3: failed
+  [*] --> s0
+  s0 --> s1: X has received the whole file
+  s0 --> s2: X has received the whole file
+  s0 --> s3: X rejects a part of the upload
+  s1 --> s2: X reports that processing finished
+  s1 --> s3: X reports that processing failed<br/>the program has checked twenty times
+  class s2 end
+  class s3 end

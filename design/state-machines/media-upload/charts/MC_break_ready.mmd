@@ -1,0 +1,26 @@
+stateDiagram-v2
+  state "Legend" as legend {
+    lg0: Breaks ReadyMeansFinished
+    lg1: Path to the ReadyMeansFinished bug
+  }
+  class lg0 breaks
+  class lg1 bugPath
+  s0: uploading
+  s1: failed
+  s2: being processed
+  s3: ready
+  s4: failed, without a finished answer
+  s5: ready, without a finished answer
+  [*] --> s0
+  s0 --> s1: X answers
+  s0 --> s2: X answers
+  s0 --> s3: X answers
+  s2 --> s1: X answers
+  s2 --> s3: X answers
+  s2 --> s4: the program stops checking
+  s2 --> s5: the program stops checking and counts the upload as ready
+  classDef breaks fill:#ffecee,stroke:#e72e3b,stroke-width:2.5px,color:#cd2834
+  class s0 bugPath
+  class s2 bugPath
+  class s5 breaks
+  class s5 bugPath

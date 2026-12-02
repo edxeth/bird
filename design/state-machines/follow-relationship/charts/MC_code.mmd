@@ -1,0 +1,18 @@
+stateDiagram-v2
+  s0: not following
+  s1: following
+  s2: not following, after a failed unfollow
+  s3: not following, after an unfollow reported done
+  s4: following, after a failed unfollow
+  [*] --> s0
+  s0 --> s1: the user asks to follow
+  s0 --> s2: the user asks to stop following, and every route fails
+  s0 --> s3: the user asks to stop following, and it works
+  s1 --> s3: the user asks to stop following, and it works
+  s1 --> s4: the user asks to stop following, and every route fails
+  s2 --> s1: the user asks to follow
+  s2 --> s3: the user asks to stop following, and it works
+  s3 --> s1: the user asks to follow
+  s3 --> s2: the user asks to stop following, and every route fails
+  s4 --> s1: the user asks to follow
+  s4 --> s3: the user asks to stop following, and it works

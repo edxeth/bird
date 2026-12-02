@@ -1,0 +1,12 @@
+stateDiagram-v2
+  direction LR
+  classDef nomeaning fill:#fff3e6,stroke:#e8730c
+  classDef end stroke-width:3px
+  s0: nothing saved
+  s1: saved and recent
+  s2: saved but old
+  [*] --> s0
+  s0 --> s1: the program fetches new codes from X
+  s0 --> s2: the program fetches new codes from X
+  s1 --> s2: the program fetches new codes from X<br/>time passes
+  s2 --> s1: the program fetches new codes from X

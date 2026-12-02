@@ -1,0 +1,214 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="pele pele-state" viewBox="0 0 3158 2132" width="3158" height="2132" style="max-width:100%;height:auto;--_bg:var(--pele-bg,#fff);--_fg:var(--pele-fg,#1f1f1f);--_m:var(--pele-muted,#6e6e6e);--_l:var(--pele-line,#1f1f1f);--_s:var(--pele-surface,#f3f3f3);--_a:var(--pele-surface-alt,#e6e6e6);--_b:var(--pele-border,#8a8a8a);--_c:var(--pele-accent,#5b7bd5);color:var(--_fg);--_fm:var(--pele-font-mono,monospace);font:16px sans-serif;letter-spacing:normal;word-spacing:normal;text-transform:none;direction:ltr;font-family:var(--pele-font,sans-serif)" fill="var(--_fg)" role="graphics-document document" aria-roledescription="state"><style>.pele {
+  --pele-bg: #ffffff;
+  --pele-fg: #1c1c1c;
+  --pele-muted: #656565;
+  --pele-line: #808080;
+  --pele-surface: #fcfcfc;
+  --pele-surface-alt: #f1f1f1;
+  --pele-border: #c9c9c9;
+}
+.pele .blue rect { fill: #c3e0ff; }
+.pele .orange rect { fill: #f0d3bf; }
+.pele .purple rect { fill: #e3d5ff; }
+.pele .yellow rect { fill: #f0dcbf; }
+.pele .teal rect { fill: #bfe3df; }
+.pele .tan rect { fill: #e5d9ce; }
+.pele .pink rect { fill: #ffcbe6; }
+.pele .breaks rect {
+  fill: #ffecee !important;
+  stroke: #e72e3b !important;
+  stroke-width: 2.5px !important;
+}
+.pele .breaks text {
+  fill: #cd2834 !important;
+}
+.pele .mayBreak rect {
+  fill: #fff3e6 !important;
+  stroke: #e8730c !important;
+  stroke-width: 2.5px !important;
+}
+.pele .mayBreak text {
+  fill: #b85a06 !important;
+}
+.pele .bugPath rect {
+  stroke: #1680f3 !important;
+  stroke-width: 2.5px !important;
+}
+.pele .repeats rect {
+  stroke: #9b35d6 !important;
+  stroke-width: 2.5px !important;
+  stroke-dasharray: 6 3;
+}
+.pele .target rect, .pele .target polygon, .pele .target circle {
+  fill: #e8f2ff !important;
+  stroke: #1680f3 !important;
+  stroke-width: 2.5px !important;
+}
+.pele .target text { fill: #0d4ea6 !important; }
+.pele .goalRoot rect, .pele .goalRoot polygon, .pele .goalRoot circle {
+  fill: #e8f2ff !important;
+  stroke: #1680f3 !important;
+  stroke-width: 2px !important;
+}
+.pele .goalRoot text { fill: #0d4ea6 !important; }
+.pele .subRoot rect, .pele .subRoot polygon, .pele .subRoot circle {
+  fill: #eef2ff !important;
+  stroke: #6366f1 !important;
+  stroke-width: 2px !important;
+}
+.pele .subRoot text { fill: #3730a3 !important; }
+.pele .termRoot rect, .pele .termRoot polygon, .pele .termRoot circle {
+  fill: #f0fdfa !important;
+  stroke: #0d9488 !important;
+  stroke-width: 2px !important;
+}
+.pele .termRoot text { fill: #115e59 !important; }
+.pele .closed rect, .pele .closed polygon, .pele .closed circle {
+  fill: #e9f7ef !important;
+  stroke: #229954 !important;
+  stroke-width: 1.5px !important;
+}
+.pele .closed text { fill: #145a32 !important; }
+.pele .folded rect, .pele .folded polygon, .pele .folded circle {
+  fill: #f3ecff !important;
+  stroke: #8b5cf6 !important;
+  stroke-width: 1.5px !important;
+}
+.pele .folded text { fill: #5b21b6 !important; }
+.pele .stub rect, .pele .stub polygon, .pele .stub circle {
+  fill: #f4f4f5 !important;
+  stroke: #71717a !important;
+  stroke-width: 1.5px !important;
+  stroke-dasharray: 5 3;
+}
+.pele .stub text { fill: #52525b !important; }
+.pele .note rect, .pele .note polygon, .pele .note circle {
+  fill: #fafafa !important;
+  stroke: #d4d4d8 !important;
+  stroke-width: 1px !important;
+}
+.pele .note text { fill: #52525b !important; }
+.pele .doubtPath rect, .pele .doubtPath polygon, .pele .doubtPath circle {
+  stroke: #e72e3b !important;
+  stroke-width: 2.5px !important;
+}
+.pele .open rect, .pele .open polygon, .pele .open circle,
+.pele .axiom rect, .pele .axiom polygon, .pele .axiom circle,
+.pele .restsOn rect, .pele .restsOn polygon, .pele .restsOn circle {
+  fill: #fff3e6 !important;
+  stroke: #e8730c !important;
+  stroke-width: 2.5px !important;
+}
+.pele .open text, .pele .axiom text, .pele .restsOn text {
+  fill: #b85a06 !important;
+}
+.pele .sorry rect, .pele .sorry polygon, .pele .sorry circle,
+.pele .error rect, .pele .error polygon, .pele .error circle,
+.pele .native rect, .pele .native polygon, .pele .native circle {
+  fill: #ffecee !important;
+  stroke: #e72e3b !important;
+  stroke-width: 2.5px !important;
+}
+.pele .sorry text, .pele .error text, .pele .native text {
+  fill: #cd2834 !important;
+}
+@media (prefers-color-scheme: dark) {
+  .pele {
+    --pele-bg: #1f1f1f;
+    --pele-fg: #f5f5f5;
+    --pele-muted: #acacac;
+    --pele-line: #939393;
+    --pele-surface: #121212;
+    --pele-surface-alt: #2c2c2c;
+    --pele-border: #4e4e4e;
+  }
+  .pele .blue rect { fill: #1b3857; }
+  .pele .orange rect { fill: #573117; }
+  .pele .purple rect { fill: #3c2e57; }
+  .pele .yellow rect { fill: #573d17; }
+  .pele .teal rect { fill: #174641; }
+  .pele .tan rect { fill: #3d3127; }
+  .pele .pink rect { fill: #57233e; }
+  .pele .breaks rect {
+    fill: #2e2021 !important;
+    stroke: #cf2b35 !important;
+  }
+  .pele .breaks text {
+    fill: #ff6463 !important;
+  }
+  .pele .mayBreak rect {
+    fill: #2e2619 !important;
+    stroke: #d0700f !important;
+  }
+  .pele .mayBreak text {
+    fill: #ffa257 !important;
+  }
+  .pele .bugPath rect {
+    stroke: #116dd2 !important;
+  }
+  .pele .repeats rect {
+    stroke: #9a3fcf !important;
+  }
+  .pele .target rect, .pele .target polygon, .pele .target circle {
+    fill: #172d47 !important;
+    stroke: #4c9aff !important;
+  }
+  .pele .target text { fill: #9cc9ff !important; }
+  .pele .goalRoot rect, .pele .goalRoot polygon, .pele .goalRoot circle {
+    fill: #172d47 !important;
+    stroke: #4c9aff !important;
+  }
+  .pele .goalRoot text { fill: #9cc9ff !important; }
+  .pele .subRoot rect, .pele .subRoot polygon, .pele .subRoot circle {
+    fill: #1e1b4b !important;
+    stroke: #818cf8 !important;
+  }
+  .pele .subRoot text { fill: #c7d2fe !important; }
+  .pele .termRoot rect, .pele .termRoot polygon, .pele .termRoot circle {
+    fill: #134e4a !important;
+    stroke: #2dd4bf !important;
+  }
+  .pele .termRoot text { fill: #99f6e4 !important; }
+  .pele .closed rect, .pele .closed polygon, .pele .closed circle {
+    fill: #153323 !important;
+    stroke: #34d399 !important;
+  }
+  .pele .closed text { fill: #86efac !important; }
+  .pele .folded rect, .pele .folded polygon, .pele .folded circle {
+    fill: #2c1f4a !important;
+    stroke: #a78bfa !important;
+  }
+  .pele .folded text { fill: #ddd6fe !important; }
+  .pele .stub rect, .pele .stub polygon, .pele .stub circle {
+    fill: #27272a !important;
+    stroke: #a1a1aa !important;
+  }
+  .pele .stub text { fill: #d4d4d8 !important; }
+  .pele .note rect, .pele .note polygon, .pele .note circle {
+    fill: #262626 !important;
+    stroke: #52525b !important;
+  }
+  .pele .note text { fill: #d4d4d8 !important; }
+  .pele .doubtPath rect, .pele .doubtPath polygon, .pele .doubtPath circle {
+    stroke: #cf2b35 !important;
+  }
+  .pele .open rect, .pele .open polygon, .pele .open circle,
+  .pele .axiom rect, .pele .axiom polygon, .pele .axiom circle,
+  .pele .restsOn rect, .pele .restsOn polygon, .pele .restsOn circle {
+    fill: #2e2619 !important;
+    stroke: #d0700f !important;
+  }
+  .pele .open text, .pele .axiom text, .pele .restsOn text {
+    fill: #ffa257 !important;
+  }
+  .pele .sorry rect, .pele .sorry polygon, .pele .sorry circle,
+  .pele .error rect, .pele .error polygon, .pele .error circle,
+  .pele .native rect, .pele .native polygon, .pele .native circle {
+    fill: #2e2021 !important;
+    stroke: #cf2b35 !important;
+  }
+  .pele .sorry text, .pele .error text, .pele .native text {
+    fill: #ff6463 !important;
+  }
+}
+</style><g class="pele-clusters"><g class="pele-cluster pele-state-composite" data-id="legend"><rect x="1804.81" y="8" width="524.61" height="193" rx="10" fill="var(--_a)" fill-opacity="0.5" stroke="var(--_b)"/><path d="M1804.81,44H2329.42" fill="none" stroke="var(--_b)"/><text class="pele-cluster-label" x="2067.11" y="31.6" text-anchor="middle">Legend</text></g></g><g class="pele-edges" fill="none" stroke="var(--_l)" stroke-linecap="round"><g class="pele-edge pele-transition" data-id="edge0"><path d="M1757.81,201C1757.81,213.68 1454.76,219.32 1454.76,232L1454.76,238"/><path class="pele-marker" d="M1454.76,245L1451.4,237L1458.12,237Z" fill="var(--_l)" stroke="none"/></g><g class="pele-edge pele-transition" data-id="edge1"><path d="M1757.81,201C1757.81,212 2678.38,234 2678.38,245L2678.38,695.5C2678.38,701.13 1706.28,712.38 1706.28,718L1706.28,724"/><path class="pele-marker" d="M1706.28,731L1702.92,723L1709.64,723Z" fill="var(--_l)" stroke="none"/></g><g class="pele-edge pele-transition" data-id="edge2"><path d="M1438.76,289C1438.76,306.36 1247.89,317 936.47,317C625.05,317 434.18,334.58 434.18,363.25L434.18,563C434.18,576.5 430.18,576.5 430.18,590L430.18,596"/><path class="pele-marker" d="M430.18,603L426.82,595L433.54,595Z" fill="var(--_l)" stroke="none"/></g><g class="pele-edge pele-transition" data-id="edge3"><path d="M1454.76,289C1454.76,313.8 1299.99,329 1047.48,329C794.97,329 640.2,339.64 640.2,357L640.2,400.5"/><path class="pele-marker" d="M640.2,407.5L636.84,399.5L643.56,399.5Z" fill="var(--_l)" stroke="none"/></g><g class="pele-edge pele-transition" data-id="edge4"><path d="M1496.55,259C1522.55,251 1522.55,283 1503.24,277.06"/><path class="pele-marker" d="M1496.55,275L1505.19,274.14L1503.21,280.56Z" fill="var(--_l)" stroke="none"/></g><g class="pele-edge pele-transition" data-id="edge5"><path d="M1470.76,289C1470.76,348.25 1793.01,348.25 1793.01,407.5L1793.01,596"/><path class="pele-marker" d="M1793.01,603L1789.65,595L1796.37,595Z" fill="var(--_l)" stroke="none"/></g><g class="pele-edge pele-transition" data-id="edge6"><path d="M1571.06,814L1571.06,827C1571.06,853.53 1005.51,861.72 1005.51,888.25L1005.51,1015.5C1005.51,1084.75 1197.47,1084.75 1197.47,1154L1197.47,1160"/><path class="pele-marker" d="M1197.47,1167L1194.11,1159L1200.83,1159Z" fill="var(--_l)" stroke="none"/></g><g class="pele-edge pele-transition" data-id="edge7"><path d="M1603.06,814L1603.06,827C1603.06,843.74 1583.16,854 1550.69,854C1518.22,854 1498.32,864.64 1498.32,882L1498.32,925.5"/><path class="pele-marker" d="M1498.32,932.5L1494.96,924.5L1501.68,924.5Z" fill="var(--_l)" stroke="none"/></g><g class="pele-edge pele-transition" data-id="edge8"><path d="M1690.28,814L1690.28,827C1690.28,879.75 2379.37,879.75 2379.37,932.5L2379.37,1127C2379.37,1140.5 2433.34,1140.5 2433.34,1154L2433.34,1160"/><path class="pele-marker" d="M2433.34,1167L2429.98,1159L2436.7,1159Z" fill="var(--_l)" stroke="none"/></g><g class="pele-edge pele-transition" data-id="edge9"><path d="M442.18,647L442.18,705.5C442.18,708.97 1571.06,715.91 1571.06,719.38L1571.06,724"/><path class="pele-marker" d="M1571.06,731L1567.7,723L1574.42,723Z" fill="var(--_l)" stroke="none"/></g><g class="pele-edge pele-transition" data-id="edge10"><path d="M1254.41,1167L1254.41,888.25C1254.41,859.58 1317.61,842 1420.73,842C1523.86,842 1587.06,836.01 1587.06,826.25L1587.06,821"/><path class="pele-marker" d="M1587.06,814L1590.42,822L1583.7,822Z" fill="var(--_l)" stroke="none"/></g><g class="pele-edge pele-transition" data-id="edge11"><path d="M608.2,451.5C608.2,492.75 336.73,492.75 336.73,534L336.73,1127C336.73,1145.75 620.77,1145.75 620.77,1164.5L620.77,1170.5"/><path class="pele-marker" d="M620.77,1177.5L617.41,1169.5L624.13,1169.5Z" fill="var(--_l)" stroke="none"/></g><g class="pele-edge pele-transition" data-id="edge12"><path d="M672.2,451.5C672.2,472.13 2802.3,513.38 2802.3,534L2802.3,1442C2802.3,1511.25 2399.43,1511.25 2399.43,1580.5L2399.43,1586.5"/><path class="pele-marker" d="M2399.43,1593.5L2396.07,1585.5L2402.79,1585.5Z" fill="var(--_l)" stroke="none"/></g><g class="pele-edge pele-transition" data-id="edge13"><path d="M1431.6,1015.5C1431.6,1032.86 1288.61,1043.5 1055.31,1043.5C822.02,1043.5 679.03,1058.7 679.03,1083.5L679.03,1170.5"/><path class="pele-marker" d="M679.03,1177.5L675.67,1169.5L682.39,1169.5Z" fill="var(--_l)" stroke="none"/></g><g class="pele-edge pele-transition" data-id="edge14"><path d="M1562.23,1015.5C1562.23,1056.75 2150.8,1056.75 2150.8,1098L2150.8,1553.5C2150.8,1567 2306.9,1567 2306.9,1580.5L2306.9,1586.5"/><path class="pele-marker" d="M2306.9,1593.5L2303.54,1585.5L2310.26,1585.5Z" fill="var(--_l)" stroke="none"/></g><g class="pele-edge pele-transition" data-id="edge15"><path d="M1781.01,647L1781.01,705.5C1781.01,712.44 1690.28,712.44 1690.28,719.38L1690.28,724"/><path class="pele-marker" d="M1690.28,731L1686.92,723L1693.64,723Z" fill="var(--_l)" stroke="none"/></g><g class="pele-edge pele-transition" data-id="edge16"><path d="M2529.44,1167L2529.44,1154C2529.44,1084.75 2591.41,1084.75 2591.41,1015.5L2591.41,932.5C2591.41,882.2 1706.28,877.3 1706.28,827L1706.28,821"/><path class="pele-marker" d="M1706.28,814L1709.64,822L1702.92,822Z" fill="var(--_l)" stroke="none"/></g><g class="pele-edge pele-transition" data-id="edge17"><path d="M624.2,451.5C624.2,485.5 515.88,485.5 515.88,519.5L515.88,577.5C515.88,584.44 446.18,584.44 446.18,591.38L446.18,596"/><path class="pele-marker" d="M446.18,603L442.82,595L449.54,595Z" fill="var(--_l)" stroke="none"/></g><g class="pele-edge pele-transition" data-id="edge18"><path d="M656.2,451.5C656.2,468.86 851.24,479.5 1169.46,479.5C1487.68,479.5 1682.72,494.7 1682.72,519.5L1682.72,577.5C1682.72,584.44 1777.01,584.44 1777.01,591.38L1777.01,596"/><path class="pele-marker" d="M1777.01,603L1773.65,595L1780.37,595Z" fill="var(--_l)" stroke="none"/></g><g class="pele-edge pele-transition" data-id="edge19"><path d="M640.2,451.5C640.2,476.3 649.12,491.5 663.69,491.5C678.25,491.5 687.17,502.14 687.17,519.5L687.17,596"/><path class="pele-marker" d="M687.17,603L683.81,595L690.53,595Z" fill="var(--_l)" stroke="none"/></g><g class="pele-edge pele-transition" data-id="edge20"><path d="M1447.6,1015.5C1447.6,1040.3 1426.41,1055.5 1391.85,1055.5C1357.29,1055.5 1336.11,1066.14 1336.11,1083.5L1336.11,1160"/><path class="pele-marker" d="M1336.11,1167L1332.75,1159L1339.47,1159Z" fill="var(--_l)" stroke="none"/></g><g class="pele-edge pele-transition" data-id="edge21"><path d="M1578.23,1015.5C1578.23,1042.27 2269.09,1056.73 2269.09,1083.5L2269.09,1141.5C2269.09,1146.69 2417.34,1150.18 2417.34,1155.38L2417.34,1160"/><path class="pele-marker" d="M2417.34,1167L2413.98,1159L2420.7,1159Z" fill="var(--_l)" stroke="none"/></g><g class="pele-edge pele-transition" data-id="edge22"><path d="M1546.23,1015.5C1546.23,1049.5 1572.61,1049.5 1572.61,1083.5L1572.61,1160"/><path class="pele-marker" d="M1572.61,1167L1569.25,1159L1575.97,1159Z" fill="var(--_l)" stroke="none"/></g><g class="pele-edge pele-transition" data-id="edge23"><path d="M620.77,1239.5L620.77,1252.5C620.77,1316.25 330.56,1316.25 330.56,1380L330.56,1597"/><path class="pele-marker" d="M330.56,1604L327.2,1596L333.92,1596Z" fill="var(--_l)" stroke="none"/></g><g class="pele-edge pele-transition" data-id="edge24"><path d="M713.3,1239.5L713.3,1252.5C713.3,1275.75 777.75,1290 882.9,1290C988.06,1290 1052.51,1300.64 1052.51,1318L1052.51,1373"/><path class="pele-marker" d="M1052.51,1380L1049.15,1372L1055.87,1372Z" fill="var(--_l)" stroke="none"/></g><g class="pele-edge pele-transition" data-id="edge25"><path d="M697.3,1239.5L697.3,1252.5C697.3,1316.25 823.19,1316.25 823.19,1380L823.19,1553.5C823.19,1567.28 1231.29,1577.22 1231.29,1591L1231.29,1597"/><path class="pele-marker" d="M1231.29,1604L1227.93,1596L1234.65,1596Z" fill="var(--_l)" stroke="none"/></g><g class="pele-edge pele-transition" data-id="edge26"><path d="M2290.9,1676.5L2290.9,1689.5C2290.9,1705.75 212.04,1738.25 212.04,1754.5L212.04,2034"/><path class="pele-marker" d="M212.04,2041L208.68,2033L215.4,2033Z" fill="var(--_l)" stroke="none"/></g><g class="pele-edge pele-transition" data-id="edge27"><path d="M2306.9,1676.5L2306.9,1689.5C2306.9,1717 2239.31,1717 2239.31,1744.5L2239.31,1799.5"/><path class="pele-marker" d="M2239.31,1806.5L2235.95,1798.5L2242.67,1798.5Z" fill="var(--_l)" stroke="none"/></g><g class="pele-edge pele-transition" data-id="edge28"><path d="M2407.43,1676.5L2407.43,1688.75C2407.43,1698.52 2509.65,1704.5 2676.43,1704.5C2843.22,1704.5 2945.44,1723.5 2945.44,1754.5L2945.44,2001C2945.44,2014.5 2952.07,2014.5 2952.07,2028L2952.07,2034"/><path class="pele-marker" d="M2952.07,2041L2948.71,2033L2955.43,2033Z" fill="var(--_l)" stroke="none"/></g><g class="pele-edge pele-transition" data-id="edge29"><path d="M223.96,1604L223.96,888.25C223.96,872.94 1555.06,842.31 1555.06,827L1555.06,821"/><path class="pele-marker" d="M1555.06,814L1558.42,822L1551.7,822Z" fill="var(--_l)" stroke="none"/></g><g class="pele-edge pele-transition" data-id="edge30"><path d="M105.44,2041L105.44,888.25C105.44,872.94 1539.06,842.31 1539.06,827L1539.06,821"/><path class="pele-marker" d="M1539.06,814L1542.42,822L1535.7,822Z" fill="var(--_l)" stroke="none"/></g><g class="pele-edge pele-transition" data-id="edge31"><path d="M1119.22,1380L1119.22,1370.38C1119.22,1366.16 1264.55,1362.21 1264.55,1358L1264.55,1318C1264.55,1293.2 1162.85,1278 996.92,1278C830.99,1278 729.3,1268.31 729.3,1252.5L729.3,1246.5"/><path class="pele-marker" d="M729.3,1239.5L732.66,1247.5L725.94,1247.5Z" fill="var(--_l)" stroke="none"/></g><g class="pele-edge pele-transition" data-id="edge32"><path d="M1127.22,1442C1127.22,1459.36 1301.67,1470 1586.29,1470C1870.91,1470 2045.36,1485.2 2045.36,1510L2045.36,1568C2045.36,1571.47 2290.9,1578.41 2290.9,1581.88L2290.9,1586.5"/><path class="pele-marker" d="M2290.9,1593.5L2287.54,1585.5L2294.26,1585.5Z" fill="var(--_l)" stroke="none"/></g><g class="pele-edge pele-transition" data-id="edge33"><path d="M2180.6,1806.5L2180.6,1793.5C2180.6,1787.87 1923.92,1780.13 1923.92,1774.5L1923.92,1328C1923.92,1308.65 745.3,1271.85 745.3,1252.5L745.3,1246.5"/><path class="pele-marker" d="M745.3,1239.5L748.66,1247.5L741.94,1247.5Z" fill="var(--_l)" stroke="none"/></g><g class="pele-edge pele-transition" data-id="edge34"><path d="M2298.03,1806.5L2298.03,1796.88C2298.03,1792.88 2451.36,1788.5 2451.36,1784.5L2451.36,1744.5C2451.36,1727.14 2439.97,1716.5 2421.39,1716.5C2402.82,1716.5 2391.43,1706.24 2391.43,1689.5L2391.43,1683.5"/><path class="pele-marker" d="M2391.43,1676.5L2394.79,1684.5L2388.07,1684.5Z" fill="var(--_l)" stroke="none"/></g><g class="pele-edge pele-transition" data-id="edge35"><path d="M1335.37,1604L1335.37,1591C1335.37,1578.91 1800.77,1565.59 1800.77,1553.5L1800.77,932.5C1800.77,879.75 1674.28,879.75 1674.28,827L1674.28,821"/><path class="pele-marker" d="M1674.28,814L1677.64,822L1670.92,822Z" fill="var(--_l)" stroke="none"/></g><g class="pele-edge pele-transition" data-id="edge36"><path d="M3052.04,2041L3052.04,932.5C3052.04,899.02 1722.28,860.48 1722.28,827L1722.28,821"/><path class="pele-marker" d="M1722.28,814L1725.64,822L1718.92,822Z" fill="var(--_l)" stroke="none"/></g><g class="pele-edge pele-transition" data-id="edge37"><path d="M993.79,1442C993.79,1459.36 883.3,1470 703.03,1470C522.76,1470 412.27,1485.2 412.27,1510L412.27,1597"/><path class="pele-marker" d="M412.27,1604L408.91,1596L415.63,1596Z" fill="var(--_l)" stroke="none"/></g><g class="pele-edge pele-transition" data-id="edge38"><path d="M1111.22,1442C1111.22,1466.8 1143.92,1482 1197.27,1482C1250.63,1482 1283.33,1492.64 1283.33,1510L1283.33,1597"/><path class="pele-marker" d="M1283.33,1604L1279.97,1596L1286.69,1596Z" fill="var(--_l)" stroke="none"/></g><g class="pele-edge pele-transition" data-id="edge39"><path d="M1009.79,1442C1009.79,1466.8 936.06,1482 815.75,1482C695.45,1482 621.71,1492.64 621.71,1510L621.71,1597"/><path class="pele-marker" d="M621.71,1604L618.35,1596L625.07,1596Z" fill="var(--_l)" stroke="none"/></g><g class="pele-edge pele-transition" data-id="edge40"><path d="M2223.31,1889.5L2223.31,2015.5C2223.31,2018.97 259.19,2025.91 259.19,2029.38L259.19,2034"/><path class="pele-marker" d="M259.19,2041L255.83,2033L262.55,2033Z" fill="var(--_l)" stroke="none"/></g><g class="pele-edge pele-transition" data-id="edge41"><path d="M2306.03,1889.5C2306.03,1906.86 2406.56,1917.5 2570.59,1917.5C2734.62,1917.5 2835.15,1932.7 2835.15,1957.5L2835.15,2015.5C2835.15,2022.44 2936.07,2022.44 2936.07,2029.38L2936.07,2034"/><path class="pele-marker" d="M2936.07,2041L2932.71,2033L2939.43,2033Z" fill="var(--_l)" stroke="none"/></g><g class="pele-edge pele-transition" data-id="edge42"><path d="M2290.03,1889.5C2290.03,1914.3 2314.11,1929.5 2353.39,1929.5C2392.68,1929.5 2416.76,1940.14 2416.76,1957.5L2416.76,2034"/><path class="pele-marker" d="M2416.76,2041L2413.4,2033L2420.12,2033Z" fill="var(--_l)" stroke="none"/></g></g><g class="pele-edge-labels" font-size="14"><g class="pele-edge-label" data-id="edge2"><rect x="337.57" y="419" width="193.21" height="21" rx="3" fill="var(--_bg)"/><text x="434.18" y="434.4" text-anchor="middle">the program looks the post up</text></g><g class="pele-edge-label" data-id="edge3"><rect x="543.6" y="359" width="193.21" height="21" rx="3" fill="var(--_bg)"/><text x="640.2" y="374.4" text-anchor="middle">the program looks the post up</text></g><g class="pele-edge-label" data-id="edge4"><rect x="1528.55" y="256.5" width="174.52" height="21" rx="3" fill="var(--_bg)"/><text x="1615.81" y="271.9" text-anchor="middle">the user asks for a real run</text></g><g class="pele-edge-label" data-id="edge5"><rect x="1696.41" y="419" width="193.21" height="21" rx="3" fill="var(--_bg)"/><text x="1793.01" y="434.4" text-anchor="middle">the program looks the post up</text></g><g class="pele-edge-label" data-id="edge6"><rect x="908.91" y="963.5" width="193.21" height="21" rx="3" fill="var(--_bg)"/><text x="1005.51" y="978.9" text-anchor="middle">the program looks the post up</text></g><g class="pele-edge-label" data-id="edge7"><rect x="1401.71" y="884" width="193.21" height="21" rx="3" fill="var(--_bg)"/><text x="1498.32" y="899.4" text-anchor="middle">the program looks the post up</text></g><g class="pele-edge-label" data-id="edge8"><rect x="2282.77" y="963.5" width="193.21" height="21" rx="3" fill="var(--_bg)"/><text x="2379.37" y="978.9" text-anchor="middle">the program looks the post up</text></g><g class="pele-edge-label" data-id="edge9"><rect x="346.73" y="667.5" width="190.88" height="36" rx="3" fill="var(--_bg)"/><text text-anchor="middle" xml:space="preserve"><tspan x="442.18" y="681.4">the dry run ends and the user</tspan><tspan x="442.18" y="699.4">runs the command again</tspan></text></g><g class="pele-edge-label" data-id="edge10"><rect x="1158.97" y="956" width="190.88" height="36" rx="3" fill="var(--_bg)"/><text text-anchor="middle" xml:space="preserve"><tspan x="1254.41" y="969.9">the dry run ends and the user</tspan><tspan x="1254.41" y="987.9">runs the command again</tspan></text></g><g class="pele-edge-label" data-id="edge11"><rect x="241.29" y="754.5" width="190.88" height="36" rx="3" fill="var(--_bg)"/><text text-anchor="middle" xml:space="preserve"><tspan x="336.73" y="768.4">the dry run ends and the user</tspan><tspan x="336.73" y="786.4">runs the command again</tspan></text></g><g class="pele-edge-label" data-id="edge12"><rect x="2706.86" y="956" width="190.88" height="36" rx="3" fill="var(--_bg)"/><text text-anchor="middle" xml:space="preserve"><tspan x="2802.3" y="969.9">the dry run ends and the user</tspan><tspan x="2802.3" y="987.9">runs the command again</tspan></text></g><g class="pele-edge-label" data-id="edge13"><rect x="583.59" y="1094.5" width="190.88" height="36" rx="3" fill="var(--_bg)"/><text text-anchor="middle" xml:space="preserve"><tspan x="679.03" y="1108.4">the dry run ends and the user</tspan><tspan x="679.03" y="1126.4">runs the command again</tspan></text></g><g class="pele-edge-label" data-id="edge14"><rect x="2055.36" y="1190.5" width="190.88" height="36" rx="3" fill="var(--_bg)"/><text text-anchor="middle" xml:space="preserve"><tspan x="2150.8" y="1204.4">the dry run ends and the user</tspan><tspan x="2150.8" y="1222.4">runs the command again</tspan></text></g><g class="pele-edge-label" data-id="edge15"><rect x="1685.57" y="667.5" width="190.88" height="36" rx="3" fill="var(--_bg)"/><text text-anchor="middle" xml:space="preserve"><tspan x="1781.01" y="681.4">the dry run ends and the user</tspan><tspan x="1781.01" y="699.4">runs the command again</tspan></text></g><g class="pele-edge-label" data-id="edge16"><rect x="2495.97" y="956" width="190.88" height="36" rx="3" fill="var(--_bg)"/><text text-anchor="middle" xml:space="preserve"><tspan x="2591.41" y="969.9">the dry run ends and the user</tspan><tspan x="2591.41" y="987.9">runs the command again</tspan></text></g><g class="pele-edge-label" data-id="edge17"><rect x="444.18" y="538" width="143.41" height="21" rx="3" fill="var(--_bg)"/><text x="515.88" y="553.4" text-anchor="middle">X refuses the deletion</text></g><g class="pele-edge-label" data-id="edge18"><rect x="1582.44" y="521.5" width="200.57" height="54" rx="3" fill="var(--_bg)"/><text text-anchor="middle" xml:space="preserve"><tspan x="1682.72" y="535.4">the undo of the user's repost of</tspan><tspan x="1682.72" y="553.4">the post failed, so the post is</tspan><tspan x="1682.72" y="571.4">kept</tspan></text></g><g class="pele-edge-label" data-id="edge19"><rect x="614.3" y="538" width="145.75" height="21" rx="3" fill="var(--_bg)"/><text x="687.17" y="553.4" text-anchor="middle">X accepts the deletion</text></g><g class="pele-edge-label" data-id="edge20"><rect x="1264.41" y="1102" width="143.41" height="21" rx="3" fill="var(--_bg)"/><text x="1336.11" y="1117.4" text-anchor="middle">X refuses the deletion</text></g><g class="pele-edge-label" data-id="edge21"><rect x="2168.8" y="1085.5" width="200.57" height="54" rx="3" fill="var(--_bg)"/><text text-anchor="middle" xml:space="preserve"><tspan x="2269.09" y="1099.4">the undo of the user's repost of</tspan><tspan x="2269.09" y="1117.4">the post failed, so the post is</tspan><tspan x="2269.09" y="1135.4">kept</tspan></text></g><g class="pele-edge-label" data-id="edge22"><rect x="1499.73" y="1102" width="145.75" height="21" rx="3" fill="var(--_bg)"/><text x="1572.61" y="1117.4" text-anchor="middle">X accepts the deletion</text></g><g class="pele-edge-label" data-id="edge23"><rect x="233.96" y="1400.5" width="193.21" height="21" rx="3" fill="var(--_bg)"/><text x="330.56" y="1415.9" text-anchor="middle">the program looks the post up</text></g><g class="pele-edge-label" data-id="edge24"><rect x="955.9" y="1327.5" width="193.21" height="21" rx="3" fill="var(--_bg)"/><text x="1052.51" y="1342.9" text-anchor="middle">the program looks the post up</text></g><g class="pele-edge-label" data-id="edge25"><rect x="726.59" y="1400.5" width="193.21" height="21" rx="3" fill="var(--_bg)"/><text x="823.19" y="1415.9" text-anchor="middle">the program looks the post up</text></g><g class="pele-edge-label" data-id="edge26"><rect x="115.44" y="1837.5" width="193.21" height="21" rx="3" fill="var(--_bg)"/><text x="212.04" y="1852.9" text-anchor="middle">the program looks the post up</text></g><g class="pele-edge-label" data-id="edge27"><rect x="2142.71" y="1754" width="193.21" height="21" rx="3" fill="var(--_bg)"/><text x="2239.31" y="1769.4" text-anchor="middle">the program looks the post up</text></g><g class="pele-edge-label" data-id="edge28"><rect x="2848.83" y="1837.5" width="193.21" height="21" rx="3" fill="var(--_bg)"/><text x="2945.44" y="1852.9" text-anchor="middle">the program looks the post up</text></g><g class="pele-edge-label" data-id="edge29"><rect x="128.52" y="1190.5" width="190.88" height="36" rx="3" fill="var(--_bg)"/><text text-anchor="middle" xml:space="preserve"><tspan x="223.96" y="1204.4">the dry run ends and the user</tspan><tspan x="223.96" y="1222.4">runs the command again</tspan></text></g><g class="pele-edge-label" data-id="edge30"><rect x="10" y="1393" width="190.88" height="36" rx="3" fill="var(--_bg)"/><text text-anchor="middle" xml:space="preserve"><tspan x="105.44" y="1406.9">the dry run ends and the user</tspan><tspan x="105.44" y="1424.9">runs the command again</tspan></text></g><g class="pele-edge-label" data-id="edge31"><rect x="1169.11" y="1320" width="190.88" height="36" rx="3" fill="var(--_bg)"/><text text-anchor="middle" xml:space="preserve"><tspan x="1264.55" y="1333.9">the dry run ends and the user</tspan><tspan x="1264.55" y="1351.9">runs the command again</tspan></text></g><g class="pele-edge-label" data-id="edge32"><rect x="1949.92" y="1521" width="190.88" height="36" rx="3" fill="var(--_bg)"/><text text-anchor="middle" xml:space="preserve"><tspan x="2045.36" y="1534.9">the dry run ends and the user</tspan><tspan x="2045.36" y="1552.9">runs the command again</tspan></text></g><g class="pele-edge-label" data-id="edge33"><rect x="1828.48" y="1617" width="190.88" height="36" rx="3" fill="var(--_bg)"/><text text-anchor="middle" xml:space="preserve"><tspan x="1923.92" y="1630.9">the dry run ends and the user</tspan><tspan x="1923.92" y="1648.9">runs the command again</tspan></text></g><g class="pele-edge-label" data-id="edge34"><rect x="2355.92" y="1746.5" width="190.88" height="36" rx="3" fill="var(--_bg)"/><text text-anchor="middle" xml:space="preserve"><tspan x="2451.36" y="1760.4">the dry run ends and the user</tspan><tspan x="2451.36" y="1778.4">runs the command again</tspan></text></g><g class="pele-edge-label" data-id="edge35"><rect x="1705.33" y="1190.5" width="190.88" height="36" rx="3" fill="var(--_bg)"/><text text-anchor="middle" xml:space="preserve"><tspan x="1800.77" y="1204.4">the dry run ends and the user</tspan><tspan x="1800.77" y="1222.4">runs the command again</tspan></text></g><g class="pele-edge-label" data-id="edge36"><rect x="2956.6" y="1393" width="190.88" height="36" rx="3" fill="var(--_bg)"/><text text-anchor="middle" xml:space="preserve"><tspan x="3052.04" y="1406.9">the dry run ends and the user</tspan><tspan x="3052.04" y="1424.9">runs the command again</tspan></text></g><g class="pele-edge-label" data-id="edge37"><rect x="340.56" y="1528.5" width="143.41" height="21" rx="3" fill="var(--_bg)"/><text x="412.27" y="1543.9" text-anchor="middle">X refuses the deletion</text></g><g class="pele-edge-label" data-id="edge38"><rect x="1183.04" y="1512" width="200.57" height="54" rx="3" fill="var(--_bg)"/><text text-anchor="middle" xml:space="preserve"><tspan x="1283.33" y="1525.9">the undo of the user's repost of</tspan><tspan x="1283.33" y="1543.9">the post failed, so the post is</tspan><tspan x="1283.33" y="1561.9">kept</tspan></text></g><g class="pele-edge-label" data-id="edge39"><rect x="548.84" y="1528.5" width="145.75" height="21" rx="3" fill="var(--_bg)"/><text x="621.71" y="1543.9" text-anchor="middle">X accepts the deletion</text></g><g class="pele-edge-label" data-id="edge40"><rect x="2151.61" y="1976" width="143.41" height="21" rx="3" fill="var(--_bg)"/><text x="2223.31" y="1991.4" text-anchor="middle">X refuses the deletion</text></g><g class="pele-edge-label" data-id="edge41"><rect x="2734.87" y="1959.5" width="200.57" height="54" rx="3" fill="var(--_bg)"/><text text-anchor="middle" xml:space="preserve"><tspan x="2835.15" y="1973.4">the undo of the user's repost of</tspan><tspan x="2835.15" y="1991.4">the post failed, so the post is</tspan><tspan x="2835.15" y="2009.4">kept</tspan></text></g><g class="pele-edge-label" data-id="edge42"><rect x="2343.89" y="1976" width="145.75" height="21" rx="3" fill="var(--_bg)"/><text x="2416.76" y="1991.4" text-anchor="middle">X accepts the deletion</text></g></g><g class="pele-nodes"><g class="pele-node pele-state bugPath" data-id="s0" transform="translate(1454.76,267)"><rect x="-41.79" y="-22" width="83.58" height="44" rx="10" fill="var(--_s)" stroke="var(--_b)"/><text class="pele-label" x="0" y="5.6" text-anchor="middle">chosen</text></g><g class="pele-node pele-state" data-id="s1" transform="translate(1634.67,772.5)"><rect x="-115.61" y="-41.5" width="231.22" height="83" rx="10" fill="var(--_s)" stroke="var(--_b)"/><text class="pele-label" text-anchor="middle" xml:space="preserve"><tspan x="0" y="-15.4">chosen, not listed by the dry</tspan><tspan x="0" y="5.6">run, chosen from the</tspan><tspan x="0" y="26.6">timeline</tspan></text></g><g class="pele-node pele-state" data-id="s2" transform="translate(442.18,625)"><rect x="-35.12" y="-22" width="70.24" height="44" rx="10" fill="var(--_s)" stroke="var(--_b)"/><text class="pele-label" x="0" y="5.6" text-anchor="middle">failed</text></g><g class="pele-node pele-state" data-id="s3" transform="translate(1254.41,1208.5)"><rect x="-108.94" y="-41.5" width="217.87" height="83" rx="10" fill="var(--_s)" stroke="var(--_b)"/><text class="pele-label" text-anchor="middle" xml:space="preserve"><tspan x="0" y="-15.4">failed, not listed by the dry</tspan><tspan x="0" y="5.6">run, chosen from the</tspan><tspan x="0" y="26.6">timeline</tspan></text></g><g class="pele-node pele-state bugPath" data-id="s4" transform="translate(640.2,429.5)"><rect x="-50.24" y="-22" width="100.48" height="44" rx="10" fill="var(--_s)" stroke="var(--_b)"/><text class="pele-label" x="0" y="5.6" text-anchor="middle">on the list</text></g><g class="pele-node pele-state" data-id="s5" transform="translate(1498.32,974)"><rect x="-110.72" y="-41.5" width="221.44" height="83" rx="10" fill="var(--_s)" stroke="var(--_b)"/><text class="pele-label" text-anchor="middle" xml:space="preserve"><tspan x="0" y="-15.4">on the list, not listed by the</tspan><tspan x="0" y="5.6">dry run, chosen from the</tspan><tspan x="0" y="26.6">timeline</tspan></text></g><g class="pele-node pele-state" data-id="s6" transform="translate(1781.01,625)"><rect x="-43.57" y="-22" width="87.14" height="44" rx="10" fill="var(--_s)" stroke="var(--_b)"/><text class="pele-label" x="0" y="5.6" text-anchor="middle">skipped</text></g><g class="pele-node pele-state" data-id="s7" transform="translate(2477.39,1208.5)"><rect x="-104.05" y="-41.5" width="208.1" height="83" rx="10" fill="var(--_s)" stroke="var(--_b)"/><text class="pele-label" text-anchor="middle" xml:space="preserve"><tspan x="0" y="-15.4">skipped, not listed by the</tspan><tspan x="0" y="5.6">dry run, chosen from the</tspan><tspan x="0" y="26.6">timeline</tspan></text></g><g class="pele-node pele-state" data-id="s8" transform="translate(671.03,1208.5)"><rect x="-102.26" y="-31" width="204.53" height="62" rx="10" fill="var(--_s)" stroke="var(--_b)"/><text class="pele-label" text-anchor="middle" xml:space="preserve"><tspan x="0" y="-4.9">chosen, listed by the dry</tspan><tspan x="0" y="16.1">run, given by ID</tspan></text></g><g class="pele-node pele-state" data-id="s9" transform="translate(2349.17,1635)"><rect x="-102.26" y="-41.5" width="204.53" height="83" rx="10" fill="var(--_s)" stroke="var(--_b)"/><text class="pele-label" text-anchor="middle" xml:space="preserve"><tspan x="0" y="-15.4">chosen, listed by the dry</tspan><tspan x="0" y="5.6">run, chosen from the</tspan><tspan x="0" y="26.6">timeline</tspan></text></g><g class="pele-node pele-state breaks bugPath" data-id="s10" transform="translate(687.17,625)"><rect x="-42.24" y="-22" width="84.48" height="44" rx="10" fill="var(--_s)" stroke="var(--_b)" style="fill:#ffecee;stroke:#e72e3b;stroke-width:2.5px;"/><text class="pele-label" style="fill:#cd2834;" x="0" y="5.6" text-anchor="middle">deleted</text></g><g class="pele-node pele-state breaks" data-id="s11" transform="translate(1572.61,1208.5)"><rect x="-102.72" y="-41.5" width="205.44" height="83" rx="10" fill="var(--_s)" stroke="var(--_b)" style="fill:#ffecee;stroke:#e72e3b;stroke-width:2.5px;"/><text class="pele-label" style="fill:#cd2834;" text-anchor="middle" xml:space="preserve"><tspan x="0" y="-15.4">deleted, not listed by the</tspan><tspan x="0" y="5.6">dry run, chosen from the</tspan><tspan x="0" y="26.6">timeline</tspan></text></g><g class="pele-node pele-state" data-id="s12" transform="translate(318.12,1635)"><rect x="-111.6" y="-31" width="223.2" height="62" rx="10" fill="var(--_s)" stroke="var(--_b)"/><text class="pele-label" text-anchor="middle" xml:space="preserve"><tspan x="0" y="-4.9">failed, listed by the dry run,</tspan><tspan x="0" y="16.1">given by ID</tspan></text></g><g class="pele-node pele-state" data-id="s13" transform="translate(199.59,2072)"><rect x="-111.6" y="-31" width="223.2" height="62" rx="10" fill="var(--_s)" stroke="var(--_b)"/><text class="pele-label" text-anchor="middle" xml:space="preserve"><tspan x="0" y="-4.9">failed, listed by the dry run,</tspan><tspan x="0" y="16.1">chosen from the timeline</tspan></text></g><g class="pele-node pele-state" data-id="s14" transform="translate(1060.51,1411)"><rect x="-110.71" y="-31" width="221.42" height="62" rx="10" fill="var(--_s)" stroke="var(--_b)"/><text class="pele-label" text-anchor="middle" xml:space="preserve"><tspan x="0" y="-4.9">on the list, listed by the dry</tspan><tspan x="0" y="16.1">run, given by ID</tspan></text></g><g class="pele-node pele-state" data-id="s15" transform="translate(2239.31,1848)"><rect x="-110.71" y="-41.5" width="221.42" height="83" rx="10" fill="var(--_s)" stroke="var(--_b)"/><text class="pele-label" text-anchor="middle" xml:space="preserve"><tspan x="0" y="-15.4">on the list, listed by the dry</tspan><tspan x="0" y="5.6">run, chosen from the</tspan><tspan x="0" y="26.6">timeline</tspan></text></g><g class="pele-node pele-state" data-id="s16" transform="translate(1283.33,1635)"><rect x="-104.04" y="-31" width="208.08" height="62" rx="10" fill="var(--_s)" stroke="var(--_b)"/><text class="pele-label" text-anchor="middle" xml:space="preserve"><tspan x="0" y="-4.9">skipped, listed by the dry</tspan><tspan x="0" y="16.1">run, given by ID</tspan></text></g><g class="pele-node pele-state" data-id="s17" transform="translate(2994.74,2082.5)"><rect x="-104.04" y="-41.5" width="208.08" height="83" rx="10" fill="var(--_s)" stroke="var(--_b)"/><text class="pele-label" text-anchor="middle" xml:space="preserve"><tspan x="0" y="-15.4">skipped, listed by the dry</tspan><tspan x="0" y="5.6">run, chosen from the</tspan><tspan x="0" y="26.6">timeline</tspan></text></g><g class="pele-node pele-state breaks" data-id="s18" transform="translate(621.71,1635)"><rect x="-102.71" y="-31" width="205.42" height="62" rx="10" fill="var(--_s)" stroke="var(--_b)" style="fill:#ffecee;stroke:#e72e3b;stroke-width:2.5px;"/><text class="pele-label" style="fill:#cd2834;" text-anchor="middle" xml:space="preserve"><tspan x="0" y="-4.9">deleted, listed by the dry</tspan><tspan x="0" y="16.1">run, given by ID</tspan></text></g><g class="pele-node pele-state breaks" data-id="s19" transform="translate(2416.76,2082.5)"><rect x="-102.71" y="-41.5" width="205.42" height="83" rx="10" fill="var(--_s)" stroke="var(--_b)" style="fill:#ffecee;stroke:#e72e3b;stroke-width:2.5px;"/><text class="pele-label" style="fill:#cd2834;" text-anchor="middle" xml:space="preserve"><tspan x="0" y="-15.4">deleted, listed by the dry</tspan><tspan x="0" y="5.6">run, chosen from the</tspan><tspan x="0" y="26.6">timeline</tspan></text></g><g class="pele-node pele-state-start" data-id="root_start" transform="translate(1757.81,194)"><circle r="7" fill="var(--_l)"/></g><g class="pele-node pele-state breaks" data-id="lg0" transform="translate(1934.63,122.5)"><rect x="-113.82" y="-52" width="227.63" height="104" rx="10" fill="var(--_s)" stroke="var(--_b)" style="fill:#ffecee;stroke:#e72e3b;stroke-width:2.5px;"/><text class="pele-label" style="fill:#cd2834;" text-anchor="middle" xml:space="preserve"><tspan x="0" y="-25.9">Breaks: The machine never</tspan><tspan x="0" y="-4.9">reaches the end state</tspan><tspan x="0" y="16.1">&quot;deleted&quot;; the checker</tspan><tspan x="0" y="37.1">breaks it to show that it can</tspan></text></g><g class="pele-node pele-state bugPath" data-id="lg1" transform="translate(2200.93,122.5)"><rect x="-112.49" y="-62.5" width="224.98" height="125" rx="10" fill="var(--_s)" stroke="var(--_b)"/><text class="pele-label" text-anchor="middle" xml:space="preserve"><tspan x="0" y="-36.4">Path to the break of: The</tspan><tspan x="0" y="-15.4">machine never reaches the</tspan><tspan x="0" y="5.6">end state &quot;deleted&quot;; the</tspan><tspan x="0" y="26.6">checker breaks it to show</tspan><tspan x="0" y="47.6">that it can</tspan></text></g></g></svg>
