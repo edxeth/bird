@@ -1,6 +1,6 @@
 ---
 name: bird
-description: 'Read and search X (Twitter) with a revamped bird CLI. Use for any x.com link or account instead of scraping or a browser, and, even when X is not named, to find what people say about a topic, release or incident (above all in software engineering, UI/UX design and AI) or what is trending.'
+description: 'Read and search X (Twitter) with a revamped bird CLI. Use for any x.com link or account instead of scraping or a browser, and, even when X is not named, to find what people say about a topic, release or incident (for example in software engineering, UI/UX design or AI) or what is trending.'
 ---
 
 Run `bird --help`, then `bird <command> --help`: they are the complete, current reference.
