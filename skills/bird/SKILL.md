@@ -1,6 +1,6 @@
 ---
 name: bird
-description: 'Read X (Twitter) with a revamped bird CLI: posts, threads, replies, profiles, search, lists, and more. Use whenever a task needs content from x.com or twitter.com, a pasted post link included, instead of fetching, scraping or browsing those pages.'
+description: 'Read and search X (Twitter) with a revamped bird CLI: posts, threads, replies, profiles, search, lists, news and more. Use it for any x.com or twitter.com link or account, instead of fetching, scraping or browsing those pages. Also use it when the task does not name X, to find what people, maintainers or companies say about a topic, release or incident, or what is trending now; web search misses most of X.'
 ---
 
 # bird
