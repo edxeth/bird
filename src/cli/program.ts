@@ -18,33 +18,10 @@ import { getCliVersion } from '../lib/version.js';
 import { backendCommandError, parseBackendArg } from './backend.js';
 import { type CliContext, collectCookieSource } from './shared.js';
 
-export const KNOWN_COMMANDS = new Set([
-  'tweet',
-  'reply',
-  'query-ids',
-  'read',
-  'replies',
-  'thread',
-  'search',
-  'mentions',
-  'bookmarks',
-  'unbookmark',
-  'delete',
-  'follow',
-  'unfollow',
-  'following',
-  'followers',
-  'likes',
-  'lists',
-  'list-timeline',
-  'home',
-  'user-tweets',
-  'news',
-  'trending',
-  'help',
-  'whoami',
-  'check',
-]);
+/** Names and aliases of every command the program registers; a post ID next to one of them is not the read shorthand. */
+export function commandNames(program: Command): Set<string> {
+  return new Set(program.commands.flatMap((command) => [command.name(), ...command.aliases()]));
+}
 
 /** Command groups of `bird --help`, in the order shown. A command without a group is a defect (see createProgram). */
 const COMMAND_GROUPS: ReadonlyArray<{ heading: string; commands: readonly string[] }> = [

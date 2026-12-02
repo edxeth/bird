@@ -10,7 +10,7 @@
  *   bird read <tweet-id-or-url>
  */
 
-import { createProgram, KNOWN_COMMANDS } from './cli/program.js';
+import { commandNames, createProgram } from './cli/program.js';
 import { createCliContext } from './cli/shared.js';
 import { resolveCliInvocation } from './lib/cli-args.js';
 
@@ -21,7 +21,7 @@ const ctx = createCliContext(normalizedArgs);
 
 const program = createProgram(ctx);
 
-const { argv, showHelp } = resolveCliInvocation(normalizedArgs, KNOWN_COMMANDS);
+const { argv, showHelp } = resolveCliInvocation(normalizedArgs, commandNames(program));
 
 if (showHelp) {
   program.outputHelp();

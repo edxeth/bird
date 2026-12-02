@@ -102,6 +102,28 @@ describe('users commands', () => {
     expect(stderr).not.toContain('after-page');
   });
 
+  // Regression: plain --json printed no cursor at all, so a JSON caller could not read the next page.
+  it('prints the next cursor on stderr for plain --json single-page mode', async () => {
+    const program = new Command();
+    registerUserCommands(program, baseCtx);
+    vi.spyOn(TwitterClient.prototype, 'getCurrentUser').mockResolvedValue({
+      success: true,
+      user: { id: '123', username: 'tester', name: 'Tester' },
+    });
+    vi.spyOn(TwitterClient.prototype, 'getFollowing').mockResolvedValue({
+      success: true,
+      users: [{ id: '1', username: 'alpha', name: 'Alpha' }],
+      nextCursor: 'next-1',
+    });
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const logSpy = vi.spyOn(console, 'log').mockImplementation(() => undefined);
+
+    await program.parseAsync(['node', 'bird', 'following', '--json']);
+
+    expect(JSON.parse(String(logSpy.mock.calls[0]?.[0]))).toEqual([{ id: '1', username: 'alpha', name: 'Alpha' }]);
+    expect(errorSpy).toHaveBeenCalledWith(expect.stringContaining('Next cursor: next-1'));
+  });
+
   it('prints next cursor in non-JSON single-page mode', async () => {
     const program = new Command();
     registerUserCommands(program, baseCtx);

@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { commandNames, createProgram } from '../src/cli/program.js';
+import { createCliContext } from '../src/cli/shared.js';
 import { looksLikeTweetInput, resolveCliInvocation } from '../src/lib/cli-args.js';
 
 describe('cli-args', () => {
@@ -74,5 +76,20 @@ describe('cli-args', () => {
     const result = resolveCliInvocation(['https://example.com'], known);
     expect(result.argv).toBeNull();
     expect(result.showHelp).toBe(false);
+  });
+});
+
+// Regression: about was missing from the hand-kept command list, so `bird about 12345678` became `bird read`.
+describe('cli-args with the real command list', () => {
+  it('does not read an all-digit argument of a registered command (about, trending) as a post', () => {
+    for (const args of [
+      ['about', '12345678'],
+      ['trending', '-n', '12345678'],
+    ]) {
+      expect(resolveCliInvocation(args, commandNames(createProgram(createCliContext([]))))).toEqual({
+        argv: null,
+        showHelp: false,
+      });
+    }
   });
 });

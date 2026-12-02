@@ -226,15 +226,14 @@ async function runUserListCommand(
       } else {
         console.log(JSON.stringify(users, null, 2));
       }
+    } else if (users.length === 0) {
+      console.log('No users found.');
     } else {
-      if (users.length === 0) {
-        console.log('No users found.');
-      } else {
-        printUsers(users, ctx);
-        if (nextCursor && !cut) {
-          console.error(`${ctx.p('info')}Next cursor: ${nextCursor}`);
-        }
-      }
+      printUsers(users, ctx);
+    }
+    // Paged JSON carries the cursor on stdout; every other mode gets it on stderr.
+    if (nextCursor && !cut && users.length > 0 && !(cmdOpts.json && usePagination)) {
+      console.error(`${ctx.p('info')}Next cursor: ${nextCursor}`);
     }
     if (cut) {
       const hint = resumeHint(
@@ -259,9 +258,8 @@ export function registerUserCommands(program: Command, ctx: CliContext): void {
       .description(
         [
           spec.description,
-          'Login: needed. Default: one page of up to -n 20 users; text output prints "Next cursor: <c>" on stderr.',
+          'Login: needed. Default: one page of up to -n 20 users; when there are more, stderr prints "Next cursor: <c>".',
           '--json: an array of users (id, username, name, description, followersCount, ...); with --all or --cursor: { users: [...], nextCursor }.',
-          'Plain --json prints no cursor. For JSON paging start with --all --max-pages 1, then continue with --cursor "<nextCursor>".',
           '--all reads every page (-n is then the page size), 1s apart, up to --max-pages N.',
         ].join('\n'),
       )
