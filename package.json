@@ -1,5 +1,6 @@
 {
   "name": "@steipete/bird",
+  "private": true,
   "version": "0.10.0",
   "description": "CLI tool for tweeting and replying via Twitter/X GraphQL API",
   "type": "module",
@@ -8,12 +9,6 @@
   "bin": {
     "bird": "dist/cli.js"
   },
-  "files": [
-    "dist",
-    "README.md",
-    "CHANGELOG.md",
-    "LICENSE"
-  ],
   "scripts": {
     "build": "bun run build:dist && bun run build:binary",
     "build:dist": "tsc && node scripts/copy-dist-assets.js",

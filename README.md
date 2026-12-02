@@ -31,21 +31,25 @@ it. `bird --help` lists the other FxTwitter differences (reply order, incomplete
 
 ## Install
 
-```bash
-npm install -g @steipete/bird
-# or
-pnpm add -g @steipete/bird
-# or
-bun add -g @steipete/bird
+bird is not published to npm. Install it from a clone (needs Bun, and Node.js 22 or newer to run it):
 
-# one-shot (no install)
-bunx @steipete/bird whoami
+```bash
+git clone https://github.com/edxeth/bird.git
+cd bird
+bun install
+bun run build:dist
+bun link   # puts `bird` on your PATH (~/.bun/bin), pointing at this clone
 ```
 
-Homebrew (macOS, prebuilt Bun binary):
+Update: `git pull && bun install && bun run build:dist`.
+
+### Agent skill
+
+`skills/bird` is a small skill that points an AI agent to `bird --help` and keeps it to read commands. Link it into your agent's skills folder:
 
 ```bash
-brew install steipete/tap/bird
+ln -s "$PWD/skills/bird" ~/.pi/agent/skills/bird   # pi
+ln -s "$PWD/skills/bird" ~/.claude/skills/bird     # Claude Code
 ```
 
 ## Quickstart
