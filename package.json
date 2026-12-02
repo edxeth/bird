@@ -1,7 +1,7 @@
 {
   "name": "@edxeth/bird",
   "private": true,
-  "version": "0.10.0",
+  "version": "0.11.0",
   "description": "Read X (Twitter) from the command line: posts, threads, replies, profiles, search, bookmarks, lists.",
   "type": "module",
   "main": "dist/index.js",
