@@ -1,4 +1,4 @@
-import { takePageItems } from './paginate-cursor.js';
+import { ALL_ITEMS, createCursorTrail, type ItemLimit, parseRunLimits, takePageItems } from './paginate-cursor.js';
 import type { AbstractConstructor, Mixin, TwitterClientBase } from './twitter-client-base.js';
 import { TWITTER_API_BASE } from './twitter-client-constants.js';
 import { buildSearchFeatures } from './twitter-client-features.js';
@@ -53,6 +53,7 @@ export interface SearchFetchOptions {
 
 /** Options for paged search methods */
 export interface SearchPaginationOptions extends SearchFetchOptions {
+  /** Stop after this many pages (a positive integer) */
   maxPages?: number;
   /** Starting cursor for pagination (resume from previous fetch) */
   cursor?: string;
@@ -60,17 +61,21 @@ export interface SearchPaginationOptions extends SearchFetchOptions {
 
 /** Options for paged people search */
 export interface SearchUsersPaginationOptions {
+  /** Stop after this many pages (a positive integer) */
   maxPages?: number;
   /** Starting cursor for pagination (resume from previous fetch) */
   cursor?: string;
 }
 
 export interface TwitterClientSearchMethods {
-  /** At most `count` results; when `count` cuts a page, nextCursor fetches it again (see SearchResult.limitCutPage). */
-  search(query: string, count?: number, options?: SearchFetchOptions): Promise<SearchResult>;
+  /**
+   * At most `count` results (a positive integer), from `options.cursor` when given; when `count` cuts a page,
+   * nextCursor fetches it again (see SearchResult.limitCutPage).
+   */
+  search(query: string, count?: number, options?: SearchPaginationOptions): Promise<SearchResult>;
   getAllSearchResults(query: string, options?: SearchPaginationOptions): Promise<SearchResult>;
-  /** Search for user profiles (the "People" tab) */
-  searchUsers(query: string, count?: number): Promise<SearchUsersResult>;
+  /** Search for user profiles (the "People" tab): at most `count`, from `options.cursor` when given */
+  searchUsers(query: string, count?: number, options?: SearchUsersPaginationOptions): Promise<SearchUsersResult>;
   getAllSearchUsers(query: string, options?: SearchUsersPaginationOptions): Promise<SearchUsersResult>;
 }
 
@@ -140,7 +145,7 @@ export function withSearch<TBase extends AbstractConstructor<TwitterClientBase>>
     /**
      * Search for tweets matching a query
      */
-    async search(query: string, count = 20, options: SearchFetchOptions = {}): Promise<SearchResult> {
+    async search(query: string, count = 20, options: SearchPaginationOptions = {}): Promise<SearchResult> {
       return this.searchTweetsPaged(query, count, options);
     }
 
@@ -148,26 +153,30 @@ export function withSearch<TBase extends AbstractConstructor<TwitterClientBase>>
      * Get all search results (paged)
      */
     async getAllSearchResults(query: string, options?: SearchPaginationOptions): Promise<SearchResult> {
-      return this.searchTweetsPaged(query, Number.POSITIVE_INFINITY, options);
+      return this.searchTweetsPaged(query, ALL_ITEMS, options);
     }
 
     /**
      * Search for user profiles matching a query (the "People" tab)
      */
-    async searchUsers(query: string, count = 20): Promise<SearchUsersResult> {
-      return this.searchUsersPaged(query, count, {});
+    async searchUsers(
+      query: string,
+      count = 20,
+      options: SearchUsersPaginationOptions = {},
+    ): Promise<SearchUsersResult> {
+      return this.searchUsersPaged(query, count, options);
     }
 
     /**
      * Get all people search results (paged)
      */
     async getAllSearchUsers(query: string, options: SearchUsersPaginationOptions = {}): Promise<SearchUsersResult> {
-      return this.searchUsersPaged(query, Number.POSITIVE_INFINITY, options);
+      return this.searchUsersPaged(query, ALL_ITEMS, options);
     }
 
     private async searchTweetsPaged(
       query: string,
-      limit: number,
+      limit: ItemLimit,
       options: SearchPaginationOptions = {},
     ): Promise<SearchResult> {
       const { includeRaw = false, type = 'latest', maxPages, cursor } = options;
@@ -188,7 +197,7 @@ export function withSearch<TBase extends AbstractConstructor<TwitterClientBase>>
 
     private async searchUsersPaged(
       query: string,
-      limit: number,
+      limit: ItemLimit,
       options: SearchUsersPaginationOptions,
     ): Promise<SearchUsersResult> {
       const result = await this.searchTimelinePaged<TwitterUser>(searchRequestFor(query, 'people'), limit, {
@@ -203,7 +212,7 @@ export function withSearch<TBase extends AbstractConstructor<TwitterClientBase>>
 
     private async searchTimelinePaged<T extends { id: string }>(
       request: { rawQuery: string; product: string },
-      limit: number,
+      itemLimit: ItemLimit,
       options: {
         maxPages?: number;
         cursor?: string;
@@ -218,6 +227,12 @@ export function withSearch<TBase extends AbstractConstructor<TwitterClientBase>>
       let nextCursor: string | undefined;
       let pagesFetched = 0;
       const { maxPages, parseItems } = options;
+      const limits = parseRunLimits(itemLimit, maxPages);
+      if (!limits.ok) {
+        return { success: false, error: limits.error };
+      }
+      const { limit } = limits;
+      const trail = createCursorTrail(cursor);
 
       const fetchPage = async (pageCount: number, pageCursor?: string) => {
         let lastError: string | undefined;
@@ -318,9 +333,8 @@ export function withSearch<TBase extends AbstractConstructor<TwitterClientBase>>
         return { success: false as const, error: firstAttempt.error };
       };
 
-      const unlimited = limit === Number.POSITIVE_INFINITY;
-      while (unlimited || items.length < limit) {
-        const pageCount = unlimited ? pageSize : Math.min(pageSize, limit - items.length);
+      while (items.length < limit) {
+        const pageCount = Math.min(pageSize, limit - items.length);
         const page = await fetchWithRefresh(pageCount, cursor);
         if (!page.success) {
           return { success: false, error: page.error };
@@ -333,17 +347,16 @@ export function withSearch<TBase extends AbstractConstructor<TwitterClientBase>>
           return { success: true, items, nextCursor: cursor, limitCutPage: true };
         }
 
-        const pageCursor = page.cursor;
-        if (!pageCursor || pageCursor === cursor || page.items.length === 0 || added === 0) {
+        const step = trail.advance(page.cursor, added);
+        if (step.done) {
           nextCursor = undefined;
           break;
         }
-        if (maxPages && pagesFetched >= maxPages) {
-          nextCursor = pageCursor;
+        nextCursor = step.cursor;
+        if (step.stalled || (maxPages !== undefined && pagesFetched >= maxPages)) {
           break;
         }
-        cursor = pageCursor;
-        nextCursor = pageCursor;
+        cursor = step.cursor;
       }
 
       return { success: true, items, nextCursor };

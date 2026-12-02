@@ -150,12 +150,19 @@ export function resolveTweetOutputFormat(opts: {
 
 // Characters a YAML double-quoted scalar must not hold literally (outside YAML's printable set),
 // plus NEL, line/paragraph separators and BOM, which YAML 1.1 parsers treat as breaks or markers.
-// JSON.stringify already escapes C0 controls, quotes, backslashes and lone surrogates.
+// JSON.stringify already escapes C0 controls, quotes and backslashes.
 const YAML_UNSAFE_REGEX = /[\u007f-\u009f\u2028\u2029\ufeff\ufffe\uffff]/g;
+// A UTF-16 surrogate that is not part of a pair. YAML can neither hold it literally nor as a \u escape
+// (libyaml rejects "\ud800" as an invalid Unicode escape), so it becomes U+FFFD.
+const UNPAIRED_SURROGATE_REGEX = /[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]/g;
 
-/** Quotes a string as a YAML double-quoted scalar on one line. The result is also valid JSON. */
+/**
+ * Quotes a string as a YAML double-quoted scalar on one line. The result is also valid JSON.
+ * Unpaired surrogates are replaced with U+FFFD, so a YAML parser reads back the input exactly when it is
+ * well-formed Unicode, and the input with U+FFFD for each unpaired surrogate otherwise.
+ */
 export function yamlString(value: string): string {
-  return JSON.stringify(value).replace(
+  return JSON.stringify(value.replace(UNPAIRED_SURROGATE_REGEX, '\ufffd')).replace(
     YAML_UNSAFE_REGEX,
     (char) => `\\u${char.charCodeAt(0).toString(16).padStart(4, '0')}`,
   );
@@ -164,8 +171,87 @@ export function yamlString(value: string): string {
 const URL_NEEDS_BRACKETS_REGEX = /[\s()<>]/;
 const MARKDOWN_INLINE_SPECIAL_REGEX = /[\\`*_[\]<>#|~]/g;
 
+const LINE_BREAK_REGEX = /[ \t]*\n[ \t]*/g;
+
+/** A one-line field (a name, an article title): a line break would let it end bird's heading and start a block. */
 function escapeMarkdownInline(value: string): string {
-  return value.replace(MARKDOWN_INLINE_SPECIAL_REGEX, (char) => `\\${char}`);
+  return escapeDelimiterPairs(
+    value.replace(LINE_BREAK_REGEX, ' ').replace(MARKDOWN_INLINE_SPECIAL_REGEX, (char) => `\\${char}`),
+  );
+}
+
+// Obsidian opens a comment with %% and a math block with $$; both can run over the following lines and blocks.
+const OBSIDIAN_DELIMITER_PAIR_REGEX = /%%|\$\$/g;
+
+function escapeDelimiterPairs(value: string): string {
+  return value.replace(OBSIDIAN_DELIMITER_PAIR_REGEX, (pair) => `\\${pair[0]}\\${pair[1]}`);
+}
+
+// In post text: backslashes (so escapes cannot be undone), backticks (code spans, and Dataview inline queries in
+// Obsidian), square brackets (Markdown links and images, reference definitions, footnotes, Obsidian wikilinks and
+// ![[embeds]]) and a < that could open an HTML tag, comment or autolink. Other punctuation stays readable as is.
+const POST_TEXT_SPECIAL_REGEX = /[\\`[\]]|<(?=[A-Za-z/!?])/g;
+// Line starts that open a block which can take over the lines after it: an ATX heading (# to ###### and a space or
+// the line end), a blockquote (>), a ~~~ code fence (a backtick fence is escaped above), and a line of only -, =, *
+// or _ (and spaces), which is a thematic break or a setext heading underline, and as --- a YAML document marker.
+// Up to three spaces may come first. Only the first marker character is escaped, which is enough to make the line a
+// paragraph line. List markers and #tags stay as they are: they cannot reach past the post.
+const BLOCK_START_REGEX = /^( {0,3})(#(?=#{0,5}(?:[ \t]|$))|>|~|([-=*_])(?=[ \t]*(?:\3[ \t]*)*$))/gm;
+
+/**
+ * Post text written by someone else, escaped so that Markdown and Obsidian show it as literal text and it cannot open
+ * a block around the output bird writes after it. Expects text without control characters (see stripControlChars):
+ * removing a character after escaping could join the parts of a tag again.
+ */
+function escapePostText(value: string): string {
+  return escapeDelimiterPairs(
+    value
+      .replace(POST_TEXT_SPECIAL_REGEX, (char) => `\\${char}`)
+      .replace(
+        BLOCK_START_REGEX,
+        (_match, indent: string, marker: string) => `${indent}\\${marker[0]}${marker.slice(1)}`,
+      ),
+  );
+}
+
+/**
+ * C0 and C1 control characters except tab and line feed: ESC and CSI start terminal escape sequences, and a
+ * carriage return can overwrite a line on a terminal.
+ */
+function isTerminalControlChar(char: string): boolean {
+  const code = char.charCodeAt(0);
+  return (code < 0x20 && char !== '\t' && char !== '\n') || (code >= 0x7f && code <= 0x9f);
+}
+
+export function stripControlChars(value: string): string {
+  return Array.from(value)
+    .filter((char) => !isTerminalControlChar(char))
+    .join('');
+}
+
+/** A copy of a post whose text fields (written by other people) hold no terminal control characters. */
+export function sanitizeTweetForTerminal(tweet: TweetData): TweetData {
+  return {
+    ...tweet,
+    id: stripControlChars(tweet.id),
+    createdAt: tweet.createdAt === undefined ? undefined : stripControlChars(tweet.createdAt),
+    text: stripControlChars(tweet.text),
+    author: { username: stripControlChars(tweet.author.username), name: stripControlChars(tweet.author.name) },
+    article: tweet.article
+      ? {
+          ...tweet.article,
+          title: stripControlChars(tweet.article.title),
+          previewText:
+            tweet.article.previewText === undefined ? undefined : stripControlChars(tweet.article.previewText),
+        }
+      : undefined,
+    media: tweet.media?.map((m) => ({
+      ...m,
+      url: stripControlChars(m.url),
+      videoUrl: m.videoUrl === undefined ? undefined : stripControlChars(m.videoUrl),
+    })),
+    quotedTweet: tweet.quotedTweet ? sanitizeTweetForTerminal(tweet.quotedTweet) : undefined,
+  };
 }
 
 function markdownUrl(url: string): string {
@@ -212,7 +298,8 @@ function articleBlocks(text: string, article: NonNullable<TweetData['article']>)
   }
   const blocks = [`**Article: ${escapeMarkdownInline(content.title)}**`];
   if (content.summary) {
-    blocks.push(content.summary);
+    // A preview or a post intro: plain text, unlike an article body.
+    blocks.push(escapePostText(content.summary));
   }
   return blocks;
 }
@@ -223,7 +310,7 @@ function renderTweetMarkdown(tweet: TweetData, heading: string): string {
   if (tweet.article) {
     blocks.push(...articleBlocks(tweet.text, tweet.article));
   } else if (tweet.text) {
-    blocks.push(tweet.text);
+    blocks.push(escapePostText(tweet.text));
   }
 
   if (tweet.media && tweet.media.length > 0) {
@@ -258,10 +345,17 @@ function renderTweetMarkdown(tweet: TweetData, heading: string): string {
   if (tweet.createdAt) {
     meta.push(`- Date: ${isoDate(tweet.createdAt)}`);
   }
-  if (tweet.likeCount !== undefined || tweet.retweetCount !== undefined || tweet.replyCount !== undefined) {
-    meta.push(
-      `- Likes: ${tweet.likeCount ?? 0} · Retweets: ${tweet.retweetCount ?? 0} · Replies: ${tweet.replyCount ?? 0}`,
-    );
+  // Only the counts X sent; a missing count is unknown, not zero.
+  const counts: Array<[label: string, count: number | undefined]> = [
+    ['Likes', tweet.likeCount],
+    ['Retweets', tweet.retweetCount],
+    ['Replies', tweet.replyCount],
+  ];
+  const stats = counts.flatMap(([label, count]) =>
+    typeof count === 'number' && Number.isFinite(count) ? [`${label}: ${count}`] : [],
+  );
+  if (stats.length > 0) {
+    meta.push(`- ${stats.join(' · ')}`);
   }
   meta.push(`- Link: <${tweetPermalink(tweet)}>`);
   blocks.push(meta.join('\n'));
@@ -312,18 +406,18 @@ function obsidianFrontmatter(tweets: TweetData[]): string {
 }
 
 /**
- * Renders posts as Markdown: a heading with author and handle, the text (article bodies are
- * already Markdown), media links, the quoted post as a blockquote, then date, stats and link.
- * With obsidian, the document starts with YAML frontmatter.
+ * Renders posts as Markdown: a heading with author and handle, the text, media links, the quoted post as a
+ * blockquote, then date, the stats X sent and link. Post text is escaped so that it stays literal text and opens no
+ * block around bird's own lines; article bodies are already Markdown and are kept. Control characters such as ESC are
+ * removed from every field before it is escaped. With obsidian, the document starts with YAML frontmatter.
  */
 export function formatTweetsMarkdown(tweets: TweetData[], options: { obsidian?: boolean } = {}): string {
-  const body = tweets
+  const clean = tweets.map(sanitizeTweetForTerminal);
+  const body = clean
     .map((tweet) =>
       renderTweetMarkdown(tweet, `### ${escapeMarkdownInline(tweet.author.name)} (@${tweet.author.username})`),
     )
     .join('\n\n---\n\n');
-  if (!options.obsidian) {
-    return body;
-  }
-  return `${obsidianFrontmatter(tweets)}\n\n${body}`;
+  // yamlString escapes control characters itself, so the frontmatter keeps the fields as X sent them.
+  return options.obsidian ? `${obsidianFrontmatter(tweets)}\n\n${body}` : body;
 }

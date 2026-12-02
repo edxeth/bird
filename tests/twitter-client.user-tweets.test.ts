@@ -320,6 +320,47 @@ describe('TwitterClient getUserTweetsPaged', () => {
     expect(mockFetch).not.toHaveBeenCalled();
   });
 
+  // F6: NaN or fractional numbers used to slip past the page cap and the limit; they are rejected before any request.
+  it.each([
+    ['limit 1.5', 1.5, undefined, 'Invalid limit: 1.5'],
+    ['limit NaN', Number.NaN, undefined, 'Invalid limit: NaN'],
+    ['maxPages NaN', 20, Number.NaN, 'Invalid maxPages: NaN'],
+    ['maxPages -2', 20, -2, 'Invalid maxPages: -2'],
+  ])('rejects %s without a request', async (_name, limit, maxPages, message) => {
+    const client = new TwitterClient({ cookies: validCookies });
+    const result = await client.getUserTweetsPaged('12345', limit, { maxPages, pageDelayMs: 0 });
+
+    expect(result.success).toBe(false);
+    expect(result.error).toContain(message);
+    expect(mockFetch).not.toHaveBeenCalled();
+  });
+
+  // F2: a page of only already-read posts is not the end while the cursor advances.
+  it('reads on past a duplicate-only page while the cursor advances', async () => {
+    mockFetch
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        json: async () => makeTimelineResponse([makeTweetResult('1', 'a')], 'c2'),
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        json: async () => makeTimelineResponse([makeTweetResult('1', 'a')], 'c3'),
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        json: async () => makeTimelineResponse([makeTweetResult('2', 'b')]),
+      });
+
+    const client = new TwitterClient({ cookies: validCookies });
+    const result = await client.getUserTweetsPaged('12345', 50, { pageDelayMs: 0 });
+
+    expect(result.tweets?.map((tweet) => tweet.id)).toEqual(['1', '2']);
+    expect(result.nextCursor).toBeUndefined();
+  });
+
   it('fetches multiple pages with cursor', async () => {
     mockFetch
       .mockResolvedValueOnce({
@@ -693,6 +734,68 @@ describe('TwitterClient searchUserTweets', () => {
 
     expect(result.success).toBe(false);
     expect(result.error).toContain('"2024-02-30"');
+    expect(mockFetch).not.toHaveBeenCalled();
+  });
+
+  // F2 regression: a page of only already-read posts is not the end while the cursor advances.
+  it('reads on past a duplicate-only page while the cursor advances', async () => {
+    const pages: Record<string, ReturnType<typeof makeSearchResponse>> = {
+      start: makeSearchResponse(['1'], 'C2'),
+      C2: makeSearchResponse(['1'], 'C3'),
+      C3: makeSearchResponse(['2']),
+    };
+    mockFetch.mockImplementation(async (url: string) => pages[rawQueryOf([url]).cursor ?? 'start']);
+
+    const client = new TwitterClient({ cookies: validCookies });
+    const result = await client.searchUserTweets('alpha', 4, { since: '2024-01-01', pageDelayMs: 0 });
+
+    expect(result.tweets?.map((tweet) => tweet.id)).toEqual(['1', '2']);
+    expect(result.nextCursor).toBeUndefined();
+  });
+
+  // F2: when the page budget ends on a page that added nothing, the advancing cursor is returned, never none.
+  it('returns the advancing cursor when maxPages ends on a duplicate-only page', async () => {
+    mockFetch
+      .mockResolvedValueOnce(makeSearchResponse(['1'], 'C2'))
+      .mockResolvedValueOnce(makeSearchResponse(['1'], 'C3'));
+
+    const client = new TwitterClient({ cookies: validCookies });
+    const result = await client.searchUserTweets('alpha', 4, { since: '2024-01-01', maxPages: 2, pageDelayMs: 0 });
+
+    expect(result.tweets?.map((tweet) => tweet.id)).toEqual(['1']);
+    expect(result.nextCursor).toBe('C3');
+  });
+
+  // F2: cycle protection stays: a cursor that comes back ends the run without a cursor and without refetching.
+  it('stops without a cursor when the cursor cycles back to one already read', async () => {
+    const pages: Record<string, ReturnType<typeof makeSearchResponse>> = {
+      start: makeSearchResponse(['1'], 'A'),
+      A: makeSearchResponse(['2'], 'B'),
+      B: makeSearchResponse(['3'], 'A'),
+    };
+    mockFetch.mockImplementation(async (url: string) => pages[rawQueryOf([url]).cursor ?? 'start']);
+
+    const client = new TwitterClient({ cookies: validCookies });
+    const result = await client.searchUserTweets('alpha', 10, { since: '2024-01-01', pageDelayMs: 0 });
+
+    expect(result.tweets?.map((tweet) => tweet.id)).toEqual(['1', '2', '3']);
+    expect(result.nextCursor).toBeUndefined();
+    expect(mockFetch).toHaveBeenCalledTimes(3);
+  });
+
+  // F6: a limit or page cap that is not a safe positive integer is rejected before any request, naming the value.
+  it.each([
+    ['limit 1.5', 1.5, undefined, 'Invalid limit: 1.5'],
+    ['limit -1', -1, undefined, 'Invalid limit: -1'],
+    ['limit Infinity', Number.POSITIVE_INFINITY, undefined, 'Invalid limit: Infinity'],
+    ['maxPages NaN', 101, Number.NaN, 'Invalid maxPages: NaN'],
+    ['maxPages 0.5', 10, 0.5, 'Invalid maxPages: 0.5'],
+  ])('rejects %s without a request', async (_name, limit, maxPages, message) => {
+    const client = new TwitterClient({ cookies: validCookies });
+    const result = await client.searchUserTweets('alpha', limit, { since: '2024-01-01', maxPages, pageDelayMs: 0 });
+
+    expect(result.success).toBe(false);
+    expect(result.error).toContain(message);
     expect(mockFetch).not.toHaveBeenCalled();
   });
 

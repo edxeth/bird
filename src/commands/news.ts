@@ -1,5 +1,6 @@
 import type { Command } from 'commander';
 import type { CliContext } from '../cli/shared.js';
+import { sanitizeTweetForTerminal, stripControlChars } from '../lib/output.js';
 import { TwitterClient } from '../lib/twitter-client.js';
 import type { ExploreTab, NewsItem } from '../lib/twitter-client-news.js';
 
@@ -11,6 +12,19 @@ function formatPostCount(count: number): string {
     return `${(count / 1_000).toFixed(1)}K`;
   }
   return String(count);
+}
+
+function sanitizeNewsItemForTerminal(item: NewsItem): NewsItem {
+  const strip = (value: string | undefined) => (value === undefined ? undefined : stripControlChars(value));
+  return {
+    ...item,
+    headline: stripControlChars(item.headline),
+    category: strip(item.category),
+    description: strip(item.description),
+    timeAgo: strip(item.timeAgo),
+    url: strip(item.url),
+    tweets: item.tweets?.map(sanitizeTweetForTerminal),
+  };
 }
 
 function printNewsItems(
@@ -28,7 +42,8 @@ function printNewsItems(
     return;
   }
 
-  for (const item of items) {
+  // Headlines, descriptions and posts come from X and other people: no terminal control characters.
+  for (const item of items.map(sanitizeNewsItemForTerminal)) {
     const categoryLabel = item.category ? `[${item.category}]` : '';
     console.log(`\n${ctx.colors.accent(categoryLabel)} ${ctx.colors.command(item.headline)}`);
 

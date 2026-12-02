@@ -78,13 +78,13 @@ export function registerReadCommands(program: Command, ctx: CliContext): void {
         const opts = program.opts();
         const timeoutMs = ctx.resolveTimeoutFromOptions(opts);
         const quoteDepth = ctx.resolveQuoteDepthFromOptions(opts);
-        const tweetId = await resolveTweetIdOrExit(ctx, tweetIdOrUrl, timeoutMs);
-
+        // Flags first: a t.co link is resolved with a request, and an invalid flag must fail before any request.
         const pagination = parsePaginationFlags(cmdOpts, { maxPagesImpliesPagination: true, includeDelay: true });
         if (!pagination.ok) {
           console.error(`${ctx.p('err')}${pagination.error}`);
           process.exit(1);
         }
+        const tweetId = await resolveTweetIdOrExit(ctx, tweetIdOrUrl, timeoutMs);
 
         const { cookies, warnings } = await ctx.resolveCredentialsFromOptions(opts);
 
@@ -109,19 +109,13 @@ export function registerReadCommands(program: Command, ctx: CliContext): void {
             })
           : await client.getReplies(tweetId, { includeRaw });
 
-        const isJson = Boolean(cmdOpts.json || cmdOpts.jsonFull);
         if (result.tweets) {
           ctx.printTweetsResult(result, {
             format: resolveTweetOutputFormat(cmdOpts),
             usePagination: pagination.usePagination,
             emptyMessage: 'No replies found.',
-            printsOwnCursorHint: true,
+            startCursor: pagination.cursor,
           });
-
-          // Show pagination hint if there's more
-          if (result.nextCursor && !isJson) {
-            console.error(`${ctx.p('info')}More replies available. Use --cursor "${result.nextCursor}" to continue.`);
-          }
         }
 
         if (!result.success) {
@@ -158,13 +152,13 @@ export function registerReadCommands(program: Command, ctx: CliContext): void {
         const opts = program.opts();
         const timeoutMs = ctx.resolveTimeoutFromOptions(opts);
         const quoteDepth = ctx.resolveQuoteDepthFromOptions(opts);
-        const tweetId = await resolveTweetIdOrExit(ctx, tweetIdOrUrl, timeoutMs);
-
+        // Flags first: a t.co link is resolved with a request, and an invalid flag must fail before any request.
         const pagination = parsePaginationFlags(cmdOpts, { maxPagesImpliesPagination: true, includeDelay: true });
         if (!pagination.ok) {
           console.error(`${ctx.p('err')}${pagination.error}`);
           process.exit(1);
         }
+        const tweetId = await resolveTweetIdOrExit(ctx, tweetIdOrUrl, timeoutMs);
 
         const { cookies, warnings } = await ctx.resolveCredentialsFromOptions(opts);
 
@@ -189,21 +183,13 @@ export function registerReadCommands(program: Command, ctx: CliContext): void {
             })
           : await client.getThread(tweetId, { includeRaw });
 
-        const isJson = Boolean(cmdOpts.json || cmdOpts.jsonFull);
         if (result.tweets) {
           ctx.printTweetsResult(result, {
             format: resolveTweetOutputFormat(cmdOpts),
             usePagination: pagination.usePagination,
             emptyMessage: 'No thread tweets found.',
-            printsOwnCursorHint: true,
+            startCursor: pagination.cursor,
           });
-
-          // Show pagination hint if there's more
-          if (result.nextCursor && !isJson) {
-            console.error(
-              `${ctx.p('info')}More thread tweets available. Use --cursor "${result.nextCursor}" to continue.`,
-            );
-          }
         }
 
         if (!result.success) {

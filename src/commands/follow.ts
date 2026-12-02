@@ -1,6 +1,7 @@
 import type { Command } from 'commander';
 import type { CliContext } from '../cli/shared.js';
 import { normalizeHandle } from '../lib/normalize-handle.js';
+import { stripControlChars } from '../lib/output.js';
 import { TwitterClient } from '../lib/twitter-client.js';
 
 const ONLY_DIGITS_REGEX = /^\d+$/;
@@ -18,7 +19,11 @@ async function resolveUserId(
   if (handle) {
     const lookup = await client.getUserIdByUsername(handle);
     if (lookup.success && lookup.userId) {
-      return { userId: lookup.userId, username: lookup.username };
+      // The handle comes from X's response and is printed: no terminal control characters.
+      return {
+        userId: lookup.userId,
+        username: lookup.username === undefined ? undefined : stripControlChars(lookup.username),
+      };
     }
     if (!isNumeric) {
       console.error(`${ctx.p('err')}Failed to find user @${handle}: ${lookup.error ?? 'Unknown error'}`);
@@ -66,7 +71,7 @@ export function registerFollowCommands(program: Command, ctx: CliContext): void 
 
       const result = await client.follow(userId);
       if (result.success) {
-        const finalName = result.username ? `@${result.username}` : displayName;
+        const finalName = result.username ? `@${stripControlChars(result.username)}` : displayName;
         console.log(`${ctx.p('ok')}Now following ${finalName}`);
       } else {
         console.error(`${ctx.p('err')}Failed to follow ${displayName}: ${result.error}`);
@@ -105,7 +110,7 @@ export function registerFollowCommands(program: Command, ctx: CliContext): void 
 
       const result = await client.unfollow(userId);
       if (result.success) {
-        const finalName = result.username ? `@${result.username}` : displayName;
+        const finalName = result.username ? `@${stripControlChars(result.username)}` : displayName;
         console.log(`${ctx.p('ok')}Unfollowed ${finalName}`);
       } else {
         console.error(`${ctx.p('err')}Failed to unfollow ${displayName}: ${result.error}`);

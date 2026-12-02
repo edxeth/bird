@@ -5,6 +5,9 @@ export type PaginationCmdOpts = {
   delay?: string;
 };
 
+const DIGITS_ONLY = /^\d+$/;
+
+/** A positive whole number flag; "1.5", "1e3", "10abc", "0", "-1" and values past Number.MAX_SAFE_INTEGER are rejected. */
 export function parsePositiveIntFlag(
   raw: string | undefined,
   flagName: string,
@@ -12,11 +15,24 @@ export function parsePositiveIntFlag(
   if (raw === undefined) {
     return { ok: true, value: undefined };
   }
-  const value = Number.parseInt(raw, 10);
-  if (!Number.isFinite(value) || value <= 0) {
-    return { ok: false, error: `Invalid ${flagName}. Expected a positive integer.` };
+  const trimmed = raw.trim();
+  const value = DIGITS_ONLY.test(trimmed) ? Number(trimmed) : Number.NaN;
+  if (!Number.isSafeInteger(value) || value <= 0) {
+    return { ok: false, error: `Invalid ${flagName}. Expected a positive integer. Got ${JSON.stringify(raw)}.` };
   }
   return { ok: true, value };
+}
+
+/** `-n, --count`: a positive whole number (see parsePositiveIntFlag), `defaultValue` when the flag is absent. */
+export function parseCountFlag(
+  raw: string | undefined,
+  defaultValue: number,
+): { ok: true; value: number } | { ok: false; error: string } {
+  const parsed = parsePositiveIntFlag(raw, '--count');
+  if (!parsed.ok) {
+    return parsed;
+  }
+  return { ok: true, value: parsed.value ?? defaultValue };
 }
 
 export function parseNonNegativeIntFlag(
@@ -41,7 +57,13 @@ export function parsePaginationFlags(
 ):
   | {
       ok: true;
+      /** JSON output carries nextCursor: --all, --cursor (or --max-pages where it implies pagination). */
       usePagination: boolean;
+      /**
+       * Read every page, not up to -n: --all (or --max-pages without --cursor where it implies pagination), still
+       * bounded by --max-pages. --cursor without --all reads up to -n, and --max-pages next to it caps that read.
+       */
+      unbounded: boolean;
       maxPages?: number;
       cursor?: string;
       pageDelayMs?: number;
@@ -56,9 +78,9 @@ export function parsePaginationFlags(
     return maxPages;
   }
 
-  const usePagination = Boolean(
-    cmdOpts.all || cmdOpts.cursor || (maxPagesImpliesPagination && maxPages.value !== undefined),
-  );
+  const maxPagesPaginates = maxPagesImpliesPagination && maxPages.value !== undefined;
+  const unbounded = Boolean(cmdOpts.all || (maxPagesPaginates && !cmdOpts.cursor));
+  const usePagination = Boolean(cmdOpts.all || maxPagesPaginates || cmdOpts.cursor);
 
   let pageDelayMs: number | undefined;
   if (includeDelay) {
@@ -72,6 +94,7 @@ export function parsePaginationFlags(
   return {
     ok: true,
     usePagination,
+    unbounded,
     maxPages: maxPages.value,
     cursor: cmdOpts.cursor,
     pageDelayMs,

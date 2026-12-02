@@ -17,6 +17,16 @@ import type { GraphqlTweetResult, TweetData } from '../src/lib/twitter-client-ty
 import { mapTweetResult } from '../src/lib/twitter-client-utils.js';
 import { validCookies } from './twitter-client-fixtures.js';
 
+const STATS_LINE_REGEX = /^- (?:Likes|Retweets|Replies)/gm;
+const ANY_STAT_REGEX = /Likes|Retweets|Replies/;
+// A < that opens one of these tags without a backslash before it.
+const UNESCAPED_TAG_REGEX = /(^|[^\\])<(mark|img|b)\b/;
+// Code points of C0 controls other than tab and line feed, DEL and C1 controls.
+const controlCodePoints = (value: string) =>
+  Array.from(value, (char) => char.codePointAt(0) ?? 0).filter(
+    (code) => (code < 0x20 && code !== 0x09 && code !== 0x0a) || (code >= 0x7f && code <= 0x9f),
+  );
+
 describe('output', () => {
   it('defaults to emoji + color + hyperlinks on TTY', () => {
     const cfg = resolveOutputConfigFromArgv([], {}, true);
@@ -403,6 +413,159 @@ describe('markdown output', () => {
     });
   });
 
+  // F3: post text written by others stays literal text; it cannot embed vault notes, load images, link or inject HTML.
+  it('escapes Obsidian embeds, wikilinks, Markdown links and images, HTML and code spans in post text', () => {
+    const post: TweetData = {
+      id: '7',
+      text: 'see ![[Secret note]] and [[Other]]\n![pixel](https://track.example/p.png) [site](https://evil.example)\n<img src=x onerror=alert(1)> <!-- hidden --> <https://auto.example>\n`= this.file.name` and a\\[b] 1 < 2 & #tag *kept*',
+      author: { username: 'mallory', name: 'Mallory' },
+    };
+    expect(formatTweetsMarkdown([post])).toBe(
+      [
+        '### Mallory (@mallory)',
+        '',
+        'see !\\[\\[Secret note\\]\\] and \\[\\[Other\\]\\]',
+        '!\\[pixel\\](https://track.example/p.png) \\[site\\](https://evil.example)',
+        '\\<img src=x onerror=alert(1)> \\<!-- hidden --> \\<https://auto.example>',
+        '\\`= this.file.name\\` and a\\\\\\[b\\] 1 < 2 & #tag *kept*',
+        '',
+        '- Link: <https://x.com/mallory/status/7>',
+      ].join('\n'),
+    );
+  });
+
+  // F3: the same holds for quoted posts and article previews, while bird's own markup and article bodies stay Markdown.
+  it('escapes quoted post text and article previews but keeps article bodies and generated links', () => {
+    const post: TweetData = {
+      id: '8',
+      text: 'My Title\n\n## Section\n\n[Link: https://a.example] ![[kept body]]',
+      author: { username: 'carol', name: 'Carol' },
+      article: { title: 'My Title' },
+      media: [{ type: 'photo', url: 'https://img/test.jpg' }],
+      quotedTweet: {
+        id: '9',
+        text: 'quoted ![[note]]',
+        author: { username: 'dave', name: 'Dave' },
+        article: { title: 'Other', previewText: 'preview [x](https://p.example)' },
+      },
+    };
+    const markdown = formatTweetsMarkdown([post]);
+    expect(markdown).toContain('My Title\n\n## Section\n\n[Link: https://a.example] ![[kept body]]');
+    expect(markdown).toContain('![photo](https://img/test.jpg)');
+    expect(markdown).toContain('> quoted !\\[\\[note\\]\\]');
+    const preview = formatTweetsMarkdown([{ ...post.quotedTweet, text: 'Other' } as TweetData]);
+    expect(preview).toContain('**Article: Other**\n\npreview \\[x\\](https://p.example)');
+  });
+
+  // F3: terminal control characters (ESC, CSI, carriage return, C1) never reach the Markdown or Obsidian output.
+  it('removes terminal control characters from post text, article bodies and names', () => {
+    const post: TweetData = {
+      id: '10',
+      text: 'Title\n\nbody \u001b[31mred\u001b]8;;https://e.example\u0007x\r\u009b2J end\ttab',
+      author: { username: 'eve', name: 'Eve\u001b[2J' },
+      article: { title: 'Title' },
+      quotedTweet: { id: '11', text: 'q\u001b[1mbold', author: { username: 'bob', name: 'Bob' } },
+    };
+    for (const markdown of [formatTweetsMarkdown([post]), formatTweetsMarkdown([post], { obsidian: true })]) {
+      expect(controlCodePoints(markdown)).toEqual([]);
+      expect(markdown).toContain('body [31mred]8;;https://e.examplex2J end\ttab');
+      expect(markdown).toContain('> q\\[1mbold');
+      expect(markdown).toContain('### Eve\\[2J (@eve)');
+    }
+  });
+
+  // Review round 2 F3: control characters are removed from each field before it is escaped, so a character between
+  // < and a tag name cannot hide the tag from the escaper and then vanish, leaving active HTML.
+  it('does not turn a control character inside a tag into active HTML', () => {
+    const post: TweetData = {
+      id: '1',
+      text: '<\rmark>note<\r/mark> <\u001bimg src=x onerror=alert(1)>',
+      author: { username: 'a', name: 'A' },
+      quotedTweet: { id: '2', text: '<\u009bb>bold', author: { username: 'b', name: 'B' } },
+    };
+    const markdown = formatTweetsMarkdown([post]);
+    expect(markdown).toContain('\n\n\\<mark>note\\</mark> \\<img src=x onerror=alert(1)>\n\n');
+    expect(markdown).toContain('> \\<b>bold');
+    expect(markdown).not.toMatch(UNESCAPED_TAG_REGEX);
+    const obsidian = formatTweetsMarkdown([post], { obsidian: true });
+    expect(obsidian).toContain('\\<mark>note\\</mark>');
+    expect(controlCodePoints(obsidian)).toEqual([]);
+  });
+
+  // Review round 2 F3: a line of another person's text cannot open a block that takes over bird's lines after it
+  // (code fence, setext heading or thematic break, YAML marker, heading, blockquote, Obsidian comment or math block),
+  // while list markers and #tags stay readable.
+  it('keeps line-start block markers in post text from opening blocks around the generated output', () => {
+    const text = [
+      '~~~',
+      '---',
+      '===',
+      '# Heading',
+      '###### six',
+      '#tag stays',
+      '> quote',
+      '   - - -',
+      '***',
+      '- list item stays',
+      '1. numbered stays',
+      '$$ x',
+      '100%% sure',
+    ].join('\n');
+    const expected = [
+      '\\~~~',
+      '\\---',
+      '\\===',
+      '\\# Heading',
+      '\\###### six',
+      '#tag stays',
+      '\\> quote',
+      '   \\- - -',
+      '\\***',
+      '- list item stays',
+      '1. numbered stays',
+      '\\$\\$ x',
+      '100\\%\\% sure',
+    ].join('\n');
+    const post: TweetData = { id: '3', text, author: { username: 'm', name: 'M' } };
+    expect(formatTweetsMarkdown([post])).toBe(`### M (@m)\n\n${expected}\n\n- Link: <https://x.com/m/status/3>`);
+    const quoting: TweetData = { id: '4', text: 'see', author: { username: 'n', name: 'N' }, quotedTweet: post };
+    expect(formatTweetsMarkdown([quoting])).toContain(
+      expected
+        .split('\n')
+        .map((line) => `> ${line}`)
+        .join('\n'),
+    );
+  });
+
+  // Review round 2 F3: a name or article title is one line; a line break in it cannot end bird's heading and start
+  // a block of its own.
+  it('keeps names and article titles on their heading line', () => {
+    const post: TweetData = {
+      id: '5',
+      text: 'body',
+      author: { username: 'eve', name: 'Eve\n---\n# x' },
+      article: { title: 'T\n~~~', previewText: 'p' },
+    };
+    const markdown = formatTweetsMarkdown([post]);
+    expect(markdown.startsWith('### Eve --- \\# x (@eve)\n\n**Article: T \\~\\~\\~**\n\nbody')).toBe(true);
+  });
+
+  // F15: a count X did not send is unknown; Markdown shows only the counts that are present, never an invented 0.
+  it.each([
+    [{ likeCount: 1 }, '- Likes: 1'],
+    [{ retweetCount: 0, replyCount: 4 }, '- Retweets: 0 · Replies: 4'],
+    [{ likeCount: 2, retweetCount: 3, replyCount: 0 }, '- Likes: 2 · Retweets: 3 · Replies: 0'],
+  ])('shows only the engagement counts that are present (%o)', (counts, line) => {
+    const markdown = formatTweetsMarkdown([{ id: '12', text: 'x', author: { username: 'a', name: 'A' }, ...counts }]);
+    expect(markdown.split('\n')).toContain(line);
+    expect(markdown.match(STATS_LINE_REGEX)).toHaveLength(1);
+  });
+
+  it('shows no stats line when no count is present', () => {
+    const markdown = formatTweetsMarkdown([{ id: '13', text: 'x', author: { username: 'a', name: 'A' } }]);
+    expect(markdown).not.toMatch(ANY_STAT_REGEX);
+  });
+
   // Requirement: Markdown never contains ANSI or OSC escapes, even when the context runs on a color TTY.
   it('printTweets in markdown format prints no escape sequences', () => {
     const ctx = createCliContext([], {}, true);
@@ -484,11 +647,21 @@ describe('markdown output', () => {
     ['DEL and C1 controls', 'a\u007fb\u0085c\u009fd', '"a\\u007fb\\u0085c\\u009fd"'],
     ['Unicode line separators', 'a\u2028b\u2029c', '"a\\u2028b\\u2029c"'],
     ['BOM and noncharacters', '\ufeffa\ufffe\uffff', '"\\ufeffa\\ufffe\\uffff"'],
-    ['lone surrogate', 'a\ud800b', '"a\\ud800b"'],
     ['emoji stays literal', 'hi 🐦', '"hi 🐦"'],
   ])('yamlString escapes %s', (_label, input, expected) => {
     expect(yamlString(input)).toBe(expected);
     expect(JSON.parse(yamlString(input))).toBe(input);
+  });
+
+  // F11: YAML cannot hold an unpaired surrogate, not even as a \u escape (libyaml rejects "\ud800"), so it becomes
+  // U+FFFD; a well-formed surrogate pair stays.
+  it.each([
+    ['lone high surrogate', 'a\ud800b', '"a\ufffdb"'],
+    ['lone low surrogate at the end', 'a\udc00', '"a\ufffd"'],
+    ['reversed pair', '\udc00\ud800', '"\ufffd\ufffd"'],
+    ['high surrogate before a pair', '\ud800\ud83d\udc26', '"\ufffd🐦"'],
+  ])('yamlString replaces an unpaired surrogate with U+FFFD (%s)', (_label, input, expected) => {
+    expect(yamlString(input)).toBe(expected);
   });
 });
 

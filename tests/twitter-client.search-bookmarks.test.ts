@@ -268,7 +268,8 @@ describe('TwitterClient search', () => {
     expect(mockFetch).toHaveBeenCalledTimes(2);
   });
 
-  it('stops paginating when the next page is empty', async () => {
+  // F2: empty pages with an advancing cursor are not the end; after a few in a row the run stops and returns that cursor.
+  it('returns the advancing cursor when pages keep adding nothing', async () => {
     const makeSearchEntry = (id: string) => ({
       content: {
         itemContent: {
@@ -332,6 +333,36 @@ describe('TwitterClient search', () => {
             },
           },
         }),
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        json: async () => ({
+          data: {
+            search_by_raw_query: {
+              search_timeline: {
+                timeline: {
+                  instructions: [{ entries: [{ content: { cursorType: 'Bottom', value: 'cursor-3' } }] }],
+                },
+              },
+            },
+          },
+        }),
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        json: async () => ({
+          data: {
+            search_by_raw_query: {
+              search_timeline: {
+                timeline: {
+                  instructions: [{ entries: [{ content: { cursorType: 'Bottom', value: 'cursor-4' } }] }],
+                },
+              },
+            },
+          },
+        }),
       });
 
     const client = new TwitterClient({ cookies: validCookies });
@@ -339,7 +370,8 @@ describe('TwitterClient search', () => {
 
     expect(result.success).toBe(true);
     expect(result.tweets?.map((tweet) => tweet.id)).toEqual(['1']);
-    expect(mockFetch).toHaveBeenCalledTimes(2);
+    expect(result.nextCursor).toBe('cursor-4');
+    expect(mockFetch).toHaveBeenCalledTimes(4);
   });
 
   it('respects maxPages when fetching all search results', async () => {
@@ -826,7 +858,8 @@ describe('TwitterClient bookmarks', () => {
     expect(vars.cursor).toBe('cursor-1');
   });
 
-  it('stops paginating when a page only returns duplicates', async () => {
+  // F2: a duplicate-only page is not the end while X hands out a new cursor.
+  it('reads on past a duplicate-only page while the cursor advances', async () => {
     mockFetch
       .mockResolvedValueOnce({
         ok: true,
@@ -929,15 +962,50 @@ describe('TwitterClient bookmarks', () => {
             },
           },
         }),
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        json: async () => ({
+          data: {
+            bookmark_timeline_v2: {
+              timeline: {
+                instructions: [
+                  {
+                    entries: [
+                      {
+                        content: {
+                          itemContent: {
+                            tweet_results: {
+                              result: {
+                                rest_id: '2',
+                                legacy: { full_text: 'saved page 3', conversation_id_str: '2' },
+                                core: {
+                                  user_results: {
+                                    result: { rest_id: 'u1', legacy: { screen_name: 'root', name: 'Root' } },
+                                  },
+                                },
+                              },
+                            },
+                          },
+                        },
+                      },
+                    ],
+                  },
+                ],
+              },
+            },
+          },
+        }),
       });
 
     const client = new TwitterClient({ cookies: validCookies });
     const result = await client.getAllBookmarks();
 
     expect(result.success).toBe(true);
-    expect(result.tweets?.map((tweet) => tweet.id)).toEqual(['1']);
+    expect(result.tweets?.map((tweet) => tweet.id)).toEqual(['1', '2']);
     expect(result.nextCursor).toBeUndefined();
-    expect(mockFetch).toHaveBeenCalledTimes(2);
+    expect(mockFetch).toHaveBeenCalledTimes(3);
   });
 
   it('treats graphql errors as non-fatal when instructions are present', async () => {

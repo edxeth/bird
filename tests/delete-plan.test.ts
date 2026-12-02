@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { parseDateFlag, planDeleteItem } from '../src/lib/delete-plan.js';
 import type { GraphqlTweetResult, TweetData } from '../src/lib/twitter-client-types.js';
+import { parseTweetsFromInstructions } from '../src/lib/twitter-client-utils.js';
 
 const ACCOUNT_ID = '100';
 
@@ -79,6 +80,40 @@ describe('planDeleteItem', () => {
     );
     const item = planDeleteItem(tweet, { accountId: ACCOUNT_ID, filters: {}, explicit: false });
     expect(item).toMatchObject({ action: 'undo-repost', sourceId: '888' });
+  });
+
+  // Review F7: _raw keeps the TweetWithVisibilityResults wrapper, so the repost check must look inside it; an
+  // undo-repost must never become a delete of the repost.
+  it('plans an undo-repost for a repost whose _raw is a visibility wrapper', () => {
+    const inner = { rest_id: '2', legacy: { retweeted_status_result: { result: { rest_id: '777' } } } };
+    const tweet = makeTweet({ id: '2' });
+    tweet._raw = { __typename: 'TweetWithVisibilityResults', limitedActionResults: {}, tweet: inner };
+    const item = planDeleteItem(tweet, { accountId: ACCOUNT_ID, filters: {}, explicit: true });
+    expect(item).toMatchObject({ status: 'planned', action: 'undo-repost', sourceId: '777' });
+  });
+
+  // Review F7, end to end: a wrapped repost parsed from a timeline keeps the wrapper in _raw and is still undone.
+  it('plans an undo-repost for a wrapped repost parsed from a timeline, whose _raw keeps the wrapper', () => {
+    const wrapped = {
+      __typename: 'TweetWithVisibilityResults',
+      limitedActionResults: { limited_actions: [{ action: 'Reply' }] },
+      tweet: {
+        rest_id: '2',
+        legacy: {
+          full_text: 'RT @other: hi',
+          created_at: 'Mon Jan 15 12:00:00 +0000 2024',
+          retweeted_status_result: { result: { rest_id: '777' } },
+        },
+        core: { user_results: { result: { rest_id: ACCOUNT_ID, legacy: { screen_name: 'me', name: 'Me' } } } },
+      },
+    };
+    const [tweet] = parseTweetsFromInstructions(
+      [{ entries: [{ content: { itemContent: { tweet_results: { result: wrapped as GraphqlTweetResult } } } }] }],
+      { quoteDepth: 0, includeRaw: true },
+    );
+    expect(tweet?._raw).toEqual(wrapped);
+    const item = planDeleteItem(tweet as TweetData, { accountId: ACCOUNT_ID, filters: {}, explicit: false });
+    expect(item).toMatchObject({ id: '2', status: 'planned', action: 'undo-repost', sourceId: '777' });
   });
 
   it('fails a repost whose original post ID is missing', () => {

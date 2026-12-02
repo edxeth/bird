@@ -1,7 +1,7 @@
 import { Command } from 'commander';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { CliContext } from '../src/cli/shared.js';
-import { registerUserCommands } from '../src/commands/users.js';
+import { printUsers, registerUserCommands } from '../src/commands/users.js';
 import { TwitterClient } from '../src/lib/twitter-client.js';
 
 const baseCtx = {
@@ -205,7 +205,8 @@ describe('users commands', () => {
     expect(payload.users.map((user: { id: string }) => user.id)).toEqual(['1', '2', '3']);
   });
 
-  it('stops pagination when cursor repeats or no new users are added', async () => {
+  // F2: a page with no new users is no longer an end by itself (see the next test); a repeated cursor still is.
+  it('stops pagination when the cursor repeats', async () => {
     vi.useFakeTimers();
     const program = new Command();
     registerUserCommands(program, baseCtx);
@@ -235,6 +236,63 @@ describe('users commands', () => {
     expect(payload.users).toHaveLength(1);
     expect(payload.nextCursor).toBeNull();
     expect(followingSpy).toHaveBeenCalledTimes(2);
+  });
+
+  // F2: a page of only already-listed users is not the end while X hands out a new cursor.
+  it('reads on past a page with no new users while the cursor advances in --all mode', async () => {
+    vi.useFakeTimers();
+    const program = new Command();
+    registerUserCommands(program, baseCtx);
+    vi.spyOn(TwitterClient.prototype, 'getCurrentUser').mockResolvedValue({
+      success: true,
+      user: { id: '123', username: 'tester', name: 'Tester' },
+    });
+    const followingSpy = vi.spyOn(TwitterClient.prototype, 'getFollowing');
+    followingSpy
+      .mockResolvedValueOnce({ success: true, users: [{ id: '1', username: 'a', name: 'A' }], nextCursor: 'c1' })
+      .mockResolvedValueOnce({ success: true, users: [{ id: '1', username: 'a', name: 'A' }], nextCursor: 'c2' })
+      .mockResolvedValueOnce({ success: true, users: [{ id: '2', username: 'b', name: 'B' }], nextCursor: undefined });
+
+    const logSpy = vi.spyOn(console, 'log').mockImplementation(() => undefined);
+    const run = program.parseAsync(['node', 'bird', 'following', '--all', '--json']);
+    await vi.advanceTimersByTimeAsync(3000);
+    await run;
+
+    const payload = JSON.parse(String(logSpy.mock.calls[0]?.[0]));
+    expect(payload.users.map((user: { id: string }) => user.id)).toEqual(['1', '2']);
+    expect(payload.nextCursor).toBeNull();
+    expect(followingSpy).toHaveBeenCalledTimes(3);
+  });
+
+  // F6: -n -1 (or 1.5) used to slice an over-returning page to "all but the last user"; it is rejected before any request.
+  it.each([
+    ['-1'],
+    ['1.5'],
+    ['0'],
+    ['abc'],
+  ])('rejects followers -n %s before any request, naming the value', async (count) => {
+    const program = new Command();
+    registerUserCommands(program, baseCtx);
+    const followersSpy = vi
+      .spyOn(TwitterClient.prototype, 'getFollowers')
+      .mockResolvedValue({ success: true, users: [] });
+    const userSpy = vi.spyOn(TwitterClient.prototype, 'getCurrentUser').mockResolvedValue({
+      success: true,
+      user: { id: '123', username: 'tester', name: 'Tester' },
+    });
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockRejectedValue(new Error('no HTTP in this test'));
+    vi.spyOn(process, 'exit').mockImplementation(((code?: number) => {
+      throw new Error(`exit ${code}`);
+    }) as never);
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+
+    await expect(program.parseAsync(['node', 'bird', 'followers', '-n', count])).rejects.toThrow('exit 1');
+    expect(errorSpy).toHaveBeenCalledWith(
+      expect.stringContaining(`Invalid --count. Expected a positive integer. Got "${count}".`),
+    );
+    expect(followersSpy).not.toHaveBeenCalled();
+    expect(userSpy).not.toHaveBeenCalled();
+    expect(fetchSpy).not.toHaveBeenCalled();
   });
 
   // --user accepts @handle / handle / profile URL and resolves it to a user ID via the user lookup.
@@ -369,5 +427,73 @@ describe('users commands', () => {
       userId?: string;
     };
     expect(variables.userId).toBe('777');
+  });
+
+  // Review round 2 F22: X sends description: null for some users; text output prints them without a bio instead of
+  // crashing (faked HTTP through the GraphQL user parser and the shared printer).
+  it('prints users whose GraphQL bio is null', async () => {
+    const originalFetch = global.fetch;
+    const user = {
+      __typename: 'User',
+      rest_id: '3',
+      legacy: { screen_name: 'nobio', name: 'No Bio', description: null },
+    };
+    global.fetch = vi.fn(
+      async () =>
+        new Response(
+          JSON.stringify({
+            data: {
+              user: {
+                result: {
+                  timeline: {
+                    timeline: {
+                      instructions: [{ entries: [{ content: { itemContent: { user_results: { result: user } } } }] }],
+                    },
+                  },
+                },
+              },
+            },
+          }),
+          { status: 200 },
+        ),
+    ) as unknown as typeof fetch;
+    const log = vi.spyOn(console, 'log').mockImplementation(() => undefined);
+    try {
+      const program = new Command();
+      registerUserCommands(program, baseCtx);
+      await program.parseAsync(['node', 'bird', 'followers', '--user', '42']);
+    } finally {
+      global.fetch = originalFetch;
+    }
+    expect(log.mock.calls.map((call) => call.join(' '))).toEqual([
+      '@nobio (No Bio)',
+      '──────────────────────────────────────────────────',
+    ]);
+  });
+
+  // Review round 2 F22: a library caller may still pass null for a missing bio.
+  it('printUsers skips a null bio', () => {
+    const log = vi.spyOn(console, 'log').mockImplementation(() => undefined);
+    printUsers([{ id: '1', username: 'a', name: 'A', description: null as unknown as string }], baseCtx);
+    expect(log).toHaveBeenCalledWith('@a (A)');
+    expect(log).toHaveBeenCalledTimes(2);
+  });
+
+  // Review round 2 F18: whoami prints the display name and handle without terminal control characters.
+  it('whoami strips terminal control characters from the account name', async () => {
+    vi.spyOn(TwitterClient.prototype, 'getCurrentUser').mockResolvedValue({
+      success: true,
+      user: { id: '1\u0007', username: 'me\u001b[2J', name: 'Real\rFake\u009b31m' },
+    });
+    const log = vi.spyOn(console, 'log').mockImplementation(() => undefined);
+    const program = new Command();
+    registerUserCommands(program, {
+      ...baseCtx,
+      l: () => '',
+      resolveQuoteDepthFromOptions: () => undefined,
+    } as unknown as CliContext);
+    await program.parseAsync(['node', 'bird', 'whoami']);
+    expect(log.mock.calls[0]?.[0]).toBe('@me[2J (RealFake31m)');
+    expect(log.mock.calls[1]?.[0]).toBe('1');
   });
 });

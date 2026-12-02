@@ -69,6 +69,104 @@ describe('resolveTweetId', () => {
     await expect(resolveTweetId('https://t.co/xyz', { fetch: fetchImpl })).resolves.toBe('77');
   });
 
+  // Review F5: a meta tag inside a comment or a script is text, not a refresh element; the real refresh counts.
+  it.each([
+    ['an HTML comment', '<!-- <meta http-equiv=refresh content="0;url=https://x.com/u/status/41"> -->'],
+    ['a script', '<script>var s=\'<meta http-equiv="refresh" content="0;url=https://x.com/u/status/41">\';</script>'],
+    ['a title', '<title><meta http-equiv=refresh content="0;url=https://x.com/u/status/41"></title>'],
+  ])('ignores a meta refresh inside %s', async (_label, inactive) => {
+    const html = `<head>${inactive}<noscript><meta http-equiv=refresh content="0;url=https://x.com/u/status/42"></noscript></head>`;
+    const fetchImpl = vi.fn<FetchLike>(async () => new Response(html, { status: 200 }));
+    await expect(resolveTweetId('https://t.co/xyz', { fetch: fetchImpl })).resolves.toBe('42');
+  });
+
+  // Review round 2 F5: text that only looks like a meta tag (inside a quoted attribute value, a textarea, a template,
+  // or a script after <!--<script>) is not an element; the real refresh in <noscript> counts.
+  it.each([
+    [
+      'a quoted attribute value',
+      `<span title='<meta http-equiv=refresh content="0;url=https://x.com/u/status/41">'></span>`,
+    ],
+    [
+      'a double-quoted attribute value',
+      '<a href="#" data-x="<meta http-equiv=refresh content=0;url=https://x.com/u/status/41>">a</a>',
+    ],
+    ['a textarea', '<textarea><meta http-equiv=refresh content="0;url=https://x.com/u/status/41"></textarea>'],
+    [
+      'a template',
+      '<template><div><meta http-equiv=refresh content="0;url=https://x.com/u/status/41"></div></template>',
+    ],
+    [
+      'a double-escaped script',
+      '<script><!--<script></script><meta http-equiv=refresh content="0;url=https://x.com/u/status/41">--></script>',
+    ],
+  ])('ignores meta refresh text inside %s', async (_label, inactive) => {
+    const html = `<head>${inactive}<noscript><meta http-equiv=refresh content="0;url=https://x.com/u/status/42"></noscript></head>`;
+    const fetchImpl = vi.fn<FetchLike>(async () => new Response(html, { status: 200 }));
+    await expect(resolveTweetId('https://t.co/xyz', { fetch: fetchImpl })).resolves.toBe('42');
+  });
+
+  // Review round 2 F5: a tag the page ends inside is not an element.
+  it('ignores a meta tag that the page ends inside', async () => {
+    const html =
+      '<noscript><meta http-equiv=refresh content="0;url=https://x.com/u/status/42"></noscript><meta http-equiv=refresh content="0;url=https://x.com/u/status/41"';
+    const fetchImpl = vi.fn<FetchLike>(async () => new Response(html, { status: 200 }));
+    await expect(resolveTweetId('https://t.co/xyz', { fetch: fetchImpl })).resolves.toBe('42');
+  });
+
+  // Review round 2 F5: character references in the refresh URL are decoded as a browser decodes them.
+  it('decodes numeric character references in the meta refresh URL', async () => {
+    const html = '<meta http-equiv="&#114;efresh" content="0;url=https://x.com/u/status/4&#50;?a=1&amp;b=2&#x26;c=3">';
+    const fetchImpl = vi.fn<FetchLike>(async () => new Response(html, { status: 200 }));
+    await expect(resolveTweetId('https://t.co/xyz', { fetch: fetchImpl })).resolves.toBe('42');
+  });
+
+  // Review round 2 F5: fail closed. When the page does not say one target clearly, bird reports an error and never
+  // picks one of the candidates.
+  it.each([
+    [
+      'two refresh elements with different targets',
+      '<meta http-equiv=refresh content="0;url=https://x.com/u/status/41"><meta http-equiv=refresh content="0;url=https://x.com/u/status/42">',
+    ],
+    [
+      'a named character reference bird does not decode',
+      '<meta http-equiv=refresh content="0;url=https://x.com/u/status/42&copy;">',
+    ],
+    ['a partial url key', '<meta http-equiv=refresh content="0; u=https://x.com/u/status/42">'],
+    [
+      'a refresh to the page itself next to a target',
+      '<meta http-equiv=refresh content="5"><meta http-equiv=refresh content="0;url=https://x.com/u/status/42">',
+    ],
+  ])('rejects a page with %s', async (_label, html) => {
+    const fetchImpl = vi.fn<FetchLike>(async () => new Response(html, { status: 200 }));
+    const error = await resolveTweetId('https://t.co/xyz', { fetch: fetchImpl }).catch((caught: unknown) => caught);
+    expect((error as Error).message.startsWith('Could not resolve https://t.co/xyz: unclear meta refresh: ')).toBe(
+      true,
+    );
+    expect((error as Error).message).not.toContain('status/');
+  });
+
+  // Review F5: only an http(s) URL on an X host counts as a post link, whatever its path.
+  it.each([
+    'ftp://x.com/u/status/42',
+    'javascript://x.com/u/status/42',
+    'file://x.com/u/status/42',
+  ])('rejects a redirect to the non-web URL %s', async (location) => {
+    await expect(resolveTweetId('https://t.co/demo', { fetch: redirectTo(location) })).rejects.toThrow(
+      'https://t.co/demo does not lead to a post',
+    );
+  });
+
+  // Review F4: the error names the short link and at most the target's scheme and host, never its credentials, path,
+  // query or fragment, which may hold tokens.
+  it('does not print the path, query, fragment or credentials of a non-post target', async () => {
+    const fetchImpl = redirectTo('https://user:pw@files.example.invalid:8443/doc/secret?token=DEMO#frag');
+    const error = await resolveTweetId('https://t.co/demo', { fetch: fetchImpl }).catch((caught: unknown) => caught);
+    expect((error as Error).message).toBe(
+      'https://t.co/demo does not lead to a post (it points to a page on https://files.example.invalid:8443).',
+    );
+  });
+
   // F5: a failure while reading the body names the link and keeps the original error as cause.
   it('names the link when reading the response body fails', async () => {
     const bodyError = new Error('body timed out');
@@ -83,13 +181,17 @@ describe('resolveTweetId', () => {
   });
 
   // F5: an invalid Location or meta refresh URL names the link and keeps the URL parser error as cause.
+  // Review F4: the invalid URL itself is not printed, as it may hold a token.
   it.each([
-    ['Location', () => new Response(null, { status: 302, headers: { location: 'http://[bad' } })],
-    ['meta refresh', () => new Response('<meta http-equiv="refresh" content="0;url=http://[bad">', { status: 200 })],
+    ['Location', () => new Response(null, { status: 302, headers: { location: 'http://[bad?token=DEMO' } })],
+    [
+      'meta refresh',
+      () => new Response('<meta http-equiv="refresh" content="0;url=http://[bad?token=DEMO">', { status: 200 }),
+    ],
   ])('names the link when the %s URL is invalid', async (source, respond) => {
     const fetchImpl = vi.fn<FetchLike>(async () => respond());
     const error = await resolveTweetId('https://t.co/abc', { fetch: fetchImpl }).catch((caught: unknown) => caught);
-    expect((error as Error).message).toBe(`Could not resolve https://t.co/abc: invalid ${source} URL "http://[bad"`);
+    expect((error as Error).message).toBe(`Could not resolve https://t.co/abc: invalid ${source} URL`);
     expect((error as Error).cause).toBeInstanceOf(TypeError);
   });
 
@@ -97,7 +199,7 @@ describe('resolveTweetId', () => {
   it('rejects a t.co link that does not lead to a status URL', async () => {
     const fetchImpl = redirectTo('https://example.com/news/x.com/a/status/1');
     await expect(resolveTweetId('https://t.co/news1', { fetch: fetchImpl })).rejects.toThrow(
-      'https://t.co/news1 does not lead to a post (it points to https://example.com/news/x.com/a/status/1)',
+      'https://t.co/news1 does not lead to a post (it points to a page on https://example.com).',
     );
   });
 

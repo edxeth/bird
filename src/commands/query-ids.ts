@@ -5,7 +5,11 @@ import {
   getFeatureOverridesSnapshot,
   refreshFeatureOverridesCache,
 } from '../lib/runtime-features.js';
-import { runtimeQueryIds } from '../lib/runtime-query-ids.js';
+import { type RuntimeQueryIdRefreshOutcome, runtimeQueryIds } from '../lib/runtime-query-ids.js';
+
+function errorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
 
 function countFeatureOverrides(overrides: FeatureOverrides): number {
   let count = 0;
@@ -42,33 +46,46 @@ export function registerQueryIdsCommand(program: Command, ctx: CliContext): void
 
       if (cmdOpts.fresh) {
         console.error(`${ctx.p('info')}Refreshing GraphQL query IDs…`);
-        const startedAtMs = Date.now();
-        let refreshed: Awaited<ReturnType<typeof runtimeQueryIds.refresh>> = null;
-        let refreshError: string | null = null;
+        let outcome: RuntimeQueryIdRefreshOutcome | undefined;
+        let queryIdFailure: string | undefined;
         try {
-          refreshed = await runtimeQueryIds.refresh(operations, { force: true });
+          outcome = await runtimeQueryIds.refreshWithOutcome(operations, { force: true });
+          if (outcome._tag === 'NothingFound') {
+            queryIdFailure = 'none of these operations were found in the client bundles; the cache is unchanged.';
+          }
         } catch (error) {
-          refreshError = error instanceof Error ? error.message : String(error);
+          queryIdFailure = errorMessage(error);
         }
+        // The feature-override refresh is independent: its failure is reported next to a query ID failure, not
+        // instead of it.
         console.error(`${ctx.p('info')}Refreshing feature overrides…`);
-        await refreshFeatureOverridesCache();
-
-        let failure = refreshError;
-        if (failure === null && (!refreshed || Date.parse(refreshed.snapshot.fetchedAt) < startedAtMs)) {
-          // refresh() returns the previous snapshot (or null) when the bundles held none of the operations.
-          failure = 'none of these operations were found in the client bundles; the cache is unchanged.';
+        let featureFailure: string | undefined;
+        try {
+          await refreshFeatureOverridesCache();
+        } catch (error) {
+          featureFailure = errorMessage(error);
         }
-        if (failure !== null) {
-          console.error(`${ctx.p('err')}Refreshing GraphQL query IDs for ${operations.join(', ')} failed: ${failure}`);
+
+        if (queryIdFailure !== undefined) {
+          console.error(
+            `${ctx.p('err')}Refreshing GraphQL query IDs for ${operations.join(', ')} failed: ${queryIdFailure}`,
+          );
           console.error(`${ctx.p('info')}bird keeps using its cached or baked-in query IDs.`);
+        } else {
+          const ids = outcome?.info?.snapshot.ids ?? {};
+          const missing = operations.filter((name) => !ids[name]);
+          if (missing.length > 0) {
+            console.error(
+              `${ctx.p('warn')}Not found in the client bundles: ${missing.join(', ')}; bird uses its baked-in query IDs for these.`,
+            );
+          }
+        }
+        if (featureFailure !== undefined) {
+          console.error(`${ctx.p('err')}Refreshing feature overrides failed: ${featureFailure}`);
+        }
+        if (queryIdFailure !== undefined || featureFailure !== undefined) {
           process.exitCode = 1;
           return;
-        }
-        const missing = operations.filter((name) => !refreshed?.snapshot.ids[name]);
-        if (missing.length > 0) {
-          console.error(
-            `${ctx.p('warn')}Not found in the client bundles: ${missing.join(', ')}; bird uses its baked-in query IDs for these.`,
-          );
         }
       }
 

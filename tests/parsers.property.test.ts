@@ -4,6 +4,7 @@ import { metaRefreshUrl, resolveTweetId, shortLinkUrl } from '../src/lib/extract
 import { parseUserReference } from '../src/lib/normalize-handle.js';
 import { formatTweetsMarkdown, yamlString } from '../src/lib/output.js';
 import { userTweetsDateRangeError } from '../src/lib/twitter-client-user-tweets.js';
+import { parseSettingsPageUser } from '../src/lib/twitter-client-users.js';
 
 // Property tests for the parsers and encoders of this change. Each property checks against an oracle that does not
 // reuse the code under test: generated inputs carry the expected value, or a hand-written inverse decodes the output.
@@ -16,6 +17,7 @@ const TWEET_ID_REGEX = /^\d{1,19}$/;
 const USER_ID_REGEX = /^[0-9]{1,19}$/;
 const ALL_DIGITS_REGEX = /^\d+$/;
 const TOO_LONG_HANDLE_REGEX = /^[A-Za-z0-9_]{16,20}$/;
+const TOO_LONG_DIGITS_REGEX = /^\d{16,20}$/;
 const DATE_SHAPE_REGEX = /^\d{4}-\d{2}-\d{2}$/;
 const RUNS = { numRuns: 200, seed: 20261201 };
 
@@ -119,6 +121,39 @@ describe('t.co short links (property)', () => {
     );
   });
 
+  // Review round 2 F5: meta tag text that is not an element (in a quoted attribute value, a comment, or a script,
+  // style, textarea, title or template) never counts, before or after the real refresh in <noscript>.
+  it('metaRefreshUrl ignores meta tag text that is not an element, wherever it stands', () => {
+    const contextArb = pick([
+      (decoy: string) => `<span title='${decoy}'>x</span>`,
+      (decoy: string) => `<p data-a="${decoy}" hidden>`,
+      (decoy: string) => `<!-- ${decoy} -->`,
+      (decoy: string) => `<script>var s = '${decoy}';</script>`,
+      (decoy: string) => `<script><!--<script>${decoy}</script>--></script>`,
+      (decoy: string) => `<style>/* ${decoy} */</style>`,
+      (decoy: string) => `<textarea>${decoy}</textarea>`,
+      (decoy: string) => `<TITLE>${decoy}</title >`,
+      (decoy: string) => `<template><div>${decoy}</div></template>`,
+    ]);
+    const decoysArb = fc.array(fc.tuple(urlArb, contextArb, fc.boolean()), { minLength: 1, maxLength: 4 });
+    fc.assert(
+      fc.property(urlArb, decoysArb, (url, decoys) => {
+        const placed = decoys.map(([decoyUrl, context, before]) => ({
+          html: context(`<meta http-equiv=refresh content=0;url=${decoyUrl}>`),
+          before,
+        }));
+        const real = `<noscript><meta http-equiv="refresh" content="0;url=${url.replaceAll('&', '&amp;')}"></noscript>`;
+        const html = [
+          ...placed.filter((decoy) => decoy.before).map((decoy) => decoy.html),
+          real,
+          ...placed.filter((decoy) => !decoy.before).map((decoy) => decoy.html),
+        ].join('');
+        expect(metaRefreshUrl(html)).toBe(url);
+      }),
+      RUNS,
+    );
+  });
+
   it('metaRefreshUrl ignores meta elements that are not a refresh', () => {
     fc.assert(
       fc.property(urlArb, pick(['content-type', 'refreshx', 'x-refresh']), (url, equiv) => {
@@ -165,7 +200,17 @@ function parseYamlDoubleQuoted(source: string): string {
     if (char === '"') {
       throw new Error(`unescaped quote at ${i}`);
     }
-    // Outside c-printable, or a break: must be escaped in a one-line scalar. (Surrogate halves only come escaped.)
+    // A surrogate half is only valid as part of a pair (YAML holds Unicode scalar values, not UTF-16 units).
+    if (code >= 0xd800 && code <= 0xdfff) {
+      const low = source.charCodeAt(i + 1);
+      if (code > 0xdbff || !(low >= 0xdc00 && low <= 0xdfff)) {
+        throw new Error(`unpaired surrogate U+${code.toString(16)} at ${i}`);
+      }
+      out += source.slice(i, i + 2);
+      i += 1;
+      continue;
+    }
+    // Outside c-printable, or a break: must be escaped in a one-line scalar.
     if (
       code < 0x20 ||
       (code >= 0x7f && code <= 0x9f) ||
@@ -186,8 +231,13 @@ function parseYamlDoubleQuoted(source: string): string {
       if (!HEX_REGEX.test(hex) || hex.length !== hexLength[next]) {
         throw new Error(`bad escape at ${i}`);
       }
-      out +=
-        next === 'U' ? String.fromCodePoint(Number.parseInt(hex, 16)) : String.fromCharCode(Number.parseInt(hex, 16));
+      const escaped = Number.parseInt(hex, 16);
+      // libyaml rejects an escape of a surrogate half as an invalid Unicode character (Ruby Psych: "found invalid
+      // Unicode character escape code").
+      if ((escaped >= 0xd800 && escaped <= 0xdfff) || escaped > 0x10ffff) {
+        throw new Error(`invalid Unicode escape \\${next}${hex} at ${i}`);
+      }
+      out += String.fromCodePoint(escaped);
       i += 1 + hexLength[next];
     } else if (next in simple) {
       out += simple[next];
@@ -229,12 +279,29 @@ describe('YAML frontmatter scalars (property)', () => {
     fc.string({ unit: fc.constantFrom(...riskyChars), maxLength: 20 }),
   );
 
-  it('yamlString output is one valid YAML double-quoted scalar that decodes to the input', () => {
+  // Independent of yamlString: iterating a string by code points yields each unpaired surrogate on its own.
+  const withReplacementChars = (value: string) =>
+    Array.from(value, (codePoint) =>
+      codePoint.length === 1 && codePoint >= '\ud800' && codePoint <= '\udfff' ? '\ufffd' : codePoint,
+    ).join('');
+
+  // Review F11: any UTF-16 string gives valid YAML; unpaired surrogates, which YAML cannot hold, read back as U+FFFD.
+  it('yamlString output is one valid YAML double-quoted scalar that decodes to the input with U+FFFD for unpaired surrogates', () => {
     fc.assert(
       fc.property(anyString, (value) => {
         const encoded = yamlString(value);
         expect(encoded).not.toMatch(LINE_BREAK_REGEX);
-        expect(parseYamlDoubleQuoted(encoded)).toBe(value);
+        expect(parseYamlDoubleQuoted(encoded)).toBe(withReplacementChars(value));
+      }),
+      { ...RUNS, numRuns: 500 },
+    );
+  });
+
+  // Review F11: the round trip is exact for well-formed Unicode, the only strings it is promised for.
+  it('yamlString round-trips every well-formed Unicode string exactly', () => {
+    fc.assert(
+      fc.property(fc.string({ unit: 'binary', maxLength: 40 }), (value) => {
+        expect(parseYamlDoubleQuoted(yamlString(value))).toBe(value);
       }),
       { ...RUNS, numRuns: 500 },
     );
@@ -251,7 +318,7 @@ describe('YAML frontmatter scalars (property)', () => {
           const line = frontmatter.find((candidate) => candidate.startsWith(`${key}: `));
           return parseYamlDoubleQuoted(String(line).slice(key.length + 2));
         };
-        expect(value('author')).toBe(name);
+        expect(value('author')).toBe(withReplacementChars(name));
         expect(value('handle')).toBe(handle);
         expect(value('id')).toBe(id);
       }),
@@ -317,25 +384,99 @@ describe('parseUserReference (property)', () => {
     );
   });
 
-  it('rejects handles that are too long or hold other characters, in every spelling', () => {
+  // Review F14: the expectation depends on the spelling. A bare all-digit value is a user ID of any length (as
+  // documented on parseUserReference); as @handle or profile path, a too-long or malformed handle is rejected.
+  it('rejects handles that are too long or hold other characters as @handle and profile path, but reads bare digits as an ID', () => {
     const badHandleArb = fc.oneof(
       fc.stringMatching(TOO_LONG_HANDLE_REGEX),
+      fc.stringMatching(TOO_LONG_DIGITS_REGEX),
       fc
         .tuple(handleArb, pick(['-', '.', '!', '$', 'é', '%20']), fc.nat(15))
         .map(([handle, bad, at]) => `${handle.slice(0, at)}${bad}${handle.slice(at)}`),
     );
+    type Spelling = { spell: (handle: string) => string; bare: boolean };
     fc.assert(
       fc.property(
         badHandleArb,
         fc.oneof(
-          fc.constant((handle: string) => `@${handle}`),
-          fc.constant((handle: string) => handle),
-          urlPrefixArb.map((prefix) => (handle: string) => `${prefix}/${handle}`),
+          fc.constant<Spelling>({ spell: (handle) => `@${handle}`, bare: false }),
+          fc.constant<Spelling>({ spell: (handle) => handle, bare: true }),
+          urlPrefixArb.map<Spelling>((prefix) => ({ spell: (handle) => `${prefix}/${handle}`, bare: false })),
         ),
-        (handle, spell) => {
-          expect(parseUserReference(spell(handle))).toBeNull();
+        (handle, { spell, bare }) => {
+          const expected = bare && ALL_DIGITS_REGEX.test(handle) ? { kind: 'id', userId: handle } : null;
+          expect(parseUserReference(spell(handle))).toEqual(expected);
         },
       ),
+      RUNS,
+    );
+  });
+});
+
+describe('settings page display name (property)', () => {
+  // Review F12: the viewer's name is read from the Relay JSON object whose screen_name is the viewer's, whatever the
+  // field order, other fields, escaping, other users around it and how many JSON-in-string layers hold it.
+  const handleArb = fc.stringMatching(HANDLE_REGEX);
+  const nameArb = fc.oneof(
+    fc.string({ unit: 'binary', maxLength: 30 }),
+    fc.string({
+      unit: pick(['"', '\\', '\\"', ',', ':', '{', '}', 'name', 'screen_name', 'é', '🐦', ' ']),
+      maxLength: 12,
+    }),
+  );
+  const extraFieldArb = fc.tuple(
+    pick(['created_at_ms', 'description', 'is_blue_verified', 'location', 'avatar']),
+    fc.oneof(fc.integer(), fc.boolean(), nameArb),
+  );
+  const permuted = (entries: Array<[string, unknown]>) =>
+    fc
+      .shuffledSubarray(entries, { minLength: entries.length, maxLength: entries.length })
+      .map((shuffled) => Object.fromEntries(shuffled));
+  const userObjectArb = (screenName: string, name: string) =>
+    fc
+      .uniqueArray(extraFieldArb, { selector: ([key]) => key, maxLength: 3 })
+      .chain((extras) => permuted([['screen_name', screenName], ['name', name], ...extras]));
+
+  const otherUsersArb = (screenName: string) =>
+    fc
+      .array(
+        fc.tuple(
+          handleArb.filter((other) => other.toLowerCase() !== screenName.toLowerCase()),
+          nameArb,
+        ),
+        { maxLength: 3 },
+      )
+      .chain((others) => fc.tuple(...others.map(([other, otherName]) => userObjectArb(other, otherName))));
+  const pageArb = fc.tuple(handleArb, nameArb).chain(([screenName, name]) =>
+    fc.record({
+      screenName: fc.constant(screenName),
+      name: fc.constant(name),
+      viewer: userObjectArb(screenName, name),
+      before: otherUsersArb(screenName),
+      after: otherUsersArb(screenName),
+      layers: pick([1, 2]),
+    }),
+  );
+
+  it('parseSettingsPageUser reads the display name of the viewer object only', () => {
+    fc.assert(
+      fc.property(pageArb, ({ screenName, name, viewer, before, after, layers }) => {
+        const relay = JSON.stringify({
+          data: {
+            others_before: before,
+            viewer: { user_results: { result: { legacy: { name: 'decoy' }, core: viewer, rest_id: '834242' } } },
+            others_after: after,
+          },
+        });
+        let payload = relay;
+        for (let layer = 0; layer < layers; layer += 1) {
+          payload = JSON.stringify(payload);
+        }
+        const html =
+          `<html><script>window.__INITIAL_DATA__={"viewerId":"834242","viewerScreenName":"${screenName}"}</script>` +
+          `<script>{"payload":${payload}}</script></html>`;
+        expect(parseSettingsPageUser(html)).toEqual({ id: '834242', username: screenName, name });
+      }),
       RUNS,
     );
   });

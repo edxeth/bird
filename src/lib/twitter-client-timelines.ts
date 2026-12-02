@@ -1,4 +1,4 @@
-import { takePageItems } from './paginate-cursor.js';
+import { ALL_ITEMS, createCursorTrail, type ItemLimit, parseRunLimits, takePageItems } from './paginate-cursor.js';
 import type { AbstractConstructor, Mixin, TwitterClientBase } from './twitter-client-base.js';
 import { TWITTER_API_BASE } from './twitter-client-constants.js';
 import { buildBookmarksFeatures, buildLikesFeatures } from './twitter-client-features.js';
@@ -13,17 +13,25 @@ export interface TimelineFetchOptions {
 
 /** Options for paged timeline fetch methods */
 export interface TimelinePaginationOptions extends TimelineFetchOptions {
+  /** Stop after this many pages (a positive integer) */
   maxPages?: number;
   /** Starting cursor for pagination (resume from previous fetch) */
   cursor?: string;
 }
 
 export interface TwitterClientTimelineMethods {
-  getBookmarks(count?: number, options?: TimelineFetchOptions): Promise<SearchResult>;
+  /** At most `count` bookmarks (a positive integer), from `options.cursor` when given (see SearchResult.limitCutPage). */
+  getBookmarks(count?: number, options?: TimelinePaginationOptions): Promise<SearchResult>;
   getAllBookmarks(options?: TimelinePaginationOptions): Promise<SearchResult>;
-  getLikes(count?: number, options?: TimelineFetchOptions): Promise<SearchResult>;
+  /** At most `count` liked posts (a positive integer), from `options.cursor` when given. */
+  getLikes(count?: number, options?: TimelinePaginationOptions): Promise<SearchResult>;
   getAllLikes(options?: TimelinePaginationOptions): Promise<SearchResult>;
-  getBookmarkFolderTimeline(folderId: string, count?: number, options?: TimelineFetchOptions): Promise<SearchResult>;
+  /** At most `count` bookmarks of a folder (a positive integer), from `options.cursor` when given. */
+  getBookmarkFolderTimeline(
+    folderId: string,
+    count?: number,
+    options?: TimelinePaginationOptions,
+  ): Promise<SearchResult>;
   getAllBookmarkFolderTimeline(folderId: string, options?: TimelinePaginationOptions): Promise<SearchResult>;
 }
 
@@ -65,26 +73,31 @@ export function withTimelines<TBase extends AbstractConstructor<TwitterClientBas
     /**
      * Get the authenticated user's bookmarks
      */
-    async getBookmarks(count = 20, options: TimelineFetchOptions = {}): Promise<SearchResult> {
+    async getBookmarks(count = 20, options: TimelinePaginationOptions = {}): Promise<SearchResult> {
       return this.getBookmarksPaged(count, options);
     }
 
     async getAllBookmarks(options?: TimelinePaginationOptions): Promise<SearchResult> {
-      return this.getBookmarksPaged(Number.POSITIVE_INFINITY, options);
+      return this.getBookmarksPaged(ALL_ITEMS, options);
     }
 
     /**
      * Get the authenticated user's liked tweets
      */
-    async getLikes(count = 20, options: TimelineFetchOptions = {}): Promise<SearchResult> {
+    async getLikes(count = 20, options: TimelinePaginationOptions = {}): Promise<SearchResult> {
       return this.getLikesPaged(count, options);
     }
 
     async getAllLikes(options?: TimelinePaginationOptions): Promise<SearchResult> {
-      return this.getLikesPaged(Number.POSITIVE_INFINITY, options);
+      return this.getLikesPaged(ALL_ITEMS, options);
     }
 
-    private async getLikesPaged(limit: number, options: TimelinePaginationOptions = {}): Promise<SearchResult> {
+    private async getLikesPaged(itemLimit: ItemLimit, options: TimelinePaginationOptions = {}): Promise<SearchResult> {
+      const limits = parseRunLimits(itemLimit, options.maxPages);
+      if (!limits.ok) {
+        return { success: false, error: limits.error };
+      }
+      const { limit } = limits;
       const userResult = await this.getCurrentUser();
       if (!userResult.success || !userResult.user) {
         return { success: false, error: userResult.error ?? 'Could not determine current user' };
@@ -95,6 +108,7 @@ export function withTimelines<TBase extends AbstractConstructor<TwitterClientBas
       const seen = new Set<string>();
       const tweets: TweetData[] = [];
       let cursor: string | undefined = options.cursor;
+      const trail = createCursorTrail(cursor);
       let nextCursor: string | undefined;
       let pagesFetched = 0;
       const { includeRaw = false, maxPages } = options;
@@ -205,9 +219,8 @@ export function withTimelines<TBase extends AbstractConstructor<TwitterClientBas
         return { success: false as const, error: firstAttempt.error };
       };
 
-      const unlimited = limit === Number.POSITIVE_INFINITY;
-      while (unlimited || tweets.length < limit) {
-        const pageCount = unlimited ? pageSize : Math.min(pageSize, limit - tweets.length);
+      while (tweets.length < limit) {
+        const pageCount = Math.min(pageSize, limit - tweets.length);
         const page = await fetchWithRefresh(pageCount, cursor);
         if (!page.success) {
           return { success: false, error: page.error };
@@ -220,17 +233,16 @@ export function withTimelines<TBase extends AbstractConstructor<TwitterClientBas
           return { success: true, tweets, nextCursor: cursor, limitCutPage: true };
         }
 
-        const pageCursor = page.cursor;
-        if (!pageCursor || pageCursor === cursor || page.tweets.length === 0 || added === 0) {
+        const step = trail.advance(page.cursor, added);
+        if (step.done) {
           nextCursor = undefined;
           break;
         }
-        if (maxPages && pagesFetched >= maxPages) {
-          nextCursor = pageCursor;
+        nextCursor = step.cursor;
+        if (step.stalled || (maxPages !== undefined && pagesFetched >= maxPages)) {
           break;
         }
-        cursor = pageCursor;
-        nextCursor = pageCursor;
+        cursor = step.cursor;
       }
 
       return { success: true, tweets, nextCursor };
@@ -242,21 +254,30 @@ export function withTimelines<TBase extends AbstractConstructor<TwitterClientBas
     async getBookmarkFolderTimeline(
       folderId: string,
       count = 20,
-      options: TimelineFetchOptions = {},
+      options: TimelinePaginationOptions = {},
     ): Promise<SearchResult> {
       return this.getBookmarkFolderTimelinePaged(folderId, count, options);
     }
 
     async getAllBookmarkFolderTimeline(folderId: string, options?: TimelinePaginationOptions): Promise<SearchResult> {
-      return this.getBookmarkFolderTimelinePaged(folderId, Number.POSITIVE_INFINITY, options);
+      return this.getBookmarkFolderTimelinePaged(folderId, ALL_ITEMS, options);
     }
 
-    private async getBookmarksPaged(limit: number, options: TimelinePaginationOptions = {}): Promise<SearchResult> {
+    private async getBookmarksPaged(
+      itemLimit: ItemLimit,
+      options: TimelinePaginationOptions = {},
+    ): Promise<SearchResult> {
+      const limits = parseRunLimits(itemLimit, options.maxPages);
+      if (!limits.ok) {
+        return { success: false, error: limits.error };
+      }
+      const { limit } = limits;
       const features = buildBookmarksFeatures();
       const pageSize = 20;
       const seen = new Set<string>();
       const tweets: TweetData[] = [];
       let cursor: string | undefined = options.cursor;
+      const trail = createCursorTrail(cursor);
       let nextCursor: string | undefined;
       let pagesFetched = 0;
       const { includeRaw = false, maxPages } = options;
@@ -376,9 +397,8 @@ export function withTimelines<TBase extends AbstractConstructor<TwitterClientBas
         return { success: false as const, error: firstAttempt.error };
       };
 
-      const unlimited = limit === Number.POSITIVE_INFINITY;
-      while (unlimited || tweets.length < limit) {
-        const pageCount = unlimited ? pageSize : Math.min(pageSize, limit - tweets.length);
+      while (tweets.length < limit) {
+        const pageCount = Math.min(pageSize, limit - tweets.length);
         const page = await fetchWithRefresh(pageCount, cursor);
         if (!page.success) {
           return { success: false, error: page.error };
@@ -391,17 +411,16 @@ export function withTimelines<TBase extends AbstractConstructor<TwitterClientBas
           return { success: true, tweets, nextCursor: cursor, limitCutPage: true };
         }
 
-        const pageCursor = page.cursor;
-        if (!pageCursor || pageCursor === cursor || page.tweets.length === 0 || added === 0) {
+        const step = trail.advance(page.cursor, added);
+        if (step.done) {
           nextCursor = undefined;
           break;
         }
-        if (maxPages && pagesFetched >= maxPages) {
-          nextCursor = pageCursor;
+        nextCursor = step.cursor;
+        if (step.stalled || (maxPages !== undefined && pagesFetched >= maxPages)) {
           break;
         }
-        cursor = pageCursor;
-        nextCursor = pageCursor;
+        cursor = step.cursor;
       }
 
       return { success: true, tweets, nextCursor };
@@ -409,14 +428,20 @@ export function withTimelines<TBase extends AbstractConstructor<TwitterClientBas
 
     private async getBookmarkFolderTimelinePaged(
       folderId: string,
-      limit: number,
+      itemLimit: ItemLimit,
       options: TimelinePaginationOptions = {},
     ): Promise<SearchResult> {
+      const limits = parseRunLimits(itemLimit, options.maxPages);
+      if (!limits.ok) {
+        return { success: false, error: limits.error };
+      }
+      const { limit } = limits;
       const features = buildBookmarksFeatures();
       const pageSize = 20;
       const seen = new Set<string>();
       const tweets: TweetData[] = [];
       let cursor: string | undefined = options.cursor;
+      const trail = createCursorTrail(cursor);
       let nextCursor: string | undefined;
       let pagesFetched = 0;
       const { includeRaw = false, maxPages } = options;
@@ -552,9 +577,8 @@ export function withTimelines<TBase extends AbstractConstructor<TwitterClientBas
         return { success: false as const, error: firstAttempt.error };
       };
 
-      const unlimited = limit === Number.POSITIVE_INFINITY;
-      while (unlimited || tweets.length < limit) {
-        const pageCount = unlimited ? pageSize : Math.min(pageSize, limit - tweets.length);
+      while (tweets.length < limit) {
+        const pageCount = Math.min(pageSize, limit - tweets.length);
         const page = await fetchWithRefresh(pageCount, cursor);
         if (!page.success) {
           return { success: false, error: page.error };
@@ -567,17 +591,16 @@ export function withTimelines<TBase extends AbstractConstructor<TwitterClientBas
           return { success: true, tweets, nextCursor: cursor, limitCutPage: true };
         }
 
-        const pageCursor = page.cursor;
-        if (!pageCursor || pageCursor === cursor || page.tweets.length === 0 || added === 0) {
+        const step = trail.advance(page.cursor, added);
+        if (step.done) {
           nextCursor = undefined;
           break;
         }
-        if (maxPages && pagesFetched >= maxPages) {
-          nextCursor = pageCursor;
+        nextCursor = step.cursor;
+        if (step.stalled || (maxPages !== undefined && pagesFetched >= maxPages)) {
           break;
         }
-        cursor = pageCursor;
-        nextCursor = pageCursor;
+        cursor = step.cursor;
       }
 
       return { success: true, tweets, nextCursor };

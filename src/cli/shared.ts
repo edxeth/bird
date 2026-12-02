@@ -14,6 +14,7 @@ import {
   type OutputConfig,
   resolveOutputConfigFromArgv,
   resolveOutputConfigFromCommander,
+  sanitizeTweetForTerminal,
   statusPrefix,
   type TweetOutputFormat,
 } from '../lib/output.js';
@@ -68,8 +69,6 @@ export type CliContext = {
       format: TweetOutputFormat;
       usePagination: boolean;
       emptyMessage: string;
-      /** The command prints its own next-cursor hint; print none here. */
-      printsOwnCursorHint?: boolean;
     } & Pick<ResumeHintOptions, 'startCursor' | 'cursorNote'>,
   ) => void;
   /** Tweet ID from an ID, a post URL or a t.co link (followed over the network); rejects with a message naming the link. */
@@ -430,7 +429,7 @@ export function createCliContext(normalizedArgs: string[], env: NodeJS.ProcessEn
     };
     const quotePrefix = useEmoji ? { top: '┌─', mid: '│ ', bot: '└─' } : { top: '> ', mid: '> ', bot: '> ' };
 
-    for (const tweet of tweets) {
+    for (const tweet of tweets.map(sanitizeTweetForTerminal)) {
       console.log(`\n@${tweet.author.username} (${tweet.author.name}):`);
 
       // Display tweet text, with article indicator if present
@@ -495,7 +494,6 @@ export function createCliContext(normalizedArgs: string[], env: NodeJS.ProcessEn
       format: TweetOutputFormat;
       usePagination: boolean;
       emptyMessage: string;
-      printsOwnCursorHint?: boolean;
     } & Pick<ResumeHintOptions, 'startCursor' | 'cursorNote'>,
   ) {
     const tweets = result.tweets ?? [];
@@ -506,14 +504,12 @@ export function createCliContext(normalizedArgs: string[], env: NodeJS.ProcessEn
       printTweets(tweets, { format: opts.format, emptyMessage: opts.emptyMessage });
     }
     // Hints go to stderr, so stdout stays a clean document or JSON value.
-    const hint = opts.printsOwnCursorHint
-      ? undefined
-      : resumeHint(result, {
-          noun: 'tweets',
-          stdoutHasCursor,
-          startCursor: opts.startCursor,
-          cursorNote: opts.cursorNote,
-        });
+    const hint = resumeHint(result, {
+      noun: 'tweets',
+      stdoutHasCursor,
+      startCursor: opts.startCursor,
+      cursorNote: opts.cursorNote,
+    });
     if (hint) {
       console.error(`${p('info')}${hint}`);
     }

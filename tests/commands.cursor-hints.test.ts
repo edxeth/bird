@@ -181,20 +181,203 @@ describe('next-page cursor hints', () => {
     expect(cursorLines).toEqual([]);
   });
 
+  // F1: --cursor without --all reads up to -n through the count method, which gets the cursor; --all stays unbounded.
   it.each([
-    ['user-tweets', registerUserTweetsCommand, 'searchUserTweets', ['user-tweets', 'alpha', '--until', '2020-01-01']],
-    ['replies', registerReadCommands, 'getReplies', ['replies', '5']],
-    ['thread', registerReadCommands, 'getThread', ['thread', '5']],
-  ] as const)('%s prints one cursor hint, not two, in text and Markdown mode', async (_name, register, method, args) => {
+    ['bookmarks', registerBookmarksCommand, 'getBookmarks', 'getAllBookmarks', ['bookmarks'], []],
+    [
+      'bookmarks --folder-id',
+      registerBookmarksCommand,
+      'getBookmarkFolderTimeline',
+      'getAllBookmarkFolderTimeline',
+      ['bookmarks', '--folder-id', '1234567890'],
+      ['1234567890'],
+    ],
+    ['likes', registerUserCommands, 'getLikes', 'getAllLikes', ['likes'], []],
+    [
+      'list-timeline',
+      registerListsCommand,
+      'getListTimeline',
+      'getAllListTimeline',
+      ['list-timeline', '1234567890'],
+      ['1234567890'],
+    ],
+  ] as const)('%s --cursor without --all reads up to -n', async (_name, register, bounded, unbounded, args, leading) => {
+    const boundedSpy = vi.spyOn(TwitterClient.prototype, bounded).mockResolvedValue(page);
+    const unboundedSpy = vi.spyOn(TwitterClient.prototype, unbounded).mockResolvedValue(page);
+
+    await run(register, [...args, '--cursor', 'START', '-n', '3']);
+    expect(boundedSpy).toHaveBeenCalledWith(...leading, 3, expect.objectContaining({ cursor: 'START' }));
+    expect(unboundedSpy).not.toHaveBeenCalled();
+
+    boundedSpy.mockClear();
+    await run(register, [...args, '--cursor', 'START', '--all', '-n', '3']);
+    expect(unboundedSpy).toHaveBeenCalledWith(...leading, expect.objectContaining({ cursor: 'START' }));
+    expect(boundedSpy).not.toHaveBeenCalled();
+  });
+
+  // F1 regression (review repro): search -n 1 --cursor C with three posts behind C returned all three. Through fake
+  // HTTP it now returns one post and C itself, and the hint says the page at C holds more than -n.
+  it('search -n 1 --cursor returns one post and its own cursor through the real client', async () => {
+    const entry = (id: string) => ({
+      content: {
+        itemContent: {
+          tweet_results: {
+            result: {
+              rest_id: id,
+              legacy: { full_text: 'post' },
+              core: { user_results: { result: { legacy: { screen_name: 'alpha', name: 'Alpha' } } } },
+            },
+          },
+        },
+      },
+    });
+    const body = {
+      data: {
+        search_by_raw_query: {
+          search_timeline: { timeline: { instructions: [{ entries: ['1', '2', '3'].map(entry) }] } },
+        },
+      },
+    };
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async () => new Response(JSON.stringify(body)));
+
+    const { stdout, stderr } = await run(registerSearchCommands, ['search', 'x', '--cursor', 'C', '-n', '1', '--json']);
+    const parsed = JSON.parse(stdout) as { tweets: Array<{ id: string }>; nextCursor: string | null };
+    expect(parsed.tweets.map((t) => t.id)).toEqual(['1']);
+    expect(parsed.nextCursor).toBe('C');
+    expect(stderr.join('\n')).toContain('the page at --cursor "C" holds more than -n');
+  });
+
+  // F1 (closure review): list-timeline --cursor C --max-pages 2 -n 1 returned both posts of the page. --max-pages next
+  // to --cursor (without --all) caps the pages of that -n read; it implies --all only on its own.
+  it('list-timeline --cursor --max-pages -n 1 returns one post through the real client', async () => {
+    const entry = (id: string) => ({
+      content: {
+        itemContent: {
+          tweet_results: {
+            result: {
+              rest_id: id,
+              legacy: { full_text: 'post' },
+              core: { user_results: { result: { legacy: { screen_name: 'alpha', name: 'Alpha' } } } },
+            },
+          },
+        },
+      },
+    });
+    const body = {
+      data: { list: { tweets_timeline: { timeline: { instructions: [{ entries: ['1', '2'].map(entry) }] } } } },
+    };
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async () => new Response(JSON.stringify(body)));
+
+    const { stdout } = await run(registerListsCommand, [
+      'list-timeline',
+      '12345',
+      '--cursor',
+      'C',
+      '--max-pages',
+      '2',
+      '-n',
+      '1',
+      '--json',
+    ]);
+    const parsed = JSON.parse(stdout) as { tweets: Array<{ id: string }>; nextCursor: string | null };
+    expect(parsed.tweets.map((t) => t.id)).toEqual(['1']);
+    expect(parsed.nextCursor).toBe('C');
+  });
+
+  it('list-timeline --cursor --max-pages without --all calls the count method with both bounds', async () => {
+    const boundedSpy = vi.spyOn(TwitterClient.prototype, 'getListTimeline').mockResolvedValue(page);
+    const unboundedSpy = vi.spyOn(TwitterClient.prototype, 'getAllListTimeline').mockResolvedValue(page);
+    await run(registerListsCommand, ['list-timeline', '12345', '--cursor', 'C', '--max-pages', '2', '-n', '3']);
+    expect(boundedSpy).toHaveBeenCalledWith('12345', 3, expect.objectContaining({ cursor: 'C', maxPages: 2 }));
+    expect(unboundedSpy).not.toHaveBeenCalled();
+  });
+
+  // F20 (closure review): mentions printed [] and nothing else after three advancing empty search pages, though page
+  // four held a mention. It now names the search command that continues from the returned cursor.
+  it('mentions prints a search --cursor command on stderr when paging stops at empty pages', async () => {
+    const cursorEntry = (value: string) => ({ content: { cursorType: 'Bottom', value } });
+    let requests = 0;
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async () => {
+      requests += 1;
+      const entries = requests <= 3 ? [cursorEntry(`c${requests}`)] : [];
+      return new Response(
+        JSON.stringify({
+          data: { search_by_raw_query: { search_timeline: { timeline: { instructions: [{ entries }] } } } },
+        }),
+      );
+    });
+
+    const { stdout, stderr } = await run(registerSearchCommands, ['mentions', '--user', 'alpha', '--json']);
+    expect(JSON.parse(stdout)).toEqual([]);
+    expect(requests).toBe(3);
+    expect(stderr.join('\n')).toContain('bird search "@alpha" -n 10 --cursor "c3"');
+  });
+
+  it('user-tweets prints one cursor hint, not two, in text and Markdown mode', async () => {
     vi.spyOn(TwitterClient.prototype, 'getUserIdByUsername').mockResolvedValue({
       success: true,
       userId: '42',
       username: 'alpha',
     });
-    vi.spyOn(TwitterClient.prototype, method).mockResolvedValue(page);
+    vi.spyOn(TwitterClient.prototype, 'searchUserTweets').mockResolvedValue(page);
     for (const flags of [[], ['--markdown']]) {
-      const { cursorLines } = await run(register, [...args, ...flags]);
+      const { cursorLines } = await run(registerUserTweetsCommand, [
+        'user-tweets',
+        'alpha',
+        '--until',
+        '2020-01-01',
+        ...flags,
+      ]);
       expect(cursorLines).toHaveLength(1);
     }
+  });
+
+  // F10: the real getReplies/getThread return the Bottom cursor of their single TweetDetail page (fake HTTP, no mocked
+  // client method), and the CLI prints it once on stderr whenever stdout does not carry it: text, Markdown and the
+  // non-paged JSON array. Paged JSON carries it in stdout instead.
+  it.each([
+    ['replies', ['replies', '5']],
+    ['thread', ['thread', '5']],
+  ] as const)('%s shows the cursor of a single-page read from the real client', async (_name, args) => {
+    const authorCore = { user_results: { result: { rest_id: '9', legacy: { screen_name: 'alpha', name: 'Alpha' } } } };
+    const tweetEntry = (id: string, inReplyTo?: string) => ({
+      content: {
+        itemContent: {
+          tweet_results: {
+            result: {
+              rest_id: id,
+              legacy: {
+                full_text: `post ${id}`,
+                conversation_id_str: '5',
+                ...(inReplyTo ? { in_reply_to_status_id_str: inReplyTo } : {}),
+              },
+              core: authorCore,
+            },
+          },
+        },
+      },
+    });
+    const body = {
+      data: {
+        threaded_conversation_with_injections_v2: {
+          instructions: [
+            {
+              entries: [tweetEntry('5'), tweetEntry('6', '5'), { content: { cursorType: 'Bottom', value: 'CURSOR2' } }],
+            },
+          ],
+        },
+      },
+    };
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async () => new Response(JSON.stringify(body)));
+
+    for (const flags of [[], ['--markdown'], ['--json']]) {
+      const { stdout, cursorLines } = await run(registerReadCommands, [...args, ...flags]);
+      expect(stdout).toContain('post 6');
+      expect(stdout).not.toContain('CURSOR2');
+      expect(cursorLines).toEqual([expect.stringContaining('Use --cursor "CURSOR2" to continue.')]);
+    }
+    const paged = await run(registerReadCommands, [...args, '--json', '--max-pages', '1']);
+    expect(JSON.parse(paged.stdout)).toMatchObject({ nextCursor: 'CURSOR2' });
+    expect(paged.cursorLines).toEqual([]);
   });
 });

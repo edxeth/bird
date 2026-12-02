@@ -105,6 +105,16 @@ export type RuntimeQueryIdSnapshotInfo = {
   isFresh: boolean;
 };
 
+/**
+ * What a refresh did. Refreshed: the bundles held at least one requested operation and the cache was rewritten.
+ * StillFresh: the cache was fresh and no refresh was forced. NothingFound: the bundles held none of the requested
+ * operations; the cache is unchanged and info is the previous snapshot, or null when there is none.
+ */
+export type RuntimeQueryIdRefreshOutcome =
+  | { readonly _tag: 'Refreshed'; readonly info: RuntimeQueryIdSnapshotInfo }
+  | { readonly _tag: 'StillFresh'; readonly info: RuntimeQueryIdSnapshotInfo }
+  | { readonly _tag: 'NothingFound'; readonly info: RuntimeQueryIdSnapshotInfo | null };
+
 export type RuntimeQueryIdsOptions = {
   cachePath?: string;
   ttlMs?: number;
@@ -116,7 +126,10 @@ export type RuntimeQueryIdStore = {
   ttlMs: number;
   getSnapshotInfo: () => Promise<RuntimeQueryIdSnapshotInfo | null>;
   getQueryId: (operationName: string) => Promise<string | null>;
+  /** The snapshot after the refresh; when nothing was found, the previous snapshot (or null). */
   refresh: (operationNames: string[], opts?: { force?: boolean }) => Promise<RuntimeQueryIdSnapshotInfo | null>;
+  /** Like refresh, but also says whether the bundles held any of the operations. */
+  refreshWithOutcome: (operationNames: string[], opts?: { force?: boolean }) => Promise<RuntimeQueryIdRefreshOutcome>;
   clearMemory: () => void;
 };
 
@@ -295,7 +308,10 @@ export function createRuntimeQueryIdStore(options: RuntimeQueryIdsOptions = {}):
 
   let memorySnapshot: RuntimeQueryIdSnapshot | null = null;
   let loadOnce: Promise<RuntimeQueryIdSnapshot | null> | null = null;
-  let refreshInFlight: Promise<RuntimeQueryIdSnapshotInfo | null> | null = null;
+  // Refreshes run one after another against the shared cache, each judging the cache as the previous one left it.
+  // A call joins a pending refresh only when it asks for the same work: the same operations and the same force.
+  const pendingRefreshes = new Map<string, Promise<RuntimeQueryIdRefreshOutcome>>();
+  let refreshQueue: Promise<unknown> = Promise.resolve();
 
   const loadSnapshot = async (): Promise<RuntimeQueryIdSnapshot | null> => {
     if (memorySnapshot) {
@@ -311,16 +327,17 @@ export function createRuntimeQueryIdStore(options: RuntimeQueryIdsOptions = {}):
     return loadOnce;
   };
 
-  const getSnapshotInfo = async (): Promise<RuntimeQueryIdSnapshotInfo | null> => {
-    const snapshot = await loadSnapshot();
-    if (!snapshot) {
-      return null;
-    }
+  const snapshotInfo = (snapshot: RuntimeQueryIdSnapshot): RuntimeQueryIdSnapshotInfo => {
     const fetchedAtMs = new Date(snapshot.fetchedAt).getTime();
     const ageMs = Number.isFinite(fetchedAtMs) ? Math.max(0, Date.now() - fetchedAtMs) : Number.POSITIVE_INFINITY;
     const effectiveTtl = Number.isFinite(snapshot.ttlMs) ? snapshot.ttlMs : ttlMs;
     const isFresh = ageMs <= effectiveTtl;
     return { snapshot, cachePath, ageMs, isFresh };
+  };
+
+  const getSnapshotInfo = async (): Promise<RuntimeQueryIdSnapshotInfo | null> => {
+    const snapshot = await loadSnapshot();
+    return snapshot ? snapshotInfo(snapshot) : null;
   };
 
   const getQueryId = async (operationName: string): Promise<string | null> => {
@@ -331,55 +348,67 @@ export function createRuntimeQueryIdStore(options: RuntimeQueryIdsOptions = {}):
     return info.snapshot.ids[operationName] ?? null;
   };
 
+  const runRefresh = async (operationNames: string[], force: boolean): Promise<RuntimeQueryIdRefreshOutcome> => {
+    const current = await getSnapshotInfo();
+    if (!force && current?.isFresh) {
+      return { _tag: 'StillFresh', info: current };
+    }
+
+    const targets = new Set(operationNames);
+    const bundleUrls = await discoverBundles(fetchImpl);
+    const discovered = await fetchAndExtract(fetchImpl, bundleUrls, targets);
+    if (discovered.size === 0) {
+      return { _tag: 'NothingFound', info: current };
+    }
+
+    const ids: Record<string, string> = {};
+    for (const name of operationNames) {
+      const entry = discovered.get(name);
+      if (entry?.queryId) {
+        ids[name] = entry.queryId;
+      }
+    }
+
+    const snapshot: RuntimeQueryIdSnapshot = {
+      fetchedAt: new Date().toISOString(),
+      ttlMs,
+      ids,
+      discovery: {
+        pages: [...DISCOVERY_PAGES],
+        bundles: bundleUrls.map((url) => url.split('/').at(-1) ?? url),
+      },
+    };
+
+    await writeSnapshotToDisk(cachePath, snapshot);
+    memorySnapshot = snapshot;
+
+    return { _tag: 'Refreshed', info: snapshotInfo(snapshot) };
+  };
+
+  const refreshWithOutcome = async (
+    operationNames: string[],
+    opts: { force?: boolean } = {},
+  ): Promise<RuntimeQueryIdRefreshOutcome> => {
+    const force = opts.force ?? false;
+    const key = JSON.stringify([force, [...new Set(operationNames)].sort((left, right) => left.localeCompare(right))]);
+    const pending = pendingRefreshes.get(key);
+    if (pending) {
+      return pending;
+    }
+    const run = refreshQueue.then(() => runRefresh(operationNames, force));
+    // A failed refresh does not stop the ones queued after it; its caller gets the error.
+    refreshQueue = run.catch(() => undefined);
+    const tracked = run.finally(() => {
+      pendingRefreshes.delete(key);
+    });
+    pendingRefreshes.set(key, tracked);
+    return tracked;
+  };
+
   const refresh = async (
     operationNames: string[],
     opts: { force?: boolean } = {},
-  ): Promise<RuntimeQueryIdSnapshotInfo | null> => {
-    if (refreshInFlight) {
-      return refreshInFlight;
-    }
-
-    refreshInFlight = (async () => {
-      const current = await getSnapshotInfo();
-      if (!opts.force && current?.isFresh) {
-        return current;
-      }
-
-      const targets = new Set(operationNames);
-      const bundleUrls = await discoverBundles(fetchImpl);
-      const discovered = await fetchAndExtract(fetchImpl, bundleUrls, targets);
-      if (discovered.size === 0) {
-        return current ?? null;
-      }
-
-      const ids: Record<string, string> = {};
-      for (const name of operationNames) {
-        const entry = discovered.get(name);
-        if (entry?.queryId) {
-          ids[name] = entry.queryId;
-        }
-      }
-
-      const snapshot: RuntimeQueryIdSnapshot = {
-        fetchedAt: new Date().toISOString(),
-        ttlMs,
-        ids,
-        discovery: {
-          pages: [...DISCOVERY_PAGES],
-          bundles: bundleUrls.map((url) => url.split('/').at(-1) ?? url),
-        },
-      };
-
-      await writeSnapshotToDisk(cachePath, snapshot);
-      memorySnapshot = snapshot;
-
-      return getSnapshotInfo();
-    })().finally(() => {
-      refreshInFlight = null;
-    });
-
-    return refreshInFlight;
-  };
+  ): Promise<RuntimeQueryIdSnapshotInfo | null> => (await refreshWithOutcome(operationNames, opts)).info;
 
   return {
     cachePath,
@@ -387,6 +416,7 @@ export function createRuntimeQueryIdStore(options: RuntimeQueryIdsOptions = {}):
     getSnapshotInfo,
     getQueryId,
     refresh,
+    refreshWithOutcome,
     clearMemory() {
       memorySnapshot = null;
       loadOnce = null;

@@ -1,7 +1,7 @@
 import type { AbstractConstructor, Mixin, TwitterClientBase } from './twitter-client-base.js';
 import {
+  SETTINGS_JSON_STRING_REGEX,
   SETTINGS_NAME_REGEX,
-  SETTINGS_RELAY_NAME_REGEX,
   SETTINGS_SCREEN_NAME_REGEX,
   SETTINGS_USER_ID_REGEX,
   SETTINGS_VIEWER_ID_REGEX,
@@ -31,33 +31,97 @@ export interface TwitterClientUserMethods {
   getFollowers(userId: string, count?: number, cursor?: string): Promise<FollowingResult>;
 }
 
-/** Decode a JSON string body (without quotes); undefined when it is not valid JSON string content. */
-function decodeJsonStringBody(raw: string): string | undefined {
+/** Parse JSON text; undefined when it is not valid JSON. */
+function parseJson(text: string): unknown {
   try {
-    const value: unknown = JSON.parse(`"${raw}"`);
-    return typeof value === 'string' ? value : undefined;
+    return JSON.parse(text) as unknown;
   } catch {
     return undefined;
   }
 }
 
+// How many JSON-in-a-string layers (a string whose whole content is JSON) are decoded below a page string literal.
+const MAX_JSON_STRING_DEPTH = 3;
+
+/**
+ * The JSON value a page string literal holds: a string whose whole content is JSON is decoded, and again while the
+ * result is such a string, up to MAX_JSON_STRING_DEPTH layers (Relay data is embedded as JSON in a JSON string).
+ * String fields inside the decoded objects are not decoded: they are data, such as other people's bios.
+ */
+function decodeEnvelopes(literal: string): unknown {
+  let value: unknown = literal;
+  for (let depth = 0; depth < MAX_JSON_STRING_DEPTH && typeof value === 'string'; depth += 1) {
+    const decoded = parseJson(value);
+    if (decoded === undefined) {
+      return undefined;
+    }
+    value = decoded;
+  }
+  return typeof value === 'string' ? undefined : value;
+}
+
+type ViewerNameSearch = { viewer?: string; other?: string };
+
+/**
+ * The string `name` of user records in a decoded Relay value whose `screen_name` is screenName (case-insensitive, as
+ * X handles are), whatever the field order and the fields around them. `viewer` is a match inside a `viewer` field,
+ * the viewer's own record; `other` is a match elsewhere.
+ */
+function findViewerName(value: unknown, screenName: string, inViewer: boolean, found: ViewerNameSearch): void {
+  if (typeof value !== 'object' || value === null || found.viewer !== undefined) {
+    return;
+  }
+  const record = value as Record<string, unknown>;
+  if (
+    typeof record.screen_name === 'string' &&
+    record.screen_name.toLowerCase() === screenName.toLowerCase() &&
+    typeof record.name === 'string'
+  ) {
+    if (inViewer) {
+      found.viewer = record.name;
+      return;
+    }
+    found.other ??= record.name;
+  }
+  for (const [key, child] of Object.entries(record)) {
+    findViewerName(child, screenName, inViewer || key === 'viewer', found);
+  }
+}
+
+/**
+ * The display name of the user with this screen name in the Relay JSON of a settings page. The page holds that JSON
+ * in JSON string literals; each literal that mentions screen_name is decoded as JSON (only whole-string layers, see
+ * decodeEnvelopes). The viewer's own record (under a `viewer` field) wins over another record with the same handle.
+ */
+function relayDisplayName(html: string, screenName: string): string | undefined {
+  const found: ViewerNameSearch = {};
+  for (const match of html.matchAll(SETTINGS_JSON_STRING_REGEX)) {
+    if (!match[1].includes('screen_name')) {
+      continue;
+    }
+    const literal = parseJson(`"${match[1]}"`);
+    if (typeof literal === 'string') {
+      findViewerName(decodeEnvelopes(literal), screenName, false, found);
+    }
+    if (found.viewer !== undefined) {
+      return found.viewer;
+    }
+  }
+  return found.other;
+}
+
 /**
  * Current user from the x.com/settings/account HTML. The 2026 page has plain viewerId/viewerScreenName and the display
- * name only in Relay JSON that is escaped twice; older pages had plain "user_id"/"screen_name"/"name".
+ * name only in Relay JSON held in a JSON string; older pages had plain "user_id"/"screen_name"/"name".
  */
-function parseSettingsPageUser(html: string): { id: string; username: string; name?: string } | undefined {
+export function parseSettingsPageUser(html: string): { id: string; username: string; name?: string } | undefined {
   const viewerId = SETTINGS_VIEWER_ID_REGEX.exec(html)?.[1];
   const viewerScreenName = SETTINGS_VIEWER_SCREEN_NAME_REGEX.exec(html)?.[1];
   if (viewerId && viewerScreenName) {
-    for (const match of html.matchAll(SETTINGS_RELAY_NAME_REGEX)) {
-      if (match[2] !== viewerScreenName) {
-        continue;
-      }
-      const onceDecoded = decodeJsonStringBody(match[1]);
-      const name = onceDecoded === undefined ? undefined : decodeJsonStringBody(onceDecoded);
-      return { id: viewerId, username: viewerScreenName, name };
-    }
-    return { id: viewerId, username: viewerScreenName };
+    const name = relayDisplayName(html, viewerScreenName);
+    return name === undefined
+      ? { id: viewerId, username: viewerScreenName }
+      : { id: viewerId, username: viewerScreenName, name };
   }
 
   const username = SETTINGS_SCREEN_NAME_REGEX.exec(html)?.[1];

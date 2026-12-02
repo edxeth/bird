@@ -71,6 +71,49 @@ describe('TwitterClient lists timeline', () => {
       ]);
     });
 
+    // Review F7: --json-full keeps the result as X sent it; the normalized fields come from the wrapped post.
+    it('keeps the TweetWithVisibilityResults wrapper in _raw with includeRaw', async () => {
+      const tweet = {
+        rest_id: '333',
+        legacy: { full_text: 'Limited post', created_at: '2024-01-01T00:00:00Z', favorite_count: 5 },
+        core: { user_results: { result: { rest_id: 'u3', core: { screen_name: 'limited', name: 'Limited' } } } },
+      };
+      const wrapper = { __typename: 'TweetWithVisibilityResults', limitedActionResults: { reason: 'label' }, tweet };
+      mockFetch.mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        json: async () => ({
+          data: {
+            list: {
+              tweets_timeline: {
+                timeline: {
+                  instructions: [
+                    {
+                      type: 'TimelineAddEntries',
+                      entries: [
+                        { entryId: 'tweet-333', content: { itemContent: { tweet_results: { result: wrapper } } } },
+                      ],
+                    },
+                  ],
+                },
+              },
+            },
+          },
+        }),
+      });
+
+      const client = new TwitterClient({ cookies: validCookies });
+      const clientPrivate = client as unknown as TwitterClientPrivate;
+      clientPrivate.getListTimelineQueryIds = async () => ['test'];
+
+      const result = await client.getListTimeline('1234567890', 20, { includeRaw: true });
+
+      expect(result.tweets?.map((t) => [t.id, t.text, t.author.username, t.likeCount])).toEqual([
+        ['333', 'Limited post', 'limited', 5],
+      ]);
+      expect(result.tweets?.[0]?._raw).toEqual(wrapper);
+    });
+
     it('fetches list timeline and parses tweet results', async () => {
       mockFetch.mockResolvedValueOnce({
         ok: true,

@@ -222,10 +222,12 @@ describe('TwitterClient search result types', () => {
       .mockResolvedValueOnce(timeline([{ type: 'TimelineAddEntries', entries: [cursorEntry('Bottom', 'm4')] }]));
 
     const client = new TwitterClient({ cookies: validCookies });
-    const result = await client.getAllSearchResults('cats', { type: 'photos' });
+    // The empty third page still hands out a new cursor, so it is not the end; maxPages stops the run there.
+    const result = await client.getAllSearchResults('cats', { type: 'photos', maxPages: 3 });
 
     expect(result.success).toBe(true);
     expect(result.tweets?.map((tweet) => tweet.id)).toEqual(['1', '2', '3']);
+    expect(result.nextCursor).toBe('m4');
     expect(mockFetch).toHaveBeenCalledTimes(3);
     expect(sentVariables(mockFetch.mock.calls[1])).toMatchObject({ cursor: 'm2', product: 'Media' });
     expect(sentVariables(mockFetch.mock.calls[2]).cursor).toBe('m3');

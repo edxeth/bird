@@ -1,8 +1,8 @@
 import type { Command } from 'commander';
-import { parseNonNegativeIntFlag, parsePositiveIntFlag } from '../cli/pagination.js';
+import { parseCountFlag, parseNonNegativeIntFlag, parsePositiveIntFlag } from '../cli/pagination.js';
 import { type CliContext, markdownOption, obsidianOption } from '../cli/shared.js';
 import { normalizeHandle } from '../lib/normalize-handle.js';
-import { resolveTweetOutputFormat } from '../lib/output.js';
+import { resolveTweetOutputFormat, stripControlChars } from '../lib/output.js';
 import { TwitterClient } from '../lib/twitter-client.js';
 import { USER_TWEETS_MAX_PAGES, userTweetsDateRangeError } from '../lib/twitter-client-user-tweets.js';
 
@@ -71,7 +71,12 @@ export function registerUserTweetsCommand(program: Command, ctx: CliContext): vo
         const opts = program.opts();
         const timeoutMs = ctx.resolveTimeoutFromOptions(opts);
         const quoteDepth = ctx.resolveQuoteDepthFromOptions(opts);
-        const count = Number.parseInt(cmdOpts.count || '20', 10);
+        const countParsed = parseCountFlag(cmdOpts.count, 20);
+        if (!countParsed.ok) {
+          console.error(`${ctx.p('err')}${countParsed.error}`);
+          process.exit(2);
+        }
+        const count = countParsed.value;
 
         const maxPagesParsed = parsePositiveIntFlag(cmdOpts.maxPages, '--max-pages');
         if (!maxPagesParsed.ok) {
@@ -87,11 +92,6 @@ export function registerUserTweetsCommand(program: Command, ctx: CliContext): vo
         }
         const pageDelayMs = delayParsed.value;
 
-        // Validate inputs
-        if (!Number.isFinite(count) || count <= 0) {
-          console.error(`${ctx.p('err')}Invalid --count. Expected a positive integer.`);
-          process.exit(2);
-        }
         const pageSize = 20;
         const hardMaxPages = USER_TWEETS_MAX_PAGES;
         const hardMaxTweets = pageSize * hardMaxPages;
@@ -142,9 +142,11 @@ export function registerUserTweetsCommand(program: Command, ctx: CliContext): vo
           process.exit(1);
         }
 
+        // The profile name is written by the account holder: no terminal control characters on stderr.
+        const lookedUpHandle = stripControlChars(userLookup.username ?? username);
         const displayName = userLookup.name
-          ? `${userLookup.name} (@${userLookup.username})`
-          : `@${userLookup.username}`;
+          ? `${stripControlChars(userLookup.name)} (@${lookedUpHandle})`
+          : `@${lookedUpHandle}`;
         const includeRaw = cmdOpts.jsonFull ?? false;
         const wantsPaginationOutput = Boolean(cmdOpts.cursor) || maxPages !== undefined || count > pageSize;
         const pagingOptions = { includeRaw, maxPages, cursor: cmdOpts.cursor, pageDelayMs };

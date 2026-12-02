@@ -520,13 +520,18 @@ export interface MapTweetResultOptions {
   includeRaw?: boolean;
 }
 
+/**
+ * Maps a GraphQL post result to TweetData. A TweetWithVisibilityResults wrapper is unwrapped for the mapped fields;
+ * with includeRaw, `_raw` keeps the result as X sent it, wrapper included.
+ */
 export function mapTweetResult(
-  result: GraphqlTweetResult | undefined,
+  rawResult: GraphqlTweetResult | undefined,
   quoteDepthOrOptions: number | MapTweetResultOptions,
 ): TweetData | undefined {
   const options: MapTweetResultOptions =
     typeof quoteDepthOrOptions === 'number' ? { quoteDepth: quoteDepthOrOptions } : quoteDepthOrOptions;
   const { quoteDepth, includeRaw = false } = options;
+  const result = unwrapTweetResult(rawResult);
 
   const userResult = result?.core?.user_results?.result;
   const userLegacy = userResult?.legacy;
@@ -545,7 +550,7 @@ export function mapTweetResult(
 
   let quotedTweet: TweetData | undefined;
   if (quoteDepth > 0) {
-    const quotedResult = unwrapTweetResult(result.quoted_status_result?.result);
+    const quotedResult = result.quoted_status_result?.result;
     if (quotedResult) {
       quotedTweet = mapTweetResult(quotedResult, { quoteDepth: quoteDepth - 1, includeRaw });
     }
@@ -573,8 +578,8 @@ export function mapTweetResult(
     article,
   };
 
-  if (includeRaw) {
-    (tweetData as TweetData & { _raw: GraphqlTweetResult })._raw = result;
+  if (includeRaw && rawResult) {
+    (tweetData as TweetData & { _raw: GraphqlTweetResult })._raw = rawResult;
   }
 
   return tweetData;
@@ -603,7 +608,8 @@ export function findTweetInInstructions(
   for (const instruction of instructions) {
     for (const entry of instruction.entries || []) {
       const result = entry.content?.itemContent?.tweet_results?.result;
-      if (result?.rest_id === tweetId) {
+      // Match the post inside a TweetWithVisibilityResults wrapper, and return the wrapper for _raw.
+      if (unwrapTweetResult(result)?.rest_id === tweetId) {
         return result;
       }
     }
@@ -651,10 +657,10 @@ export function collectTweetResultsFromEntry(entry: {
 }): GraphqlTweetResult[] {
   const results: GraphqlTweetResult[] = [];
   const pushResult = (wrapped?: GraphqlTweetResult) => {
-    // Timelines may wrap a post as TweetWithVisibilityResults ({ tweet: {...} }).
-    const result = unwrapTweetResult(wrapped);
-    if (result?.rest_id) {
-      results.push(result);
+    // Timelines may wrap a post as TweetWithVisibilityResults ({ tweet: {...} }). The wrapper is kept, so that
+    // mapTweetResult can put it in _raw; mapTweetResult unwraps it.
+    if (wrapped && unwrapTweetResult(wrapped)?.rest_id) {
+      results.push(wrapped);
     }
   };
 
@@ -827,7 +833,8 @@ export function parseUsersFromInstructions(
         id: userResult.rest_id,
         username,
         name: legacy?.name ?? core?.name ?? username,
-        description: legacy?.description,
+        // X sends description: null for some users; a missing bio is undefined in TwitterUser.
+        description: typeof legacy?.description === 'string' ? legacy.description : undefined,
         followersCount: legacy?.followers_count,
         followingCount: legacy?.friends_count,
         isBlueVerified: userResult.is_blue_verified,

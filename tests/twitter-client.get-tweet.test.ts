@@ -260,6 +260,53 @@ describe('TwitterClient getTweet', () => {
     expect(mockFetch).toHaveBeenCalledTimes(2);
   });
 
+  // F21 (closure review): a title-only Article that X wraps as TweetWithVisibilityResults read as "Title", while the same
+  // post unwrapped read as "Title\n\nFull body". The wrapper must not change which post is found or whether the body is
+  // fetched, wherever it appears: the TweetDetail result, the conversation entries, or the article timeline entry.
+  it.each([
+    ['unwrapped', { detail: false, conversation: false, articles: false }],
+    ['wrapped TweetDetail result', { detail: true, conversation: false, articles: false }],
+    ['wrapped conversation entry', { detail: true, conversation: true, articles: false }],
+    ['wrapped article timeline entry', { detail: false, conversation: false, articles: true }],
+  ] as const)('reads the full body of a title-only Article (%s)', async (_name, wrap) => {
+    const wrapIf = (on: boolean, result: object) =>
+      on ? { __typename: 'TweetWithVisibilityResults', tweet: result, limitedActionResults: {} } : result;
+    const articlePost = {
+      rest_id: '1',
+      legacy: { full_text: '' },
+      article: { article_results: { result: { title: 'Title', preview_text: 'Preview' } } },
+      core: { user_results: { result: { rest_id: '3', legacy: { screen_name: 'alpha', name: 'Alpha' } } } },
+    };
+    const timelinePost = {
+      ...articlePost,
+      article: { article_results: { result: { title: 'Title', plain_text: 'Full body' } } },
+    };
+    const entry = (result: object) => ({ content: { itemContent: { tweet_results: { result } } } });
+    mockFetch.mockImplementation(async (url: string) => {
+      if (url.includes('UserArticlesTweets')) {
+        const instructions = [{ entries: [entry(wrapIf(wrap.articles, timelinePost))] }];
+        return new Response(
+          JSON.stringify({ data: { user: { result: { timeline: { timeline: { instructions } } } } } }),
+        );
+      }
+      const post = wrapIf(wrap.detail, articlePost);
+      const data = wrap.conversation
+        ? { threaded_conversation_with_injections_v2: { instructions: [{ entries: [entry(post)] }] } }
+        : { tweetResult: { result: post } };
+      return new Response(JSON.stringify({ data }));
+    });
+
+    const client = new TwitterClient({ cookies: validCookies });
+    const result = await client.getTweet('1', { includeRaw: true });
+
+    expect(result.success).toBe(true);
+    expect(result.tweet?.text).toBe('Title\n\nFull body');
+    // _raw is the post as X sent it, wrapper included.
+    expect((result.tweet?._raw as { __typename?: string } | undefined)?.__typename).toBe(
+      wrap.detail ? 'TweetWithVisibilityResults' : undefined,
+    );
+  });
+
   it('should return note tweet text when present', async () => {
     mockFetch.mockResolvedValueOnce({
       ok: true,

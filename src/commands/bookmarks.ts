@@ -1,5 +1,5 @@
 import type { Command } from 'commander';
-import { parsePaginationFlags } from '../cli/pagination.js';
+import { parseCountFlag, parsePaginationFlags } from '../cli/pagination.js';
 import { type CliContext, markdownOption, obsidianOption } from '../cli/shared.js';
 import { extractBookmarkFolderId } from '../lib/extract-bookmark-folder-id.js';
 import { resolveTweetOutputFormat } from '../lib/output.js';
@@ -11,10 +11,10 @@ export function registerBookmarksCommand(program: Command, ctx: CliContext): voi
   program
     .command('bookmarks')
     .description('Get your bookmarked tweets')
-    .option('-n, --count <number>', 'Number of bookmarks to fetch', '20')
+    .option('-n, --count <number>', 'Number of bookmarks to fetch (also with --cursor)', '20')
     .option('--folder-id <id>', 'Bookmark folder (collection) id')
-    .option('--all', 'Fetch all bookmarks (paged)')
-    .option('--max-pages <number>', 'Stop after N pages when using --all')
+    .option('--all', 'Fetch all bookmarks (paged; ignores -n)')
+    .option('--max-pages <number>', 'Stop after N pages (with --all or --cursor)')
     .option('--cursor <string>', 'Resume pagination from a cursor')
     .option('--expand-root-only', 'Only expand threads when bookmarked tweet is root')
     .option('--author-chain', 'Only include author self-reply chains connected to the bookmark')
@@ -48,7 +48,6 @@ export function registerBookmarksCommand(program: Command, ctx: CliContext): voi
       }) => {
         const opts = program.opts();
         const timeoutMs = ctx.resolveTimeoutFromOptions(opts);
-        const count = Number.parseInt(cmdOpts.count || '20', 10);
 
         const pagination = parsePaginationFlags(cmdOpts);
         if (!pagination.ok) {
@@ -56,6 +55,12 @@ export function registerBookmarksCommand(program: Command, ctx: CliContext): voi
           process.exit(1);
         }
         const maxPages = pagination.maxPages;
+        const countParsed = parseCountFlag(cmdOpts.count, 20);
+        if (!countParsed.ok) {
+          console.error(`${ctx.p('err')}${countParsed.error}`);
+          process.exit(1);
+        }
+        const count = countParsed.value;
 
         const { cookies, warnings } = await ctx.resolveCredentialsFromOptions(opts);
 
@@ -73,10 +78,6 @@ export function registerBookmarksCommand(program: Command, ctx: CliContext): voi
           console.error(`${ctx.p('err')}--max-pages requires --all or --cursor.`);
           process.exit(1);
         }
-        if (!usePagination && (!Number.isFinite(count) || count <= 0)) {
-          console.error(`${ctx.p('err')}Invalid --count. Expected a positive integer.`);
-          process.exit(1);
-        }
 
         const client = new TwitterClient({ cookies, timeoutMs });
         const folderId = cmdOpts.folderId ? extractBookmarkFolderId(cmdOpts.folderId) : null;
@@ -85,15 +86,14 @@ export function registerBookmarksCommand(program: Command, ctx: CliContext): voi
           process.exit(1);
         }
         const includeRaw = cmdOpts.jsonFull ?? false;
-        const timelineOptions = { includeRaw };
         const paginationOptions = { includeRaw, maxPages, cursor: pagination.cursor };
         const result = folderId
-          ? usePagination
+          ? pagination.unbounded
             ? await client.getAllBookmarkFolderTimeline(folderId, paginationOptions)
-            : await client.getBookmarkFolderTimeline(folderId, count, timelineOptions)
-          : usePagination
+            : await client.getBookmarkFolderTimeline(folderId, count, paginationOptions)
+          : pagination.unbounded
             ? await client.getAllBookmarks(paginationOptions)
-            : await client.getBookmarks(count, timelineOptions);
+            : await client.getBookmarks(count, paginationOptions);
 
         if (!result.success) {
           console.error(`${ctx.p('err')}Failed to fetch bookmarks: ${result.error}`);
@@ -113,7 +113,12 @@ export function registerBookmarksCommand(program: Command, ctx: CliContext): voi
         const bookmarks = result.tweets;
         if (!bookmarks || bookmarks.length === 0) {
           const emptyMessage = folderId ? 'No bookmarks found in folder.' : 'No bookmarks found.';
-          ctx.printTweetsResult(result, { format: resolveTweetOutputFormat(cmdOpts), usePagination, emptyMessage });
+          ctx.printTweetsResult(result, {
+            format: resolveTweetOutputFormat(cmdOpts),
+            usePagination,
+            emptyMessage,
+            startCursor: pagination.cursor,
+          });
           return;
         }
 
@@ -233,7 +238,7 @@ export function registerBookmarksCommand(program: Command, ctx: CliContext): voi
         const emptyMessage = folderId ? 'No bookmarks found in folder.' : 'No bookmarks found.';
         ctx.printTweetsResult(
           { tweets: uniqueTweets, nextCursor: result.nextCursor, limitCutPage: result.limitCutPage },
-          { format: resolveTweetOutputFormat(cmdOpts), usePagination, emptyMessage },
+          { format: resolveTweetOutputFormat(cmdOpts), usePagination, emptyMessage, startCursor: pagination.cursor },
         );
       },
     );

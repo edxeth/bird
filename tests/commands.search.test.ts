@@ -120,22 +120,94 @@ describe('search command', () => {
     }
   });
 
-  it('uses cursor pagination when --cursor is set', async () => {
+  // F1: --cursor without --all reads up to -n (here the default 10), not every remaining page.
+  it('reads up to -n from --cursor when --all is not set', async () => {
     registerSearchCommands(program, mockContext as CliContext);
     const getAllSpy = vi
       .spyOn(TwitterClient.prototype, 'getAllSearchResults')
       .mockResolvedValue({ success: true, tweets: [] });
+    const searchSpy = vi.spyOn(TwitterClient.prototype, 'search').mockResolvedValue({ success: true, tweets: [] });
 
     try {
       await program.parseAsync(['node', 'bird', 'search', 'cats', '--cursor', 'cursor-1']);
-      expect(getAllSpy).toHaveBeenCalledWith('cats', expect.objectContaining({ cursor: 'cursor-1' }));
+      expect(searchSpy).toHaveBeenCalledWith('cats', 10, expect.objectContaining({ cursor: 'cursor-1' }));
+      expect(getAllSpy).not.toHaveBeenCalled();
       expect(mockContext.printTweetsResult).toHaveBeenCalledWith(expect.objectContaining({ tweets: [] }), {
         format: 'text',
         usePagination: true,
         emptyMessage: 'No tweets found.',
+        startCursor: 'cursor-1',
       });
     } finally {
       getAllSpy.mockRestore();
+      searchSpy.mockRestore();
+    }
+  });
+
+  // F1: --all with --cursor stays unbounded (bounded only by --max-pages).
+  it('reads every page from --cursor when --all is set', async () => {
+    registerSearchCommands(program, mockContext as CliContext);
+    const getAllSpy = vi
+      .spyOn(TwitterClient.prototype, 'getAllSearchResults')
+      .mockResolvedValue({ success: true, tweets: [] });
+    const searchSpy = vi.spyOn(TwitterClient.prototype, 'search').mockResolvedValue({ success: true, tweets: [] });
+
+    try {
+      await program.parseAsync(['node', 'bird', 'search', 'cats', '--all', '--cursor', 'cursor-1', '-n', '1']);
+      expect(getAllSpy).toHaveBeenCalledWith('cats', expect.objectContaining({ cursor: 'cursor-1' }));
+      expect(searchSpy).not.toHaveBeenCalled();
+    } finally {
+      getAllSpy.mockRestore();
+      searchSpy.mockRestore();
+    }
+  });
+
+  // F1: people search with --cursor alone reads up to -n too.
+  it('reads up to -n people from --cursor when --all is not set (--type people)', async () => {
+    registerSearchCommands(program, mockContext as CliContext);
+    const usersSpy = vi.spyOn(TwitterClient.prototype, 'searchUsers').mockResolvedValue({ success: true, users: [] });
+    const allSpy = vi
+      .spyOn(TwitterClient.prototype, 'getAllSearchUsers')
+      .mockResolvedValue({ success: true, users: [] });
+    const logSpy = vi.spyOn(console, 'log').mockImplementation(() => undefined);
+
+    try {
+      await program.parseAsync(['node', 'bird', 'search', 'cats', '--type', 'people', '--cursor', 'c1', '-n', '2']);
+      expect(usersSpy).toHaveBeenCalledWith('cats', 2, { maxPages: undefined, cursor: 'c1' });
+      expect(allSpy).not.toHaveBeenCalled();
+    } finally {
+      usersSpy.mockRestore();
+      allSpy.mockRestore();
+      logSpy.mockRestore();
+    }
+  });
+
+  // F6: a fractional -n is rejected (naming the value) instead of being truncated, before any request.
+  it('rejects a fractional --count with --cursor before searching', async () => {
+    registerSearchCommands(program, mockContext as CliContext);
+    const searchSpy = vi.spyOn(TwitterClient.prototype, 'search').mockResolvedValue({ success: true, tweets: [] });
+    const getAllSpy = vi
+      .spyOn(TwitterClient.prototype, 'getAllSearchResults')
+      .mockResolvedValue({ success: true, tweets: [] });
+    const exitSpy = vi.spyOn(process, 'exit').mockImplementation(((code?: number) => {
+      throw new Error(`exit ${code}`);
+    }) as never);
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+
+    try {
+      await expect(
+        program.parseAsync(['node', 'bird', 'search', 'cats', '--cursor', 'c1', '-n', '1.5']),
+      ).rejects.toThrow('exit 1');
+      expect(errorSpy).toHaveBeenCalledWith(
+        expect.stringContaining('Invalid --count. Expected a positive integer. Got "1.5".'),
+      );
+      expect(searchSpy).not.toHaveBeenCalled();
+      expect(getAllSpy).not.toHaveBeenCalled();
+    } finally {
+      searchSpy.mockRestore();
+      getAllSpy.mockRestore();
+      exitSpy.mockRestore();
+      errorSpy.mockRestore();
     }
   });
 
@@ -191,7 +263,7 @@ describe('search command', () => {
 
     try {
       await program.parseAsync(['node', 'bird', 'search', 'cats', '--type', 'people', '-n', '5', '--json']);
-      expect(usersSpy).toHaveBeenCalledWith('cats', 5);
+      expect(usersSpy).toHaveBeenCalledWith('cats', 5, { maxPages: undefined, cursor: undefined });
       expect(searchSpy).not.toHaveBeenCalled();
       expect(JSON.parse(logSpy.mock.calls[0][0] as string)).toEqual(users);
       expect(mockContext.printTweetsResult).not.toHaveBeenCalled();

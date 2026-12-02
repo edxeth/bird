@@ -1,6 +1,28 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { runtimeQueryIds } from '../src/lib/runtime-query-ids.js';
 import { TwitterClient } from '../src/lib/twitter-client.js';
 import { validCookies } from './twitter-client-fixtures.js';
+
+// Review F13: the runtime query-ID store reads its cache path from BIRD_QUERY_IDS_CACHE when its module loads. Point
+// it at a file that does not exist before the imports run, so a developer's cached IDs cannot change the requests.
+const isolatedQueryIdCache = vi.hoisted(async () => {
+  const { tmpdir } = await import('node:os');
+  const { join } = await import('node:path');
+  const { randomUUID } = await import('node:crypto');
+  const previous = process.env.BIRD_QUERY_IDS_CACHE;
+  const cachePath = join(tmpdir(), `bird-engagement-test-${randomUUID()}`, 'query-ids-cache.json');
+  process.env.BIRD_QUERY_IDS_CACHE = cachePath;
+  return { cachePath, previous };
+});
+
+afterAll(async () => {
+  const { previous } = await isolatedQueryIdCache;
+  if (previous === undefined) {
+    delete process.env.BIRD_QUERY_IDS_CACHE;
+  } else {
+    process.env.BIRD_QUERY_IDS_CACHE = previous;
+  }
+});
 
 const originalFetch = global.fetch;
 
@@ -148,7 +170,10 @@ describe('TwitterClient engagement', () => {
 
   describe('bookmark', () => {
     // X retired CreateBookmark (404 since 2026-12); the web app now sends BookmarkAdd with { tweetId }.
+    // Without a cached ID, the baked-in fallback ID is used.
     it('successfully bookmarks a tweet', async () => {
+      expect(runtimeQueryIds.cachePath).toBe((await isolatedQueryIdCache).cachePath);
+
       mockFetch.mockResolvedValueOnce({
         ok: true,
         status: 200,

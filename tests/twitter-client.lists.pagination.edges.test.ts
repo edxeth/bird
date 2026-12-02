@@ -225,7 +225,8 @@ describe('TwitterClient lists pagination (continued)', () => {
     expect(result.tweets?.[1].id).toBe('unique-tweet');
   });
 
-  it('stops when a page only returns duplicates', async () => {
+  // F2: a duplicate-only page is not the end while X hands out a new cursor.
+  it('reads on past a duplicate-only page while the cursor advances', async () => {
     mockFetch
       .mockResolvedValueOnce({
         ok: true,
@@ -332,6 +333,43 @@ describe('TwitterClient lists pagination (continued)', () => {
             },
           },
         }),
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        json: async () => ({
+          data: {
+            list: {
+              tweets_timeline: {
+                timeline: {
+                  instructions: [
+                    {
+                      entries: [
+                        {
+                          content: {
+                            itemContent: {
+                              tweet_results: {
+                                result: {
+                                  rest_id: 'new',
+                                  legacy: { full_text: 'New', conversation_id_str: 'new' },
+                                  core: {
+                                    user_results: {
+                                      result: { rest_id: 'u1', legacy: { screen_name: 'user1', name: 'User 1' } },
+                                    },
+                                  },
+                                },
+                              },
+                            },
+                          },
+                        },
+                      ],
+                    },
+                  ],
+                },
+              },
+            },
+          },
+        }),
       });
 
     const client = new TwitterClient({ cookies: validCookies });
@@ -341,9 +379,9 @@ describe('TwitterClient lists pagination (continued)', () => {
     const result = await client.getAllListTimeline('1234567890');
 
     expect(result.success).toBe(true);
-    expect(result.tweets).toHaveLength(1);
+    expect(result.tweets?.map((tweet) => tweet.id)).toEqual(['dup', 'new']);
     expect(result.nextCursor).toBeUndefined();
-    expect(mockFetch).toHaveBeenCalledTimes(2);
+    expect(mockFetch).toHaveBeenCalledTimes(3);
   });
 
   it('stops when no cursor is returned', async () => {

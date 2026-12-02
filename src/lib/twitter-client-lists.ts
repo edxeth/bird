@@ -1,18 +1,19 @@
 // ABOUTME: Mixin for Twitter Lists GraphQL operations.
 // ABOUTME: Provides methods to fetch user's owned lists, memberships, and list timelines.
 
-import { takePageItems } from './paginate-cursor.js';
+import { ALL_ITEMS, createCursorTrail, type ItemLimit, parseRunLimits, takePageItems } from './paginate-cursor.js';
 import type { AbstractConstructor, Mixin, TwitterClientBase } from './twitter-client-base.js';
 import { TWITTER_API_BASE } from './twitter-client-constants.js';
 import { buildListsFeatures } from './twitter-client-features.js';
-import type { TimelineFetchOptions, TimelinePaginationOptions } from './twitter-client-timelines.js';
+import type { TimelinePaginationOptions } from './twitter-client-timelines.js';
 import type { GraphqlTweetResult, ListsResult, SearchResult, TweetData, TwitterList } from './twitter-client-types.js';
 import { extractCursorFromInstructions, parseTweetsFromInstructions } from './twitter-client-utils.js';
 
 export interface TwitterClientListMethods {
   getOwnedLists(count?: number): Promise<ListsResult>;
   getListMemberships(count?: number): Promise<ListsResult>;
-  getListTimeline(listId: string, count?: number, options?: TimelineFetchOptions): Promise<SearchResult>;
+  /** At most `count` posts (a positive integer), from `options.cursor` when given (see SearchResult.limitCutPage). */
+  getListTimeline(listId: string, count?: number, options?: TimelinePaginationOptions): Promise<SearchResult>;
   getAllListTimeline(listId: string, options?: TimelinePaginationOptions): Promise<SearchResult>;
 }
 
@@ -330,7 +331,7 @@ export function withLists<TBase extends AbstractConstructor<TwitterClientBase>>(
     /**
      * Get tweets from a list timeline
      */
-    async getListTimeline(listId: string, count = 20, options: TimelineFetchOptions = {}): Promise<SearchResult> {
+    async getListTimeline(listId: string, count = 20, options: TimelinePaginationOptions = {}): Promise<SearchResult> {
       return this.getListTimelinePaged(listId, count, options);
     }
 
@@ -338,7 +339,7 @@ export function withLists<TBase extends AbstractConstructor<TwitterClientBase>>(
      * Get all tweets from a list timeline (paginated)
      */
     async getAllListTimeline(listId: string, options?: TimelinePaginationOptions): Promise<SearchResult> {
-      return this.getListTimelinePaged(listId, Number.POSITIVE_INFINITY, options);
+      return this.getListTimelinePaged(listId, ALL_ITEMS, options);
     }
 
     /**
@@ -346,14 +347,20 @@ export function withLists<TBase extends AbstractConstructor<TwitterClientBase>>(
      */
     private async getListTimelinePaged(
       listId: string,
-      limit: number,
+      itemLimit: ItemLimit,
       options: TimelinePaginationOptions = {},
     ): Promise<SearchResult> {
+      const limits = parseRunLimits(itemLimit, options.maxPages);
+      if (!limits.ok) {
+        return { success: false, error: limits.error };
+      }
+      const { limit } = limits;
       const features = buildListsFeatures();
       const pageSize = 20;
       const seen = new Set<string>();
       const tweets: TweetData[] = [];
       let cursor: string | undefined = options.cursor;
+      const trail = createCursorTrail(cursor);
       let nextCursor: string | undefined;
       let pagesFetched = 0;
       const { includeRaw = false, maxPages } = options;
@@ -450,9 +457,8 @@ export function withLists<TBase extends AbstractConstructor<TwitterClientBase>>(
         return { success: false as const, error: firstAttempt.error };
       };
 
-      const unlimited = limit === Number.POSITIVE_INFINITY;
-      while (unlimited || tweets.length < limit) {
-        const pageCount = unlimited ? pageSize : Math.min(pageSize, limit - tweets.length);
+      while (tweets.length < limit) {
+        const pageCount = Math.min(pageSize, limit - tweets.length);
         const page = await fetchWithRefresh(pageCount, cursor);
         if (!page.success) {
           return { success: false, error: page.error };
@@ -465,17 +471,16 @@ export function withLists<TBase extends AbstractConstructor<TwitterClientBase>>(
           return { success: true, tweets, nextCursor: cursor, limitCutPage: true };
         }
 
-        const pageCursor = page.cursor;
-        if (!pageCursor || pageCursor === cursor || page.tweets.length === 0 || added === 0) {
+        const step = trail.advance(page.cursor, added);
+        if (step.done) {
           nextCursor = undefined;
           break;
         }
-        if (maxPages && pagesFetched >= maxPages) {
-          nextCursor = pageCursor;
+        nextCursor = step.cursor;
+        if (step.stalled || (maxPages !== undefined && pagesFetched >= maxPages)) {
           break;
         }
-        cursor = pageCursor;
-        nextCursor = pageCursor;
+        cursor = step.cursor;
       }
 
       return { success: true, tweets, nextCursor };

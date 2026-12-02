@@ -184,4 +184,40 @@ describe('news command', () => {
       logSpy.mockRestore();
     }
   });
+
+  // Review round 2 F18: headlines, descriptions and post previews come from X and other people; the text output
+  // holds no terminal control characters. JSON output is unchanged.
+  it('strips terminal control characters from news items and post previews', async () => {
+    registerNewsCommand(program, mockContext as CliContext);
+    const item = {
+      id: '1',
+      headline: 'Head\u001b[2Jline',
+      category: 'Cat\r',
+      description: 'De\u009bsc',
+      timeAgo: '1h\u0007',
+      tweets: [
+        { id: '2', text: 'post\rOVERWRITE\u001b]8;;x\u0007', author: { username: 'al\u001bice', name: 'Alice' } },
+      ],
+    };
+    vi.spyOn(TwitterClient.prototype, 'getNews').mockResolvedValue({ success: true, items: [item] });
+    const log = vi.spyOn(console, 'log').mockImplementation(() => undefined);
+    try {
+      await program.parseAsync(['node', 'bird', 'news']);
+      const printed = log.mock.calls.map((call) => call.join(' ')).join('\n');
+      expect(printed).toContain('[Cat] Head[2Jline');
+      expect(printed).toContain('  Desc');
+      expect(printed).toContain('    @alice: postOVERWRITE]8;;x');
+      const controls = Array.from(printed).filter((char) => {
+        const code = char.charCodeAt(0);
+        return (code < 0x20 && char !== '\n') || (code >= 0x7f && code <= 0x9f);
+      });
+      expect(controls).toEqual([]);
+
+      log.mockClear();
+      await program.parseAsync(['node', 'bird', 'news', '--json']);
+      expect(JSON.parse(String(log.mock.calls[0]?.[0]))).toEqual([item]);
+    } finally {
+      log.mockRestore();
+    }
+  });
 });

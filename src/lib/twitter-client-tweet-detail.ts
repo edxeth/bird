@@ -10,6 +10,7 @@ import {
   firstText,
   mapTweetResult,
   parseTweetsFromInstructions,
+  unwrapTweetResult,
 } from './twitter-client-utils.js';
 
 /** Options for tweet fetching methods */
@@ -110,7 +111,8 @@ export function withTweetDetails<TBase extends AbstractConstructor<TwitterClient
         const instructions = data.data?.user?.result?.timeline?.timeline?.instructions ?? [];
         for (const instruction of instructions) {
           for (const entry of instruction.entries ?? []) {
-            const result = entry.content?.itemContent?.tweet_results?.result;
+            // The post may come wrapped as TweetWithVisibilityResults ({ tweet: {...} }).
+            const result = unwrapTweetResult(entry.content?.itemContent?.tweet_results?.result);
             if (result?.rest_id !== tweetId) {
               continue;
             }
@@ -313,13 +315,15 @@ export function withTweetDetails<TBase extends AbstractConstructor<TwitterClient
           tweetId,
         );
 
+      // mapTweetResult keeps a TweetWithVisibilityResults wrapper in _raw; the article checks read the post inside it.
       const mapped = mapTweetResult(tweetResult, { quoteDepth: this.quoteDepth, includeRaw });
+      const post = unwrapTweetResult(tweetResult);
       if (mapped) {
-        if (tweetResult?.article) {
-          const title = firstText(tweetResult.article.article_results?.result?.title, tweetResult.article.title);
-          const articleText = extractArticleText(tweetResult);
+        if (post?.article) {
+          const title = firstText(post.article.article_results?.result?.title, post.article.title);
+          const articleText = extractArticleText(post);
           if (title && (!articleText || articleText.trim() === title.trim())) {
-            const userId = tweetResult.core?.user_results?.result?.rest_id;
+            const userId = post.core?.user_results?.result?.rest_id;
             if (userId) {
               const fallback = await this.fetchUserArticlePlainText(userId, tweetId);
               if (fallback.plainText) {
@@ -346,8 +350,10 @@ export function withTweetDetails<TBase extends AbstractConstructor<TwitterClient
       const instructions = response.data.threaded_conversation_with_injections_v2?.instructions;
       const tweets = parseTweetsFromInstructions(instructions, { quoteDepth: this.quoteDepth, includeRaw });
       const replies = tweets.filter((tweet) => tweet.inReplyToStatusId === tweetId);
+      // The page's Bottom cursor, so a single-page read can be continued with getRepliesPaged({ cursor }).
+      const nextCursor = extractCursorFromInstructions(instructions);
 
-      return { success: true, tweets: replies };
+      return { success: true, tweets: replies, nextCursor };
     }
 
     /**
@@ -372,8 +378,10 @@ export function withTweetDetails<TBase extends AbstractConstructor<TwitterClient
         const bTime = b.createdAt ? Date.parse(b.createdAt) : 0;
         return aTime - bTime;
       });
+      // The page's Bottom cursor, so a single-page read can be continued with getThreadPaged({ cursor }).
+      const nextCursor = extractCursorFromInstructions(instructions);
 
-      return { success: true, tweets: thread };
+      return { success: true, tweets: thread, nextCursor };
     }
 
     /**
@@ -414,6 +422,20 @@ export function withTweetDetails<TBase extends AbstractConstructor<TwitterClient
       return { success: false, error: result.error };
     }
 
+    /** The conversation ID of a post, read from its first TweetDetail page (the post's own ID when it is absent). */
+    private async fetchThreadConversationId(
+      tweetId: string,
+    ): Promise<{ success: true; conversationId: string } | { success: false; error: string }> {
+      const response = await this.fetchTweetDetail(tweetId);
+      if (!response.success) {
+        return response;
+      }
+      const instructions = response.data.threaded_conversation_with_injections_v2?.instructions;
+      const tweets = parseTweetsFromInstructions(instructions, { quoteDepth: this.quoteDepth });
+      const target = tweets.find((t) => t.id === tweetId);
+      return { success: true, conversationId: target?.conversationId || tweetId };
+    }
+
     /**
      * Get full conversation thread with pagination support
      */
@@ -438,7 +460,17 @@ export function withTweetDetails<TBase extends AbstractConstructor<TwitterClient
 
           if (!rootId) {
             const target = tweets.find((t) => t.id === tweetId);
-            rootId = target?.conversationId || tweetId;
+            if (target || !cursor) {
+              rootId = target?.conversationId || tweetId;
+            } else {
+              // A resumed page need not hold the post itself (a thread opened on a reply); read its conversation from
+              // the post's own page rather than guessing that the post is the root and dropping the rest.
+              const resolved = await this.fetchThreadConversationId(tweetId);
+              if (!resolved.success) {
+                return resolved;
+              }
+              rootId = resolved.conversationId;
+            }
           }
 
           const threadTweets = tweets.filter((tweet) => tweet.conversationId === rootId);

@@ -121,6 +121,53 @@ describe('TwitterClient getCurrentUser', () => {
     });
   });
 
+  // Review F12: the name is matched to the viewer object by screen_name, not by field order or adjacency; another
+  // user's object earlier in the payload is not the viewer.
+  it('reads the viewer display name whatever the Relay field order, with other users in the payload', async () => {
+    const relay = JSON.stringify({
+      data: {
+        suggested: [{ core: { name: 'Someone Else', screen_name: 'other_user' } }],
+        viewer: { core: { screen_name: 'page_user', created_at_ms: 1, name: 'Actual \\ "Name"' } },
+      },
+    });
+    const html = `<html><script>{"viewerId":"834242","viewerScreenName":"page_user","payload":${JSON.stringify(relay)}}</script></html>`;
+    for (let i = 0; i < 4; i += 1) {
+      mockFetch.mockResolvedValueOnce({ ok: false, status: 404, text: async () => 'not found' });
+    }
+    mockFetch.mockResolvedValueOnce({ ok: true, status: 200, text: async () => html });
+
+    const result = await new TwitterClient({ cookies: validCookies }).getCurrentUser();
+
+    expect(result).toEqual({
+      success: true,
+      user: { id: '834242', username: 'page_user', name: 'Actual \\ "Name"' },
+    });
+  });
+
+  // Review round 2 F19: another person's bio that holds JSON text with the viewer's handle is text, not a user record;
+  // only whole-string JSON layers are decoded, and the viewer's own record is read.
+  it.each([
+    ['under data.viewer', (core: object) => ({ viewer: { user_results: { result: { core, rest_id: '834242' } } } })],
+    ['without a viewer field', (core: object) => ({ user: { result: { core, rest_id: '834242' } } })],
+  ])('ignores a JSON-shaped bio with the viewer handle (%s)', async (_label, viewerAt) => {
+    const bio = JSON.stringify({ name: 'Other', screen_name: 'page_user' });
+    const relay = JSON.stringify({
+      data: {
+        suggested: [{ core: { name: 'Someone', screen_name: 'beta' }, legacy: { description: bio } }],
+        ...viewerAt({ name: 'Real', screen_name: 'page_user' }),
+      },
+    });
+    const html = `<html><script>{"viewerId":"834242","viewerScreenName":"page_user","payload":${JSON.stringify(relay)}}</script></html>`;
+    for (let i = 0; i < 4; i += 1) {
+      mockFetch.mockResolvedValueOnce({ ok: false, status: 404, text: async () => 'not found' });
+    }
+    mockFetch.mockResolvedValueOnce({ ok: true, status: 200, text: async () => html });
+
+    const result = await new TwitterClient({ cookies: validCookies }).getCurrentUser();
+
+    expect(result).toEqual({ success: true, user: { id: '834242', username: 'page_user', name: 'Real' } });
+  });
+
   it('skips an endpoint when JSON parsing fails', async () => {
     mockFetch
       .mockResolvedValueOnce({

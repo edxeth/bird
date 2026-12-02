@@ -54,3 +54,29 @@ describe('cli shared', () => {
     }
   });
 });
+
+// Post text and profile fields come from other people; ESC/CSI or a carriage return in them must not reach the terminal.
+describe('terminal output of untrusted text', () => {
+  it('strips control characters from post and author fields in the default text output', () => {
+    const ctx = createCliContext(['--plain']);
+    const logSpy = vi.spyOn(console, 'log').mockImplementation(() => undefined);
+    try {
+      ctx.printTweets([
+        {
+          id: '1',
+          text: 'hello \u001b[2J\u001b]8;;https://evil.example\u0007click\rover',
+          author: { username: 'alice', name: 'Al\u001b[31mice' },
+          quotedTweet: { id: '2', text: 'quoted \u009b31m', author: { username: 'bob', name: 'Bob' } },
+        },
+      ]);
+      const printed = logSpy.mock.calls.map((call) => String(call[0])).join('\n');
+      for (const control of ['\u001b', '\u0007', '\r', '\u009b']) {
+        expect(printed).not.toContain(control);
+      }
+      expect(printed).toContain('hello [2J]8;;https://evil.exampleclickover');
+      expect(printed).toContain('Al[31mice');
+    } finally {
+      logSpy.mockRestore();
+    }
+  });
+});

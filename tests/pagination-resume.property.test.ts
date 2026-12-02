@@ -7,7 +7,7 @@ import { validCookies } from './twitter-client-fixtures.js';
 // that resume from nextCursor, every call returns at most its limit and the union of the returned IDs equals every
 // ID the server holds (nothing is lost; repeats are allowed). When a call reports a cut page it cannot resume past
 // (no cursor, or its own starting cursor), the caller reruns with a doubled limit, as the CLI hint tells users to.
-// Oracle: the fake server's own list of IDs.
+// Oracle: the union of the IDs on the fake server's pages (pages may be empty or overlap).
 
 const originalFetch = global.fetch;
 beforeEach(() => {
@@ -104,73 +104,64 @@ const pagers: Record<string, { kind: Kind; call: Call }> = {
       return outcome(result, true);
     },
   },
-  // search(count) has no cursor option: it starts the read, getAllSearchResults resumes it.
-  'search(count), then getAllSearchResults': {
+  // The count methods take a cursor too: the CLI's --cursor without --all reads up to -n through them.
+  search: {
     kind: 'search',
     call: async (client, limit, cursor, maxPages) => {
-      const result = cursor
-        ? await client.getAllSearchResults('cats', { cursor, maxPages: maxPages ?? 1 })
-        : await client.search('cats', limit);
-      return outcome(result, !cursor);
+      const result = await client.search('cats', limit, { cursor, maxPages });
+      return outcome(result, true);
     },
   },
-  'searchUsers(count), then getAllSearchUsers': {
+  searchUsers: {
     kind: 'people',
     call: async (client, limit, cursor, maxPages) => {
-      const result = cursor
-        ? await client.getAllSearchUsers('cats', { cursor, maxPages: maxPages ?? 1 })
-        : await client.searchUsers('cats', limit);
+      const result = await client.searchUsers('cats', limit, { cursor, maxPages });
       if (!result.success) {
         throw new Error(result.error);
       }
-      return outcome({ ...result, tweets: result.users }, !cursor);
+      return outcome({ ...result, tweets: result.users }, true);
     },
   },
-  // Likes, bookmarks, bookmark folders and list timelines: a count call starts the read, the paged call resumes it
-  // (the CLI's --cursor uses the paged call).
-  'getLikes(count), then getAllLikes': {
+  getLikes: {
     kind: 'timeline',
-    call: async (client, limit, cursor, maxPages) => {
-      const result = cursor
-        ? await client.getAllLikes({ cursor, maxPages: maxPages ?? 1 })
-        : await client.getLikes(limit);
-      return outcome(result, !cursor);
-    },
+    call: async (client, limit, cursor, maxPages) => outcome(await client.getLikes(limit, { cursor, maxPages }), true),
   },
-  'getBookmarks(count), then getAllBookmarks': {
+  getBookmarks: {
     kind: 'bookmarks',
-    call: async (client, limit, cursor, maxPages) => {
-      const result = cursor
-        ? await client.getAllBookmarks({ cursor, maxPages: maxPages ?? 1 })
-        : await client.getBookmarks(limit);
-      return outcome(result, !cursor);
-    },
+    call: async (client, limit, cursor, maxPages) =>
+      outcome(await client.getBookmarks(limit, { cursor, maxPages }), true),
   },
-  'getBookmarkFolderTimeline(count), then getAllBookmarkFolderTimeline': {
+  getBookmarkFolderTimeline: {
     kind: 'bookmark-folder',
-    call: async (client, limit, cursor, maxPages) => {
-      const result = cursor
-        ? await client.getAllBookmarkFolderTimeline('9', { cursor, maxPages: maxPages ?? 1 })
-        : await client.getBookmarkFolderTimeline('9', limit);
-      return outcome(result, !cursor);
-    },
+    call: async (client, limit, cursor, maxPages) =>
+      outcome(await client.getBookmarkFolderTimeline('9', limit, { cursor, maxPages }), true),
   },
-  'getListTimeline(count), then getAllListTimeline': {
+  getListTimeline: {
     kind: 'list',
-    call: async (client, limit, cursor, maxPages) => {
-      const result = cursor
-        ? await client.getAllListTimeline('9', { cursor, maxPages: maxPages ?? 1 })
-        : await client.getListTimeline('9', limit);
-      return outcome(result, !cursor);
-    },
+    call: async (client, limit, cursor, maxPages) =>
+      outcome(await client.getListTimeline('9', limit, { cursor, maxPages }), true),
+  },
+  // The unbounded methods (--all) resume a read too; they ignore the limit.
+  'getAllSearchResults (unbounded)': {
+    kind: 'search',
+    call: async (client, _limit, cursor, maxPages) =>
+      outcome(await client.getAllSearchResults('cats', { cursor, maxPages }), false),
+  },
+  'getAllBookmarks (unbounded)': {
+    kind: 'bookmarks',
+    call: async (client, _limit, cursor, maxPages) =>
+      outcome(await client.getAllBookmarks({ cursor, maxPages }), false),
   },
 };
 
-/** Pages of 1–25 consecutive IDs (X pages hold more or fewer posts than requested). */
-const pagesArb = fc.array(fc.integer({ min: 1, max: 25 }), { minLength: 1, maxLength: 6 }).map((sizes) => {
-  let next = 1;
-  return sizes.map((size) => Array.from({ length: size }, () => String(next++)));
-});
+/**
+ * Pages of 0–25 IDs drawn from a small pool, so pages can be empty, overlap, or hold only IDs of earlier pages
+ * (X pages hold more or fewer posts than requested, and can repeat posts or hold none while the cursor advances).
+ */
+const pagesArb = fc.array(
+  fc.uniqueArray(fc.integer({ min: 1, max: 40 }).map(String), { minLength: 0, maxLength: 25 }),
+  { minLength: 1, maxLength: 8 },
+);
 const splitsArb = fc.array(
   fc.record({
     limit: fc.integer({ min: 1, max: 30 }),
@@ -209,7 +200,8 @@ describe('pagination across limit and resume boundaries (property)', () => {
           }
         }
         expect(finished).toBe(true);
-        expect([...seen].sort((a, b) => Number(a) - Number(b))).toEqual(pages.flat());
+        const union = [...new Set(pages.flat())].sort((a, b) => Number(a) - Number(b));
+        expect([...seen].sort((a, b) => Number(a) - Number(b))).toEqual(union);
       }),
       { numRuns: 40, seed: 20261201 },
     );

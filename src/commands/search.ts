@@ -1,5 +1,5 @@
 import type { Command } from 'commander';
-import { parsePaginationFlags } from '../cli/pagination.js';
+import { parseCountFlag, parsePaginationFlags } from '../cli/pagination.js';
 import { type CliContext, markdownOption, obsidianOption, resumeHint } from '../cli/shared.js';
 import { mentionsQueryFromUserOption, normalizeHandle } from '../lib/normalize-handle.js';
 import { resolveTweetOutputFormat } from '../lib/output.js';
@@ -12,15 +12,31 @@ function parseSearchResultType(raw: string | undefined): SearchResultType | unde
   return SEARCH_RESULT_TYPES.find((type) => type === value);
 }
 
+/**
+ * mentions has no --cursor. A cut first page is reached only with a larger -n; any other returned cursor (more posts,
+ * or a stop after pages without new posts) continues with the equivalent search command.
+ */
+function mentionsResumeHint(
+  query: string,
+  count: number,
+  result: { nextCursor?: string; limitCutPage?: boolean },
+): string | undefined {
+  if (!result.nextCursor) {
+    return resumeHint({ limitCutPage: result.limitCutPage }, { noun: 'mentions', stdoutHasCursor: false });
+  }
+  const repeat = result.limitCutPage ? ' (it may repeat a few)' : '';
+  return `More mentions may be available. Continue with: bird search ${JSON.stringify(query)} -n ${count} --cursor ${JSON.stringify(result.nextCursor)}${repeat}`;
+}
+
 export function registerSearchCommands(program: Command, ctx: CliContext): void {
   program
     .command('search')
     .description('Search for tweets (or people)')
     .argument('<query>', 'Search query (e.g., "@clawdbot" or "from:clawdbot")')
     .option('-t, --type <type>', `Result type, like the X search tabs: ${SEARCH_RESULT_TYPES.join('|')}`, 'latest')
-    .option('-n, --count <number>', 'Number of results to fetch', '10')
-    .option('--all', 'Fetch all search results (paged)')
-    .option('--max-pages <number>', 'Stop after N pages when using --all')
+    .option('-n, --count <number>', 'Number of results to fetch (also with --cursor)', '10')
+    .option('--all', 'Fetch all search results (paged; ignores -n)')
+    .option('--max-pages <number>', 'Stop after N pages (with --all or --cursor)')
     .option('--cursor <string>', 'Resume pagination from a cursor')
     .option('--json', 'Output as JSON')
     .option('--json-full', 'Output as JSON with full raw API response in _raw field')
@@ -44,7 +60,6 @@ export function registerSearchCommands(program: Command, ctx: CliContext): void 
         const opts = program.opts();
         const timeoutMs = ctx.resolveTimeoutFromOptions(opts);
         const quoteDepth = ctx.resolveQuoteDepthFromOptions(opts);
-        const count = Number.parseInt(cmdOpts.count || '10', 10);
 
         const type = parseSearchResultType(cmdOpts.type);
         if (!type) {
@@ -67,6 +82,12 @@ export function registerSearchCommands(program: Command, ctx: CliContext): void 
           process.exit(1);
         }
         const maxPages = pagination.maxPages;
+        const countParsed = parseCountFlag(cmdOpts.count, 10);
+        if (!countParsed.ok) {
+          console.error(`${ctx.p('err')}${countParsed.error}`);
+          process.exit(1);
+        }
+        const count = countParsed.value;
 
         const { cookies, warnings } = await ctx.resolveCredentialsFromOptions(opts);
 
@@ -84,19 +105,16 @@ export function registerSearchCommands(program: Command, ctx: CliContext): void 
           console.error(`${ctx.p('err')}--max-pages requires --all or --cursor.`);
           process.exit(1);
         }
-        if (!usePagination && (!Number.isFinite(count) || count <= 0)) {
-          console.error(`${ctx.p('err')}Invalid --count. Expected a positive integer.`);
-          process.exit(1);
-        }
 
         const client = new TwitterClient({ cookies, timeoutMs, quoteDepth });
         const isJson = Boolean(cmdOpts.json || cmdOpts.jsonFull);
 
         if (type === 'people') {
           // People results are user profiles, printed like followers/following.
-          const usersResult = usePagination
-            ? await client.getAllSearchUsers(query, { maxPages, cursor: pagination.cursor })
-            : await client.searchUsers(query, count);
+          const usersPaging = { maxPages, cursor: pagination.cursor };
+          const usersResult = pagination.unbounded
+            ? await client.getAllSearchUsers(query, usersPaging)
+            : await client.searchUsers(query, count, usersPaging);
           if (!usersResult.success) {
             console.error(`${ctx.p('err')}Search failed: ${usersResult.error}`);
             process.exit(1);
@@ -122,17 +140,17 @@ export function registerSearchCommands(program: Command, ctx: CliContext): void 
         }
 
         const includeRaw = cmdOpts.jsonFull ?? false;
-        const searchOptions = { includeRaw, type };
         const paginationOptions = { includeRaw, type, maxPages, cursor: pagination.cursor };
-        const result = usePagination
+        const result = pagination.unbounded
           ? await client.getAllSearchResults(query, paginationOptions)
-          : await client.search(query, count, searchOptions);
+          : await client.search(query, count, paginationOptions);
 
         if (result.success) {
           ctx.printTweetsResult(result, {
             format: resolveTweetOutputFormat(cmdOpts),
-            usePagination: Boolean(usePagination),
+            usePagination,
             emptyMessage: 'No tweets found.',
+            startCursor: pagination.cursor,
           });
         } else {
           console.error(`${ctx.p('err')}Search failed: ${result.error}`);
@@ -154,7 +172,12 @@ export function registerSearchCommands(program: Command, ctx: CliContext): void 
       const opts = program.opts();
       const timeoutMs = ctx.resolveTimeoutFromOptions(opts);
       const quoteDepth = ctx.resolveQuoteDepthFromOptions(opts);
-      const count = Number.parseInt(cmdOpts.count || '10', 10);
+      const countParsed = parseCountFlag(cmdOpts.count, 10);
+      if (!countParsed.ok) {
+        console.error(`${ctx.p('err')}${countParsed.error}`);
+        process.exit(1);
+      }
+      const count = countParsed.value;
 
       const fromUserOpt = mentionsQueryFromUserOption(cmdOpts.user);
       if (fromUserOpt.error) {
@@ -198,8 +221,7 @@ export function registerSearchCommands(program: Command, ctx: CliContext): void 
           format: resolveTweetOutputFormat(cmdOpts),
           emptyMessage: 'No mentions found.',
         });
-        // mentions has no --cursor, so a cut page is reached only with a larger -n; no cursor is given.
-        const hint = resumeHint({ limitCutPage: result.limitCutPage }, { noun: 'mentions', stdoutHasCursor: false });
+        const hint = mentionsResumeHint(query, count, result);
         if (hint) {
           console.error(`${ctx.p('info')}${hint}`);
         }

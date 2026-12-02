@@ -141,4 +141,17 @@ describe('user-tweets command', () => {
 
     expect(error).not.toHaveBeenCalledWith(expect.stringContaining('--until'));
   });
+
+  // Review round 2 F18: the profile name in the progress line on stderr is written by the account holder; terminal
+  // control characters are removed, for the profile timeline and for the date-range search.
+  it.each([
+    [[], 'Fetching tweets from AB[31m (@alpha)...'],
+    [['--since', '2024-01-01'], 'Searching posts from AB[31m (@alpha) (since 2024-01-01)...'],
+  ])('strips terminal control characters from the profile name on stderr (%o)', async (extra, line) => {
+    const { lookup, error, run } = setup();
+    lookup.mockResolvedValue({ success: true, userId: '42', username: 'alpha', name: 'A\rB\u001b[31m' });
+    await run('alpha', ...extra);
+    const printed = error.mock.calls.map((call) => call.join(' '));
+    expect(printed).toContain(line);
+  });
 });

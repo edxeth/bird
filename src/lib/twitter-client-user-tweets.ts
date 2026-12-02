@@ -1,5 +1,5 @@
 import { normalizeHandle } from './normalize-handle.js';
-import { takePageItems } from './paginate-cursor.js';
+import { createCursorTrail, parseRunLimits, takePageItems } from './paginate-cursor.js';
 import type { AbstractConstructor, Mixin, TwitterClientBase } from './twitter-client-base.js';
 import { TWITTER_API_BASE } from './twitter-client-constants.js';
 import { buildUserTweetsFeatures } from './twitter-client-features.js';
@@ -126,16 +126,17 @@ export function withUserTweets<TBase extends AbstractConstructor<TwitterClientBa
       limit: number,
       options: UserTweetsPaginationOptions = {},
     ): Promise<SearchResult> {
-      if (!Number.isFinite(limit) || limit <= 0) {
-        return { success: false, error: `Invalid limit: ${limit}` };
-      }
-
       const { includeRaw = false, maxPages, pageDelayMs = 1000, wholePages = false } = options;
+      const limits = parseRunLimits(limit, maxPages, { limit: 'limit', maxPages: 'maxPages' });
+      if (!limits.ok) {
+        return { success: false, error: limits.error };
+      }
       const features = buildUserTweetsFeatures();
       const pageSize = USER_TWEETS_PAGE_SIZE;
       const seen = new Set<string>();
       const tweets: TweetData[] = [];
       let cursor: string | undefined = options.cursor;
+      const trail = createCursorTrail(cursor);
       let nextCursor: string | undefined;
       let pagesFetched = 0;
       const computedMaxPages = Math.max(1, Math.ceil(limit / pageSize));
@@ -308,19 +309,16 @@ export function withUserTweets<TBase extends AbstractConstructor<TwitterClientBa
           return { success: true, tweets, nextCursor: cursor, limitCutPage: true };
         }
 
-        const pageCursor = page.cursor;
-        if (!pageCursor || pageCursor === cursor || page.tweets.length === 0 || added === 0) {
+        const step = trail.advance(page.cursor, added);
+        if (step.done) {
           nextCursor = undefined;
           break;
         }
-
-        if (pagesFetched >= effectiveMaxPages) {
-          nextCursor = pageCursor;
+        nextCursor = step.cursor;
+        if (step.stalled || pagesFetched >= effectiveMaxPages) {
           break;
         }
-
-        cursor = pageCursor;
-        nextCursor = pageCursor;
+        cursor = step.cursor;
       }
 
       return { success: true, tweets, nextCursor };
@@ -331,8 +329,9 @@ export function withUserTweets<TBase extends AbstractConstructor<TwitterClientBa
       limit: number,
       options: UserTweetsSearchOptions = {},
     ): Promise<SearchResult> {
-      if (!Number.isFinite(limit) || limit <= 0) {
-        return { success: false, error: `Invalid limit: ${limit}` };
+      const limits = parseRunLimits(limit, options.maxPages, { limit: 'limit', maxPages: 'maxPages' });
+      if (!limits.ok) {
+        return { success: false, error: limits.error };
       }
       const handle = normalizeHandle(username);
       if (!handle) {
@@ -357,6 +356,7 @@ export function withUserTweets<TBase extends AbstractConstructor<TwitterClientBa
       const seen = new Set<string>();
       const tweets: TweetData[] = [];
       let cursor = options.cursor;
+      const trail = createCursorTrail(cursor);
       let nextCursor: string | undefined;
       let pagesFetched = 0;
 
@@ -377,16 +377,16 @@ export function withUserTweets<TBase extends AbstractConstructor<TwitterClientBa
           return { success: true, tweets, nextCursor: cursor, limitCutPage: true };
         }
 
-        const pageCursor = page.nextCursor;
-        if (!pageCursor || pageCursor === cursor || added === 0) {
+        const step = trail.advance(page.nextCursor, added);
+        if (step.done) {
           nextCursor = undefined;
           break;
         }
-        nextCursor = pageCursor;
-        if (pagesFetched >= effectiveMaxPages) {
+        nextCursor = step.cursor;
+        if (step.stalled || pagesFetched >= effectiveMaxPages) {
           break;
         }
-        cursor = pageCursor;
+        cursor = step.cursor;
       }
 
       return { success: true, tweets, nextCursor };

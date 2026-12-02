@@ -1,14 +1,16 @@
 import type { Command } from 'commander';
+import { parseCountFlag, parsePaginationFlags, parsePositiveIntFlag } from '../cli/pagination.js';
 import { type CliContext, markdownOption, obsidianOption, resumeHint } from '../cli/shared.js';
 import { normalizeHandle, parseUserReference, type UserReference } from '../lib/normalize-handle.js';
-import { resolveTweetOutputFormat } from '../lib/output.js';
+import { resolveTweetOutputFormat, stripControlChars } from '../lib/output.js';
+import { createCursorTrail } from '../lib/paginate-cursor.js';
 import { TwitterClient } from '../lib/twitter-client.js';
 import type { AboutAccountProfile, TwitterUser } from '../lib/twitter-client-types.js';
 
 function formatAboutProfile(profile: AboutAccountProfile, ctx: CliContext, handle: string): string[] {
   const lines: string[] = [`${ctx.p('info')}Account information for @${handle}:`];
   if (profile.accountBasedIn) {
-    lines.push(`  Account based in: ${profile.accountBasedIn}`);
+    lines.push(`  Account based in: ${stripControlChars(profile.accountBasedIn)}`);
   }
   if (profile.createdCountryAccurate !== undefined) {
     lines.push(`  Creation country accurate: ${profile.createdCountryAccurate ? 'Yes' : 'No'}`);
@@ -17,10 +19,10 @@ function formatAboutProfile(profile: AboutAccountProfile, ctx: CliContext, handl
     lines.push(`  Location accurate: ${profile.locationAccurate ? 'Yes' : 'No'}`);
   }
   if (profile.source) {
-    lines.push(`${ctx.l('source')}${profile.source}`);
+    lines.push(`${ctx.l('source')}${stripControlChars(profile.source)}`);
   }
   if (profile.learnMoreUrl) {
-    lines.push(`  Learn more: ${profile.learnMoreUrl}`);
+    lines.push(`  Learn more: ${stripControlChars(profile.learnMoreUrl)}`);
   }
   return lines;
 }
@@ -54,9 +56,12 @@ type UserListCommandSpec = {
 
 export function printUsers(users: TwitterUser[], ctx: CliContext): void {
   for (const user of users) {
-    console.log(`@${user.username} (${user.name})`);
-    if (user.description) {
-      console.log(`  ${user.description.slice(0, 100)}${user.description.length > 100 ? '...' : ''}`);
+    // Profile fields are written by other people; keep terminal control characters out.
+    // A library caller or an older parser may still pass null for a missing bio.
+    const description = typeof user.description === 'string' ? stripControlChars(user.description) : undefined;
+    console.log(`@${stripControlChars(user.username)} (${stripControlChars(user.name)})`);
+    if (description) {
+      console.log(`  ${description.slice(0, 100)}${description.length > 100 ? '...' : ''}`);
     }
     if (user.followersCount !== undefined) {
       console.log(`  ${ctx.p('info')}${user.followersCount.toLocaleString()} followers`);
@@ -99,16 +104,23 @@ async function runUserListCommand(
 ) {
   const opts = program.opts();
   const timeoutMs = ctx.resolveTimeoutFromOptions(opts);
-  const count = Number.parseInt(cmdOpts.count || '20', 10);
-  const maxPages = cmdOpts.maxPages ? Number.parseInt(cmdOpts.maxPages, 10) : undefined;
+  // Validated before any request: a count like -1 or 1.5 would otherwise change how many users -n keeps.
+  const countParsed = parseCountFlag(cmdOpts.count, 20);
+  if (!countParsed.ok) {
+    console.error(`${ctx.p('err')}${countParsed.error}`);
+    process.exit(1);
+  }
+  const count = countParsed.value;
+  const maxPagesParsed = parsePositiveIntFlag(cmdOpts.maxPages, '--max-pages');
+  if (!maxPagesParsed.ok) {
+    console.error(`${ctx.p('err')}${maxPagesParsed.error}`);
+    process.exit(1);
+  }
+  const maxPages = maxPagesParsed.value;
 
   const usePagination = cmdOpts.all || cmdOpts.cursor;
   if (maxPages !== undefined && !cmdOpts.all) {
     console.error(`${ctx.p('err')}--max-pages requires --all.`);
-    process.exit(1);
-  }
-  if (maxPages !== undefined && (!Number.isFinite(maxPages) || maxPages <= 0)) {
-    console.error(`${ctx.p('err')}Invalid --max-pages. Expected a positive integer.`);
     process.exit(1);
   }
 
@@ -142,8 +154,10 @@ async function runUserListCommand(
     const allUsers: TwitterUser[] = [];
     const seen = new Set<string>();
     let cursor: string | undefined = cmdOpts.cursor;
+    const trail = createCursorTrail(cursor);
     let pageNum = 0;
     let nextCursor: string | undefined;
+    let stalled = false;
 
     while (true) {
       pageNum += 1;
@@ -167,18 +181,20 @@ async function runUserListCommand(
         }
       }
 
-      const pageCursor = result.nextCursor;
-      if (!pageCursor || result.users.length === 0 || added === 0 || pageCursor === cursor) {
+      // A page with no new users is not the end while X hands out a new cursor; a repeated cursor is.
+      const step = trail.advance(result.nextCursor, added);
+      if (step.done) {
         nextCursor = undefined;
         break;
       }
 
-      if (maxPages && pageNum >= maxPages) {
-        nextCursor = pageCursor;
+      if (step.stalled || (maxPages && pageNum >= maxPages)) {
+        nextCursor = step.cursor;
+        stalled = step.stalled;
         break;
       }
 
-      cursor = pageCursor;
+      cursor = step.cursor;
       await new Promise((resolve) => setTimeout(resolve, 1000));
     }
 
@@ -187,7 +203,8 @@ async function runUserListCommand(
     } else {
       console.error(`${ctx.p('info')}Total: ${allUsers.length} users`);
       if (nextCursor) {
-        console.error(`${ctx.p('info')}Stopped at --max-pages. Use --cursor to continue.`);
+        const reason = stalled ? 'Stopped after pages with no new users' : 'Stopped at --max-pages';
+        console.error(`${ctx.p('info')}${reason}. Use --cursor to continue.`);
         console.error(`${ctx.p('info')}Next cursor: ${nextCursor}`);
       }
       printUsers(allUsers, ctx);
@@ -265,9 +282,9 @@ export function registerUserCommands(program: Command, ctx: CliContext): void {
   program
     .command('likes')
     .description('Get your liked tweets')
-    .option('-n, --count <number>', 'Number of likes to fetch', '20')
-    .option('--all', 'Fetch all likes (paged)')
-    .option('--max-pages <number>', 'Stop after N pages when using --all')
+    .option('-n, --count <number>', 'Number of likes to fetch (also with --cursor)', '20')
+    .option('--all', 'Fetch all likes (paged; ignores -n)')
+    .option('--max-pages <number>', 'Stop after N pages (with --all or --cursor)')
     .option('--cursor <string>', 'Resume pagination from a cursor')
     .option('--json', 'Output as JSON')
     .option('--json-full', 'Output as JSON with full raw API response in _raw field')
@@ -285,8 +302,18 @@ export function registerUserCommands(program: Command, ctx: CliContext): void {
         const opts = program.opts();
         const timeoutMs = ctx.resolveTimeoutFromOptions(opts);
         const quoteDepth = ctx.resolveQuoteDepthFromOptions(opts);
-        const count = Number.parseInt(cmdOpts.count || '20', 10);
-        const maxPages = cmdOpts.maxPages ? Number.parseInt(cmdOpts.maxPages, 10) : undefined;
+        const pagination = parsePaginationFlags(cmdOpts);
+        if (!pagination.ok) {
+          console.error(`${ctx.p('err')}${pagination.error}`);
+          process.exit(1);
+        }
+        const { maxPages, usePagination } = pagination;
+        const countParsed = parseCountFlag(cmdOpts.count, 20);
+        if (!countParsed.ok) {
+          console.error(`${ctx.p('err')}${countParsed.error}`);
+          process.exit(1);
+        }
+        const count = countParsed.value;
 
         const { cookies, warnings } = await ctx.resolveCredentialsFromOptions(opts);
 
@@ -299,33 +326,24 @@ export function registerUserCommands(program: Command, ctx: CliContext): void {
           process.exit(1);
         }
 
-        const usePagination = cmdOpts.all || cmdOpts.cursor;
         if (maxPages !== undefined && !usePagination) {
           console.error(`${ctx.p('err')}--max-pages requires --all or --cursor.`);
-          process.exit(1);
-        }
-        if (!usePagination && (!Number.isFinite(count) || count <= 0)) {
-          console.error(`${ctx.p('err')}Invalid --count. Expected a positive integer.`);
-          process.exit(1);
-        }
-        if (maxPages !== undefined && (!Number.isFinite(maxPages) || maxPages <= 0)) {
-          console.error(`${ctx.p('err')}Invalid --max-pages. Expected a positive integer.`);
           process.exit(1);
         }
 
         const client = new TwitterClient({ cookies, timeoutMs, quoteDepth });
         const includeRaw = cmdOpts.jsonFull ?? false;
-        const timelineOptions = { includeRaw };
-        const paginationOptions = { includeRaw, maxPages, cursor: cmdOpts.cursor };
-        const result = usePagination
+        const paginationOptions = { includeRaw, maxPages, cursor: pagination.cursor };
+        const result = pagination.unbounded
           ? await client.getAllLikes(paginationOptions)
-          : await client.getLikes(count, timelineOptions);
+          : await client.getLikes(count, paginationOptions);
 
         if (result.success) {
           ctx.printTweetsResult(result, {
             format: resolveTweetOutputFormat(cmdOpts),
-            usePagination: Boolean(usePagination),
+            usePagination,
             emptyMessage: 'No liked tweets found.',
+            startCursor: pagination.cursor,
           });
         } else {
           console.error(`${ctx.p('err')}Failed to fetch likes: ${result.error}`);
@@ -363,8 +381,11 @@ export function registerUserCommands(program: Command, ctx: CliContext): void {
       const credentialSource = cookies.source ?? 'env/auto-detected cookies';
 
       if (result.success && result.user) {
-        console.log(`${ctx.l('user')}@${result.user.username} (${result.user.name})`);
-        console.log(`${ctx.l('userId')}${result.user.id}`);
+        // The display name is written by the account holder and the page data comes from X: no control characters.
+        console.log(
+          `${ctx.l('user')}@${stripControlChars(result.user.username)} (${stripControlChars(result.user.name)})`,
+        );
+        console.log(`${ctx.l('userId')}${stripControlChars(result.user.id)}`);
         console.log(`${ctx.l('engine')}graphql`);
         console.log(`${ctx.l('credentials')}${credentialSource}`);
       } else {

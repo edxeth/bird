@@ -9,10 +9,12 @@ export const TWITTER_STATUS_UPDATE_URL = 'https://x.com/i/api/1.1/statuses/updat
 export const SETTINGS_SCREEN_NAME_REGEX = /"screen_name":"([^"]+)"/;
 export const SETTINGS_USER_ID_REGEX = /"user_id"\s*:\s*"(\d+)"/;
 export const SETTINGS_NAME_REGEX = /"name":"([^"\\]*(?:\\.[^"\\]*)*)"/;
-// Settings page format seen in 2026: plain viewerId/viewerScreenName, and the name only in Relay JSON escaped twice.
+// Settings page format seen in 2026: plain viewerId/viewerScreenName, and the name only in Relay JSON that the page
+// holds as a JSON string (so its quotes are escaped).
 export const SETTINGS_VIEWER_ID_REGEX = /"viewerId"\s*:\s*"(\d+)"/;
 export const SETTINGS_VIEWER_SCREEN_NAME_REGEX = /"viewerScreenName"\s*:\s*"([^"\\]+)"/;
-export const SETTINGS_RELAY_NAME_REGEX = /\\"name\\":\\"((?:[^"\\]|\\.)*?)\\",\\"screen_name\\":\\"([^"\\]+)\\"/g;
+// A JSON string literal in value position (after :, comma, [ or a call's opening parenthesis).
+export const SETTINGS_JSON_STRING_REGEX = /[:,[(]\s*"((?:[^"\\]|\\.)*)"/g;
 
 // Query IDs rotate frequently; the values in query-ids.json are refreshed by
 // scripts/update-query-ids.ts. The fallback values keep the client usable if

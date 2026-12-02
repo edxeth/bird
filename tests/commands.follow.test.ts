@@ -51,4 +51,21 @@ describe('follow commands', () => {
 
     expect(followSpy).toHaveBeenCalledWith('12345');
   });
+
+  // Review round 2 F18: the handle bird prints after following comes from X; terminal control characters are removed.
+  it('strips terminal control characters from the printed handle', async () => {
+    const program = new Command();
+    registerFollowCommands(program, baseCtx);
+    vi.spyOn(TwitterClient.prototype, 'getUserIdByUsername').mockResolvedValue({
+      success: true,
+      userId: '999',
+      username: 'al\u001b[2Jice',
+    });
+    vi.spyOn(TwitterClient.prototype, 'follow').mockResolvedValue({ success: true, username: 'al\rice' });
+    const log = vi.spyOn(console, 'log').mockImplementation(() => undefined);
+
+    await program.parseAsync(['node', 'bird', 'follow', 'alice']);
+
+    expect(log).toHaveBeenCalledWith('Now following @alice');
+  });
 });

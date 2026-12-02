@@ -101,7 +101,8 @@ export function planDeleteItem(
     return { ...base, status: 'skipped', reason: filterReason };
   }
 
-  const repostOf = tweet._raw?.legacy?.retweeted_status_result;
+  // _raw is the result as X sent it; a timeline may wrap it as TweetWithVisibilityResults ({ tweet: {...} }).
+  const repostOf = unwrapTweetResult(tweet._raw)?.legacy?.retweeted_status_result;
   if (repostOf) {
     const sourceId = unwrapTweetResult(repostOf.result)?.rest_id;
     if (!sourceId) {

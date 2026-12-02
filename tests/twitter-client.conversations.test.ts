@@ -154,6 +154,58 @@ describe('TwitterClient conversation helpers', () => {
     expect(result.tweets?.map((t) => t.id)).toEqual(['1', '2', '3']);
   });
 
+  // F16 (closure review): getThread('5') on a reply in conversation 1 offers cursor C; the page at C holds post 7 of
+  // conversation 1 but not post 5. Resuming must keep conversation 1, not guess that 5 is the root and drop post 7.
+  it('getThreadPaged resumed from the cursor of a thread opened on a reply keeps the conversation', async () => {
+    const post = (id: string) => ({
+      content: {
+        itemContent: {
+          tweet_results: {
+            result: {
+              rest_id: id,
+              legacy: { full_text: `post ${id}`, conversation_id_str: '1' },
+              core: { user_results: { result: { legacy: { screen_name: 'alpha', name: 'Alpha' } } } },
+            },
+          },
+        },
+      },
+    });
+    mockFetch.mockImplementation(async (url: string) => {
+      const cursor = JSON.parse(new URL(url).searchParams.get('variables') ?? '{}').cursor;
+      const entries = cursor ? [post('7')] : [post('5'), { content: { cursorType: 'Bottom', value: 'C' } }];
+      return new Response(
+        JSON.stringify({ data: { threaded_conversation_with_injections_v2: { instructions: [{ entries }] } } }),
+      );
+    });
+
+    const client = new TwitterClient({ cookies: validCookies });
+    const first = await client.getThread('5');
+    expect(first.tweets?.map((t) => t.id)).toEqual(['5']);
+    expect(first.nextCursor).toBe('C');
+
+    const resumed = await client.getThreadPaged('5', { cursor: first.nextCursor, pageDelayMs: 0 });
+    expect(resumed.success).toBe(true);
+    expect(resumed.tweets?.map((t) => t.id)).toEqual(['7']);
+    expect(resumed.nextCursor).toBeUndefined();
+  });
+
+  it('getThreadPaged fails instead of guessing when the conversation of a resumed thread cannot be read', async () => {
+    mockFetch.mockImplementation(async (url: string) => {
+      const cursor = JSON.parse(new URL(url).searchParams.get('variables') ?? '{}').cursor;
+      if (cursor) {
+        return new Response(
+          JSON.stringify({ data: { threaded_conversation_with_injections_v2: { instructions: [] } } }),
+        );
+      }
+      return new Response('oops', { status: 500 });
+    });
+
+    const client = new TwitterClient({ cookies: validCookies });
+    const resumed = await client.getThreadPaged('5', { cursor: 'C', pageDelayMs: 0 });
+    expect(resumed.success).toBe(false);
+    expect(resumed.error).toContain('HTTP 500');
+  });
+
   it('propagates fetchTweetDetail errors', async () => {
     mockFetch.mockResolvedValue({
       ok: false,
