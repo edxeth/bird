@@ -2,15 +2,21 @@
 
 ## Unreleased
 
-### Changed
+### Breaking Changes
 
-- This fork is no longer published to npm or Homebrew: install from a clone with `bun link` (README, "Install"). The package is renamed `@edxeth/bird` and marked private; import the library as `@edxeth/bird` after `bun link @edxeth/bird`.
-- The FxTwitter User-Agent names this fork: `bird/<version> (+https://github.com/edxeth/bird)`.
-- Removed the bird.fast website (`docs/` site files and `CNAME`).
+- The package is renamed from `@steipete/bird` to `@edxeth/bird`, marked private, and no longer published to npm or Homebrew; `npm install -g @steipete/bird` and `brew install steipete/tap/bird` install the original bird, not this fork. Install from a clone with `bun link` (README, "Install"), and import the library as `@edxeth/bird` after `bun link @edxeth/bird`. If you already linked a clone, run `bun unlink` before you pull this change and `bun link` after it.
 
 ### Added
 
-- `skills/bird`: an agent skill that points an AI agent to `bird --help` and keeps it to bounded read commands (README, "Agent skill").
+- Added `skills/bird`, an agent skill that sends an AI agent to `bird --help`, keeps it to the read commands and to a few pages per read (README, "Agent skill").
+
+### Changed
+
+- Changed the FxTwitter User-Agent to name this fork: `bird/<version> (+https://github.com/edxeth/bird)` instead of the original repository.
+
+### Removed
+
+- Removed the bird.fast website (the `docs/` site files and `CNAME`); the README is the documentation.
 
 ## 0.10.0 — 2026-12-02
 
