@@ -1,13 +1,9 @@
 ---
 name: bird
-description: 'Read and search X (Twitter) with a revamped bird CLI: posts, threads, replies, profiles, search, lists, news and more. Use it for any x.com or twitter.com link or account, instead of fetching, scraping or browsing those pages. Also use it when the task does not name X, to find what people, maintainers or companies say about a topic, release or incident, or what is trending now; web search misses most of X.'
+description: 'Read and search X (Twitter) with a revamped bird CLI. Use for any x.com link or account instead of scraping or a browser, and, even when X is not named, to find what people say about a topic, release or incident, or what is trending.'
 ---
 
-# bird
+Run `bird --help`, then `bird <command> --help`: they are the complete, current reference.
 
-`bird --help` and `bird <command> --help` are the complete, current reference. Read them before your first command.
-
-What the help leaves to you:
-
-- When bird finds login cookies, it acts as the owner's real X account. Run only the read commands. The write commands (tweet, reply, follow, unfollow, unbookmark, delete) act in public under the owner's name and can get the account blocked; they are the owner's to run.
-- Bound each read with `-n` or `--max-pages`. Reads also go out as the owner's account, and an unbounded `--all` on a busy search or thread can hit X's rate limits.
+- bird acts as the owner's X account. Run only the commands in the help's two "Read" groups; the rest are the owner's to run.
+- Keep each read to a few pages: more can hit X's rate limits.
