@@ -3,7 +3,7 @@
   "configVersion": 1,
   "workspaces": {
     "": {
-      "name": "@steipete/bird",
+      "name": "@edxeth/bird",
       "dependencies": {
         "@steipete/sweet-cookie": "0.1.0",
         "commander": "^14.0.2",

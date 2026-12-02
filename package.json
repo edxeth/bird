@@ -1,8 +1,8 @@
 {
-  "name": "@steipete/bird",
+  "name": "@edxeth/bird",
   "private": true,
   "version": "0.10.0",
-  "description": "CLI tool for tweeting and replying via Twitter/X GraphQL API",
+  "description": "Read X (Twitter) from the command line: posts, threads, replies, profiles, search, bookmarks, lists.",
   "type": "module",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",

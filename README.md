@@ -164,10 +164,10 @@ By default, the command fetches from For You, News, Sports, and Entertainment ta
 
 ## Library
 
-`bird` can be used as a library (same GraphQL client as the CLI):
+`bird` can be used as a library (same GraphQL client as the CLI). After `bun link` in your bird clone (see Install), run `bun link @edxeth/bird` in your project:
 
 ```ts
-import { TwitterClient, resolveCredentials } from '@steipete/bird';
+import { TwitterClient, resolveCredentials } from '@edxeth/bird';
 
 const { cookies } = await resolveCredentials({ cookieSource: 'safari' });
 const client = new TwitterClient({ cookies });

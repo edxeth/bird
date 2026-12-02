@@ -59,7 +59,7 @@ describe('FxTwitterClient.getTweet', () => {
     await fx.getTweet(ROOT_ID);
     expect(requests).toHaveLength(1);
     expect(requests[0]?.url).toBe(`https://api.fxtwitter.com/2/status/${ROOT_ID}`);
-    expect(requests[0]?.headers['user-agent']).toMatch(/^bird\/\S+ \(\+https:\/\/github\.com\/steipete\/bird\)$/);
+    expect(requests[0]?.headers['user-agent']).toMatch(/^bird\/\S+ \(\+https:\/\/github\.com\/edxeth\/bird\)$/);
     expect(Object.keys(requests[0]?.headers ?? {}).map((key) => key.toLowerCase())).not.toContain('cookie');
   });
 

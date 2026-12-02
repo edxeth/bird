@@ -141,7 +141,7 @@ export class FxTwitterClient {
     this.timeoutMs = options.timeoutMs;
     this.quoteDepth = normalizeQuoteDepth(options.quoteDepth);
     this.userAgent =
-      options.userAgent ?? `bird/${resolvePackageVersion(import.meta.url)} (+https://github.com/steipete/bird)`;
+      options.userAgent ?? `bird/${resolvePackageVersion(import.meta.url)} (+https://github.com/edxeth/bird)`;
     this.fetchImpl = options.fetch ?? fetch;
     this.sleep = options.sleep ?? (async (ms) => new Promise((resolve) => setTimeout(resolve, ms)));
   }
