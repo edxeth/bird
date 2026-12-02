@@ -11,6 +11,12 @@
 
 - t.co links in post text (also long posts and quoted posts) are replaced by their destination URLs from X's link entities; the t.co link of attached media stays as before.
 - Library types: `TweetData`, `GetTweetResult` and `SearchResult` take an optional type parameter for `_raw` (default: the GraphQL result, as before).
+- `bird --help` is written so a person or an AI agent can reach a goal from it alone: commands are grouped by whether they need a login and whether they change your X account, and new sections cover inputs, output (stdout vs stderr, JSON shapes), paging, login lookup order, risk, exit codes, config and env. Each `bird <command> --help` states what it returns, whether it needs a login, its default `-n`, paging and examples, and points to `bird --help` instead of repeating it. The README has a short section on what works without a login, and its exit-code and config-precedence notes now match the code (flags win over config, config wins over `BIRD_*` env).
+
+### Fixed
+
+- `bird about 12345678` (an all-digit handle) no longer fails with "too many arguments": bird treated it as the `bird <post>` read shorthand because `about` was missing from its command list. The list now comes from the registered commands and aliases.
+- `following` and `followers` with `--json` but no paging flag now print `Next cursor: <c>` on stderr when there are more users, as text output already did; before, plain `--json` gave no way to read the next page.
 
 ## 0.9.0 — 2026-12-02
 
