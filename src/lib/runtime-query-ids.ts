@@ -51,7 +51,7 @@ const HEADERS = {
 };
 
 /** Why one discovery page yielded no responsive-web client bundle. */
-export type DiscoveryPageOutcome =
+type DiscoveryPageOutcome =
   | { readonly _tag: 'FetchFailed'; readonly page: string; readonly message: string }
   | { readonly _tag: 'ServesXWeb'; readonly page: string; readonly entry: string }
   | { readonly _tag: 'NoBundle'; readonly page: string };
@@ -68,7 +68,7 @@ function describePageOutcome(outcome: DiscoveryPageOutcome): string {
 }
 
 /** Refreshing query IDs failed because no discovery page linked a client bundle that holds usable query IDs. */
-export class QueryIdDiscoveryError extends Error {
+class QueryIdDiscoveryError extends Error {
   /** Stable tag for callers that branch on the failure kind. */
   readonly _tag = 'QueryIdDiscoveryError' as const;
 

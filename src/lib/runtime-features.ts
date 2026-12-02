@@ -121,7 +121,7 @@ function writeOverridesToDisk(cachePath: string, overrides: NormalizedFeatureOve
   );
 }
 
-export function loadFeatureOverrides(): NormalizedFeatureOverrides {
+function loadFeatureOverrides(): NormalizedFeatureOverrides {
   if (cachedOverrides) {
     return cachedOverrides;
   }

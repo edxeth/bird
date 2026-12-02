@@ -22,7 +22,7 @@ export function firstText(...values: Array<string | undefined | null>): string |
   return undefined;
 }
 
-export function collectTextFields(value: unknown, keys: Set<string>, output: string[]): void {
+function collectTextFields(value: unknown, keys: Set<string>, output: string[]): void {
   if (!value) {
     return;
   }
@@ -53,7 +53,7 @@ export function collectTextFields(value: unknown, keys: Set<string>, output: str
   }
 }
 
-export function uniqueOrdered(values: string[]): string[] {
+function uniqueOrdered(values: string[]): string[] {
   const seen = new Set<string>();
   const result: string[] = [];
   for (const value of values) {
@@ -404,7 +404,7 @@ export function extractArticleText(result: GraphqlTweetResult | undefined): stri
   return body ?? title;
 }
 
-export function extractNoteTweetText(result: GraphqlTweetResult | undefined): string | undefined {
+function extractNoteTweetText(result: GraphqlTweetResult | undefined): string | undefined {
   const note = result?.note_tweet?.note_tweet_results?.result;
   if (!note) {
     return undefined;
@@ -420,7 +420,7 @@ export function extractNoteTweetText(result: GraphqlTweetResult | undefined): st
   );
 }
 
-export function extractTweetText(result: GraphqlTweetResult | undefined): string | undefined {
+function extractTweetText(result: GraphqlTweetResult | undefined): string | undefined {
   return extractArticleText(result) ?? extractNoteTweetText(result) ?? firstText(result?.legacy?.full_text);
 }
 
@@ -618,7 +618,7 @@ export function findTweetInInstructions(
   return undefined;
 }
 
-export function collectTweetResultsFromEntry(entry: {
+function collectTweetResultsFromEntry(entry: {
   content?: {
     itemContent?: {
       tweet_results?: {

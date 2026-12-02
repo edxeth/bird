@@ -35,7 +35,7 @@ export type ItemLimit = number | typeof ALL_ITEMS;
  * Error naming the bad value when `value` is not a safe positive integer (NaN, a fraction, zero or less, Infinity),
  * else undefined.
  */
-export function positiveIntegerError(name: string, value: number): string | undefined {
+function positiveIntegerError(name: string, value: number): string | undefined {
   if (Number.isSafeInteger(value) && value > 0) {
     return undefined;
   }
@@ -63,7 +63,7 @@ export function parseRunLimits(
  * Pages in a row that may add no new item before a run stops early and returns its (still advancing) cursor.
  * Bounds the requests a run spends on a server that keeps serving empty or duplicate-only pages.
  */
-export const MAX_PAGES_WITHOUT_NEW_ITEMS = 3;
+const MAX_PAGES_WITHOUT_NEW_ITEMS = 3;
 
 /** What a run does after a page: stop at the end, or read on from `cursor` (`stalled`: stop and return it). */
 export type CursorStep =

@@ -18,7 +18,7 @@ export const SETTINGS_JSON_STRING_REGEX = /[:,[(]\s*"((?:[^"\\]|\\.)*)"/g;
 // Query IDs rotate frequently; the values in query-ids.json are refreshed by
 // scripts/update-query-ids.ts. The fallback values keep the client usable if
 // the file is missing or incomplete.
-export const FALLBACK_QUERY_IDS = {
+const FALLBACK_QUERY_IDS = {
   CreateTweet: 'TAJw1rBsjAtdNgTdlo2oeg',
   DeleteTweet: 'nxpZCY2K-I6QoFHAHeojFQ',
   CreateRetweet: 'ojPdsZsimiJrUGLR1sjUtA',

@@ -1,0 +1,10 @@
+{
+  "$schema": "./node_modules/fallow/schema.json",
+  // The GitHub Pages site loads these from docs/*.html, which fallow does not follow.
+  "entry": ["docs/assets/site.js", "docs/assets/site.css"],
+  "rules": {
+    "unused-dev-dependencies": "error",
+    "unused-optional-dependencies": "error",
+    "stale-suppressions": "error",
+  },
+}

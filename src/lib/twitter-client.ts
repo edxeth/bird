@@ -53,19 +53,13 @@ const MixedTwitterClient = withNews(
 
 export class TwitterClient extends MixedTwitterClient {}
 
-export type { NewsFetchOptions, NewsItem, NewsResult } from './twitter-client-news.js';
 export type {
-  BookmarkMutationResult,
   CurrentUserResult,
   FollowingResult,
-  FollowMutationResult,
   GetTweetResult,
-  ListsResult,
   SearchResult,
   TweetData,
-  TweetResult,
   TwitterClientOptions,
   TwitterList,
   TwitterUser,
-  UploadMediaResult,
 } from './twitter-client-types.js';
