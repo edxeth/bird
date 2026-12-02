@@ -2,6 +2,22 @@
 
 `bird` is a fast X CLI for tweeting, replying, and reading via X/Twitter GraphQL (cookie auth).
 
+## About this fork
+
+bird was created by Peter Steinberger ([@steipete](https://x.com/steipete)); his original repository is gone. This fork
+starts from bird v0.8.0 as preserved in
+[LaceLetho/bird-cli-backup at commit `4430a9b`](https://github.com/LaceLetho/bird-cli-backup/commit/4430a9bb76fd876692a5b6f147d8ad5ab832386f)
+(v0.8.0 plus a fix of the `list-timeline` query ID). Everything after that commit is maintained here, including:
+
+- Reading without an X login through FxTwitter (`--backend fxtwitter`): `read`, `thread`, `replies`, `user-tweets`.
+- `--markdown` and `--obsidian` output, `search --type` tabs (top, people, media and more), and t.co links accepted
+  and expanded.
+- `delete` for your own posts and reposts, a dry run unless `--yes`.
+- `whoami`, bookmarking and timelines working again after X API changes, and many paging fixes.
+- A `--help` that lets a person or an AI agent reach a goal from it alone, and an agent skill (`skills/bird`).
+
+The full list is in [CHANGELOG.md](CHANGELOG.md), from 0.9.0 on.
+
 ## Disclaimer
 
 This project uses X/Twitter’s **undocumented** web GraphQL API (and cookie auth). X can change endpoints, query IDs,
