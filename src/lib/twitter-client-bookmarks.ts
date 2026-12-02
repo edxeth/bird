@@ -10,11 +10,6 @@ export function withBookmarks<TBase extends AbstractConstructor<TwitterClientBas
   Base: TBase,
 ): Mixin<TBase, TwitterClientBookmarkMethods> {
   abstract class TwitterClientBookmarks extends Base {
-    // biome-ignore lint/complexity/noUselessConstructor lint/suspicious/noExplicitAny: TS mixin constructor requirement.
-    constructor(...args: any[]) {
-      super(...args);
-    }
-
     async unbookmark(tweetId: string): Promise<BookmarkMutationResult> {
       // TODO: verify if DeleteBookmark requires client user ID or additional payload fields; add ensureClientUserId() if needed (needs live API test).
       const variables = { tweet_id: tweetId };

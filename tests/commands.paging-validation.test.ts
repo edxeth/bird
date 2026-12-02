@@ -23,7 +23,7 @@ async function runRejected(
     cookies: { authToken: 'auth', ct0: 'ct0', cookieHeader: 'auth_token=auth; ct0=ct0', source: 'test' },
     warnings: [],
   });
-  const resolveTweetId = vi.fn(async () => '5');
+  const resolveTweetId = vi.fn<typeof ctx.resolveTweetId>(async () => '5');
   ctx.resolveTweetId = resolveTweetId;
   const fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation(async () => {
     throw new Error('unexpected request');

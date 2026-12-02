@@ -21,11 +21,6 @@ export function withUserLookup<TBase extends AbstractConstructor<TwitterClientBa
   Base: TBase,
 ): Mixin<TBase, TwitterClientUserLookupMethods> {
   abstract class TwitterClientUserLookup extends Base {
-    // biome-ignore lint/complexity/noUselessConstructor lint/suspicious/noExplicitAny: TS mixin constructor requirement.
-    constructor(...args: any[]) {
-      super(...args);
-    }
-
     private async getUserByScreenNameGraphQL(screenName: string): Promise<UserLookupResult> {
       // UserByScreenName query IDs observed from web client
       const queryIds = ['xc8f1g7BYqr6VTzTbvNlGw', 'qW5u-DAuXpMEG0zA1F7UGQ', 'sLVLhk0bGj3MVFEKTdax1w'];

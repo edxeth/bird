@@ -80,7 +80,7 @@ describe('TwitterClient getUserTweets', () => {
   });
 
   beforeEach(() => {
-    mockFetch = vi.fn();
+    mockFetch = vi.fn<typeof fetch>();
     global.fetch = mockFetch as unknown as typeof fetch;
   });
 
@@ -235,7 +235,7 @@ describe('TwitterClient getUserTweetsPaged', () => {
   });
 
   beforeEach(() => {
-    mockFetch = vi.fn();
+    mockFetch = vi.fn<typeof fetch>();
     global.fetch = mockFetch as unknown as typeof fetch;
   });
 
@@ -638,7 +638,7 @@ describe('TwitterClient searchUserTweets', () => {
   };
 
   beforeEach(() => {
-    mockFetch = vi.fn();
+    mockFetch = vi.fn<typeof fetch>();
     global.fetch = mockFetch as unknown as typeof fetch;
   });
 

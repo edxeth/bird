@@ -2,9 +2,10 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { resolveCredentials } from '../src/lib/cookies.js';
 
 const resolveCredentialsMock = vi.hoisted(() =>
-  vi.fn(async () => ({
+  vi.fn<typeof resolveCredentials>(async () => ({
     cookies: { authToken: null, ct0: null, cookieHeader: null, source: null },
     warnings: [],
   })),

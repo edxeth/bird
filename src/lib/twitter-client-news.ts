@@ -40,7 +40,7 @@ export interface NewsItem {
   description?: string;
   url?: string;
   tweets?: TweetData[];
-  // biome-ignore lint/suspicious/noExplicitAny: Raw API response can have any structure
+  // oxlint-disable-next-line typescript/no-explicit-any -- Raw API response can have any structure
   _raw?: any;
 }
 
@@ -62,11 +62,6 @@ export function withNews<TBase extends AbstractConstructor<TwitterClientBase>>(
   Base: TBase,
 ): Mixin<TBase, TwitterClientNewsMethods> {
   abstract class TwitterClientNews extends Base {
-    // biome-ignore lint/complexity/noUselessConstructor lint/suspicious/noExplicitAny: TS mixin constructor requirement.
-    constructor(...args: any[]) {
-      super(...args);
-    }
-
     /**
      * Fetch news and trending topics from Twitter's Explore page tabs
      */
@@ -173,9 +168,9 @@ export function withNews<TBase extends AbstractConstructor<TwitterClientBase>>(
       }
 
       const data = (await response.json()) as {
-        // biome-ignore lint/suspicious/noExplicitAny: API response structure is complex
+        // oxlint-disable-next-line typescript/no-explicit-any -- API response structure is complex
         data?: any;
-        // biome-ignore lint/suspicious/noExplicitAny: API errors can have any structure
+        // oxlint-disable-next-line typescript/no-explicit-any -- API errors can have any structure
         errors?: Array<{ message: string; code?: number; [key: string]: any }>;
       };
 
@@ -198,7 +193,7 @@ export function withNews<TBase extends AbstractConstructor<TwitterClientBase>>(
      * Parse items from a GenericTimelineById response
      */
     private parseTimelineTabItems(
-      // biome-ignore lint/suspicious/noExplicitAny: API response structure is complex
+      // oxlint-disable-next-line typescript/no-explicit-any -- API response structure is complex
       data: any,
       source: string,
       maxCount: number,
@@ -282,7 +277,7 @@ export function withNews<TBase extends AbstractConstructor<TwitterClientBase>>(
     }
 
     private parseNewsItemFromContent(
-      // biome-ignore lint/suspicious/noExplicitAny: API response structure is complex
+      // oxlint-disable-next-line typescript/no-explicit-any -- API response structure is complex
       itemContent: any,
       entryId: string,
       source: string,

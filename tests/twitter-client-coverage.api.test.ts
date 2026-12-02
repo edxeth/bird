@@ -15,6 +15,8 @@ type ResponseLike = {
   text: () => Promise<string>;
 };
 
+type FetchMock = (input: string | URL | Request, init?: RequestInit) => Promise<ResponseLike>;
+
 type TwitterClientApiPrivate = TwitterClient & {
   getBookmarksQueryIds: () => Promise<string[]>;
   getFollowingQueryIds: () => Promise<string[]>;
@@ -47,7 +49,7 @@ describe('TwitterClient API coverage', () => {
   describe('createTweet fallback paths', () => {
     it('returns an error when retry response is not ok', async () => {
       const mockFetch = vi
-        .fn()
+        .fn<FetchMock>()
         .mockResolvedValueOnce(makeResponse({ ok: false, status: 404, text: async () => 'nope' }))
         .mockResolvedValueOnce(makeResponse({ ok: false, status: 404, text: async () => 'nope' }))
         .mockResolvedValueOnce(makeResponse({ ok: false, status: 500, text: async () => 'boom' }));
@@ -62,7 +64,7 @@ describe('TwitterClient API coverage', () => {
 
     it('returns API errors when retry response contains errors', async () => {
       const mockFetch = vi
-        .fn()
+        .fn<FetchMock>()
         .mockResolvedValueOnce(makeResponse({ ok: false, status: 404, text: async () => 'nope' }))
         .mockResolvedValueOnce(makeResponse({ ok: false, status: 404, text: async () => 'nope' }))
         .mockResolvedValueOnce(
@@ -81,7 +83,7 @@ describe('TwitterClient API coverage', () => {
 
     it('returns an error when retry response has no tweet id', async () => {
       const mockFetch = vi
-        .fn()
+        .fn<FetchMock>()
         .mockResolvedValueOnce(makeResponse({ ok: false, status: 404, text: async () => 'nope' }))
         .mockResolvedValueOnce(makeResponse({ ok: false, status: 404, text: async () => 'nope' }))
         .mockResolvedValueOnce(
@@ -102,7 +104,7 @@ describe('TwitterClient API coverage', () => {
   describe('search error paths', () => {
     it('returns an error for non-ok responses', async () => {
       const mockFetch = vi
-        .fn()
+        .fn<FetchMock>()
         .mockResolvedValueOnce(makeResponse({ ok: false, status: 500, text: async () => 'down' }));
       global.fetch = mockFetch as unknown as typeof fetch;
 
@@ -114,7 +116,7 @@ describe('TwitterClient API coverage', () => {
     });
 
     it('returns errors from payloads', async () => {
-      const mockFetch = vi.fn().mockResolvedValueOnce(
+      const mockFetch = vi.fn<FetchMock>().mockResolvedValueOnce(
         makeResponse({
           json: async () => ({ errors: [{ message: 'bad' }] }),
         }),
@@ -129,7 +131,7 @@ describe('TwitterClient API coverage', () => {
     });
 
     it('returns an error when fetching throws', async () => {
-      const mockFetch = vi.fn().mockRejectedValue(new Error('boom'));
+      const mockFetch = vi.fn<FetchMock>().mockRejectedValue(new Error('boom'));
       global.fetch = mockFetch as unknown as typeof fetch;
 
       const client = new TwitterClient({ cookies: validCookies });
@@ -140,7 +142,7 @@ describe('TwitterClient API coverage', () => {
     });
 
     it('returns the second attempt error after 404s', async () => {
-      const mockFetch = vi.fn().mockResolvedValue(makeResponse({ ok: false, status: 404, text: async () => 'nope' }));
+      const mockFetch = vi.fn<FetchMock>().mockResolvedValue(makeResponse({ ok: false, status: 404, text: async () => 'nope' }));
       global.fetch = mockFetch as unknown as typeof fetch;
 
       const client = new TwitterClient({ cookies: validCookies });
@@ -154,7 +156,7 @@ describe('TwitterClient API coverage', () => {
   describe('bookmarks error paths', () => {
     it('returns an error for non-ok responses', async () => {
       const mockFetch = vi
-        .fn()
+        .fn<FetchMock>()
         .mockResolvedValueOnce(makeResponse({ ok: false, status: 500, text: async () => 'down' }))
         .mockResolvedValueOnce(makeResponse({ ok: false, status: 500, text: async () => 'down' }))
         .mockResolvedValueOnce(makeResponse({ ok: false, status: 500, text: async () => 'down' }));
@@ -170,7 +172,7 @@ describe('TwitterClient API coverage', () => {
     });
 
     it('returns API errors from payloads', async () => {
-      const mockFetch = vi.fn().mockResolvedValueOnce(
+      const mockFetch = vi.fn<FetchMock>().mockResolvedValueOnce(
         makeResponse({
           json: async () => ({ errors: [{ message: 'bad' }] }),
         }),
@@ -187,7 +189,7 @@ describe('TwitterClient API coverage', () => {
     });
 
     it('returns an error when fetching throws', async () => {
-      const mockFetch = vi.fn().mockRejectedValue(new Error('boom'));
+      const mockFetch = vi.fn<FetchMock>().mockRejectedValue(new Error('boom'));
       global.fetch = mockFetch as unknown as typeof fetch;
 
       const client = new TwitterClient({ cookies: validCookies });
@@ -211,7 +213,7 @@ describe('TwitterClient API coverage', () => {
     });
 
     it('returns the second attempt error after 404s', async () => {
-      const mockFetch = vi.fn().mockResolvedValue(makeResponse({ ok: false, status: 404, text: async () => 'nope' }));
+      const mockFetch = vi.fn<FetchMock>().mockResolvedValue(makeResponse({ ok: false, status: 404, text: async () => 'nope' }));
       global.fetch = mockFetch as unknown as typeof fetch;
 
       const client = new TwitterClient({ cookies: validCookies });
@@ -225,7 +227,7 @@ describe('TwitterClient API coverage', () => {
   describe('following/followers error paths', () => {
     it('returns an error for non-ok responses', async () => {
       const mockFetch = vi
-        .fn()
+        .fn<FetchMock>()
         .mockResolvedValueOnce(makeResponse({ ok: false, status: 500, text: async () => 'down' }));
       global.fetch = mockFetch as unknown as typeof fetch;
 
@@ -240,7 +242,7 @@ describe('TwitterClient API coverage', () => {
     });
 
     it('returns API errors from payloads', async () => {
-      const mockFetch = vi.fn().mockResolvedValueOnce(
+      const mockFetch = vi.fn<FetchMock>().mockResolvedValueOnce(
         makeResponse({
           json: async () => ({ errors: [{ message: 'bad' }] }),
         }),
@@ -269,7 +271,7 @@ describe('TwitterClient API coverage', () => {
     });
 
     it('returns the second attempt error after 404s', async () => {
-      const mockFetch = vi.fn().mockResolvedValue(makeResponse({ ok: false, status: 404, text: async () => 'nope' }));
+      const mockFetch = vi.fn<FetchMock>().mockResolvedValue(makeResponse({ ok: false, status: 404, text: async () => 'nope' }));
       global.fetch = mockFetch as unknown as typeof fetch;
 
       const client = new TwitterClient({ cookies: validCookies });
@@ -290,7 +292,7 @@ describe('TwitterClient API coverage', () => {
 
     it('returns an error for non-ok responses', async () => {
       const mockFetch = vi
-        .fn()
+        .fn<FetchMock>()
         .mockResolvedValueOnce(makeResponse({ ok: false, status: 500, text: async () => 'down' }));
       global.fetch = mockFetch as unknown as typeof fetch;
 
@@ -306,7 +308,7 @@ describe('TwitterClient API coverage', () => {
     });
 
     it('returns API errors from payloads', async () => {
-      const mockFetch = vi.fn().mockResolvedValueOnce(
+      const mockFetch = vi.fn<FetchMock>().mockResolvedValueOnce(
         makeResponse({
           json: async () => ({ errors: [{ message: 'bad' }] }),
         }),
@@ -325,7 +327,7 @@ describe('TwitterClient API coverage', () => {
     });
 
     it('returns an error when fetching throws', async () => {
-      const mockFetch = vi.fn().mockRejectedValue(new Error('boom'));
+      const mockFetch = vi.fn<FetchMock>().mockRejectedValue(new Error('boom'));
       global.fetch = mockFetch as unknown as typeof fetch;
 
       const client = new TwitterClient({ cookies: validCookies });
@@ -352,7 +354,7 @@ describe('TwitterClient API coverage', () => {
     });
 
     it('returns the second attempt error after 404s', async () => {
-      const mockFetch = vi.fn().mockResolvedValue(makeResponse({ ok: false, status: 404, text: async () => 'nope' }));
+      const mockFetch = vi.fn<FetchMock>().mockResolvedValue(makeResponse({ ok: false, status: 404, text: async () => 'nope' }));
       global.fetch = mockFetch as unknown as typeof fetch;
 
       const client = new TwitterClient({ cookies: validCookies });
@@ -369,7 +371,7 @@ describe('TwitterClient API coverage', () => {
   describe('bookmark folder error paths', () => {
     it('returns an error for non-ok responses', async () => {
       const mockFetch = vi
-        .fn()
+        .fn<FetchMock>()
         .mockResolvedValueOnce(makeResponse({ ok: false, status: 500, text: async () => 'down' }))
         .mockResolvedValueOnce(makeResponse({ ok: false, status: 500, text: async () => 'down' }))
         .mockResolvedValueOnce(makeResponse({ ok: false, status: 500, text: async () => 'down' }));
@@ -385,7 +387,7 @@ describe('TwitterClient API coverage', () => {
     });
 
     it('returns API errors from payloads', async () => {
-      const mockFetch = vi.fn().mockResolvedValueOnce(
+      const mockFetch = vi.fn<FetchMock>().mockResolvedValueOnce(
         makeResponse({
           json: async () => ({ errors: [{ message: 'bad' }] }),
         }),
@@ -402,7 +404,7 @@ describe('TwitterClient API coverage', () => {
     });
 
     it('returns an error when fetching throws', async () => {
-      const mockFetch = vi.fn().mockRejectedValue(new Error('boom'));
+      const mockFetch = vi.fn<FetchMock>().mockRejectedValue(new Error('boom'));
       global.fetch = mockFetch as unknown as typeof fetch;
 
       const client = new TwitterClient({ cookies: validCookies });
@@ -426,7 +428,7 @@ describe('TwitterClient API coverage', () => {
     });
 
     it('returns the second attempt error after 404s', async () => {
-      const mockFetch = vi.fn().mockResolvedValue(makeResponse({ ok: false, status: 404, text: async () => 'nope' }));
+      const mockFetch = vi.fn<FetchMock>().mockResolvedValue(makeResponse({ ok: false, status: 404, text: async () => 'nope' }));
       global.fetch = mockFetch as unknown as typeof fetch;
 
       const client = new TwitterClient({ cookies: validCookies });

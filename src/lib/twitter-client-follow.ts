@@ -11,11 +11,6 @@ export function withFollow<TBase extends AbstractConstructor<TwitterClientBase>>
   Base: TBase,
 ): Mixin<TBase, TwitterClientFollowMethods> {
   abstract class TwitterClientFollow extends Base {
-    // biome-ignore lint/complexity/noUselessConstructor lint/suspicious/noExplicitAny: TS mixin constructor requirement.
-    constructor(...args: any[]) {
-      super(...args);
-    }
-
     /**
      * Follow a user by their user ID
      */

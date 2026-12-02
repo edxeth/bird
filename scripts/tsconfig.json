@@ -1,0 +1,5 @@
+{
+  // Nearest tsconfig for oxlint's type-aware rules (tsgolint picks the closest tsconfig.json per file).
+  "extends": "../tsconfig.oxlint.json",
+  "include": ["../src/**/*.ts", "../tests/**/*.ts", "../scripts/**/*.ts"]
+}

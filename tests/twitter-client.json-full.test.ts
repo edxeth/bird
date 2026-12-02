@@ -169,7 +169,7 @@ describe('TwitterClient getTweet with includeRaw option', () => {
   let mockFetch: ReturnType<typeof vi.fn>;
 
   beforeEach(() => {
-    mockFetch = vi.fn();
+    mockFetch = vi.fn<typeof fetch>();
     global.fetch = mockFetch;
   });
 
@@ -234,7 +234,7 @@ describe('TwitterClient getReplies with includeRaw option', () => {
   let mockFetch: ReturnType<typeof vi.fn>;
 
   beforeEach(() => {
-    mockFetch = vi.fn();
+    mockFetch = vi.fn<typeof fetch>();
     global.fetch = mockFetch;
   });
 
@@ -294,7 +294,7 @@ describe('TwitterClient getThread with includeRaw option', () => {
   let mockFetch: ReturnType<typeof vi.fn>;
 
   beforeEach(() => {
-    mockFetch = vi.fn();
+    mockFetch = vi.fn<typeof fetch>();
     global.fetch = mockFetch;
   });
 
@@ -353,7 +353,7 @@ describe('TwitterClient search with includeRaw option', () => {
   let mockFetch: ReturnType<typeof vi.fn>;
 
   beforeEach(() => {
-    mockFetch = vi.fn();
+    mockFetch = vi.fn<typeof fetch>();
     global.fetch = mockFetch;
   });
 
@@ -429,7 +429,7 @@ describe('--json-full flag behavior (without --json)', () => {
   let mockFetch: ReturnType<typeof vi.fn>;
 
   beforeEach(() => {
-    mockFetch = vi.fn();
+    mockFetch = vi.fn<typeof fetch>();
     global.fetch = mockFetch;
   });
 

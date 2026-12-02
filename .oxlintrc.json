@@ -1,0 +1,18 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "options": {
+    "reportUnusedDisableDirectives": "error"
+  },
+  "rules": {
+    "unicorn/no-array-for-each": "error",
+    "import/extensions": ["error", "always", { "ignorePackages": true }],
+    "eslint/no-negated-condition": "error",
+    "typescript/no-non-null-assertion": "error",
+    "eslint/curly": ["error", "all"],
+    "eslint/prefer-const": "error",
+    "eslint/prefer-template": "error",
+    "typescript/no-explicit-any": "error",
+    "typescript/prefer-regexp-exec": "error",
+    "eslint/no-useless-constructor": "error"
+  }
+}

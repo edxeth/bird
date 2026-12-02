@@ -33,7 +33,7 @@ describe('runtime-query-ids', () => {
       `e.exports={queryId:"FFF",operationName:"UserArticlesTweets"}`,
     ].join('\n');
 
-    const fetchMock = vi.fn(async (url: string | URL) => {
+    const fetchMock = vi.fn<(url: string | URL) => Promise<Response>>(async (url) => {
       const asString = String(url);
       if (asString.startsWith('https://x.com/')) {
         return new Response(html, { status: 200 });
@@ -79,7 +79,7 @@ describe('runtime-query-ids', () => {
     };
     await writeFile(cachePath, JSON.stringify(snapshot), 'utf8');
 
-    const fetchMock = vi.fn();
+    const fetchMock = vi.fn<typeof fetch>();
     const store = createRuntimeQueryIdStore({ fetchImpl: fetchMock as unknown as typeof fetch });
     const info = await store.refresh(['CreateTweet']);
 
@@ -106,7 +106,7 @@ describe('runtime-query-ids', () => {
     const html = `<script src="https://abs.twimg.com/responsive-web/client-web/main.test.js"></script>`;
     const js = 'console.log("no ops here")';
 
-    const fetchMock = vi.fn(async (url: string | URL) => {
+    const fetchMock = vi.fn<(url: string | URL) => Promise<Response>>(async (url) => {
       const asString = String(url);
       if (asString.startsWith('https://x.com/')) {
         return new Response(html, { status: 200 });
@@ -140,7 +140,7 @@ describe('runtime-query-ids', () => {
     };
     await writeFile(cachePath, JSON.stringify(future), 'utf8');
     let bundle = 'console.log("no ops here")';
-    const fetchMock = vi.fn(async (url: string | URL) =>
+    const fetchMock = vi.fn<(url: string | URL) => Promise<Response>>(async (url) =>
       String(url).startsWith('https://abs.twimg.com/')
         ? new Response(bundle, { status: 200 })
         : new Response('<script src="https://abs.twimg.com/responsive-web/client-web/main.test.js"></script>'),
@@ -173,7 +173,7 @@ describe('runtime-query-ids', () => {
   describe('concurrent refreshes', () => {
     const bundleWithOnlyA = () => {
       let discoveries = 0;
-      const fetchImpl = vi.fn(async (url: string | URL) => {
+      const fetchImpl = vi.fn<(url: string | URL) => Promise<Response>>(async (url) => {
         if (String(url).startsWith('https://abs.twimg.com/')) {
           return new Response('e.exports={queryId:"OK",operationName:"A"}');
         }
@@ -224,7 +224,7 @@ describe('runtime-query-ids', () => {
     it('runs the refreshes queued after a failed one', async () => {
       // The first refresh fails on all four discovery pages; later ones succeed.
       let calls = 0;
-      const fetchImpl = vi.fn(async (url: string | URL) => {
+      const fetchImpl = vi.fn<(url: string | URL) => Promise<Response>>(async (url) => {
         calls += 1;
         if (calls <= 4) {
           throw new TypeError('fetch failed');
@@ -249,7 +249,7 @@ describe('runtime-query-ids', () => {
     await mkdir(cacheDir, { recursive: true });
     const cachePath = path.join(cacheDir, 'query-ids.json');
 
-    const fetchMock = vi.fn(async () => new Response('nope', { status: 500 }));
+    const fetchMock = vi.fn<typeof fetch>(async () => new Response('nope', { status: 500 }));
 
     const store = createRuntimeQueryIdStore({
       cachePath,
@@ -263,7 +263,7 @@ describe('runtime-query-ids', () => {
 
   it('names the discovery page when its fetch fails without an HTTP response', async () => {
     const cachePath = path.join(os.tmpdir(), `bird-test-${randomUUID()}`, 'query-ids.json');
-    const fetchMock = vi.fn(async () => {
+    const fetchMock = vi.fn<typeof fetch>(async () => {
       throw new TypeError('fetch failed');
     });
 
@@ -279,7 +279,7 @@ describe('runtime-query-ids', () => {
     await mkdir(cacheDir, { recursive: true });
     const cachePath = path.join(cacheDir, 'query-ids.json');
 
-    const fetchMock = vi.fn(async (url: string | URL) => {
+    const fetchMock = vi.fn<(url: string | URL) => Promise<Response>>(async (url) => {
       if (String(url).startsWith('https://x.com/')) {
         return new Response(X_WEB_PAGE_HTML, { status: 200 });
       }

@@ -4,7 +4,7 @@ import type { CliContext } from '../src/cli/shared.js';
 import { registerUserTweetsCommand } from '../src/commands/user-tweets.js';
 import { TwitterClient } from '../src/lib/twitter-client.js';
 
-const printTweetsResult = vi.fn();
+const printTweetsResult = vi.fn<CliContext['printTweetsResult']>();
 const ctx = {
   resolveTimeoutFromOptions: () => undefined,
   resolveQuoteDepthFromOptions: () => undefined,

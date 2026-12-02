@@ -166,8 +166,8 @@ describe('read command', () => {
       }),
       p: () => '',
       getOutput: () => ({ plain: true, emoji: false, color: false, hyperlinks: false }),
-      printTweets: vi.fn(),
-      printTweetsResult: vi.fn(),
+      printTweets: vi.fn<CliContext['printTweets']>(),
+      printTweetsResult: vi.fn<CliContext['printTweetsResult']>(),
       ...overrides,
     }) as unknown as CliContext;
 
@@ -175,7 +175,7 @@ describe('read command', () => {
 
   // Requirement: a t.co link is resolved to the post it points to before the post is fetched.
   it('reads the post a t.co link points to, as Markdown', async () => {
-    const resolveTweetId = vi.fn(async () => '1234567890123456789');
+    const resolveTweetId = vi.fn<CliContext['resolveTweetId']>(async () => '1234567890123456789');
     const ctx = createMockContext({ resolveTweetId });
     const program = new Command();
     registerReadCommands(program, ctx);

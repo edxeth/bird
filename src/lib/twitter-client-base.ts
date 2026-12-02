@@ -4,9 +4,9 @@ import { type OperationName, QUERY_IDS, TARGET_QUERY_ID_OPERATIONS } from './twi
 import type { CurrentUserResult, TwitterClientOptions } from './twitter-client-types.js';
 import { normalizeQuoteDepth } from './twitter-client-utils.js';
 
-// biome-ignore lint/suspicious/noExplicitAny: TS mixin base constructor requirement.
+// oxlint-disable-next-line typescript/no-explicit-any -- TS mixins need a rest parameter of type any[] (TS2545).
 export type Constructor<T = object> = new (...args: any[]) => T;
-// biome-ignore lint/suspicious/noExplicitAny: TS mixin base constructor requirement.
+// oxlint-disable-next-line typescript/no-explicit-any -- TS mixins need a rest parameter of type any[] (TS2545).
 export type AbstractConstructor<T = object> = abstract new (...args: any[]) => T;
 export type Mixin<TBase extends AbstractConstructor<TwitterClientBase>, TAdded> = abstract new (
   ...args: ConstructorParameters<TBase>

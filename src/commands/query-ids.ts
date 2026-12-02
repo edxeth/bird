@@ -66,12 +66,7 @@ export function registerQueryIdsCommand(program: Command, ctx: CliContext): void
           featureFailure = errorMessage(error);
         }
 
-        if (queryIdFailure !== undefined) {
-          console.error(
-            `${ctx.p('err')}Refreshing GraphQL query IDs for ${operations.join(', ')} failed: ${queryIdFailure}`,
-          );
-          console.error(`${ctx.p('info')}bird keeps using its cached or baked-in query IDs.`);
-        } else {
+        if (queryIdFailure === undefined) {
           const ids = outcome?.info?.snapshot.ids ?? {};
           const missing = operations.filter((name) => !ids[name]);
           if (missing.length > 0) {
@@ -79,6 +74,11 @@ export function registerQueryIdsCommand(program: Command, ctx: CliContext): void
               `${ctx.p('warn')}Not found in the client bundles: ${missing.join(', ')}; bird uses its baked-in query IDs for these.`,
             );
           }
+        } else {
+          console.error(
+            `${ctx.p('err')}Refreshing GraphQL query IDs for ${operations.join(', ')} failed: ${queryIdFailure}`,
+          );
+          console.error(`${ctx.p('info')}bird keeps using its cached or baked-in query IDs.`);
         }
         if (featureFailure !== undefined) {
           console.error(`${ctx.p('err')}Refreshing feature overrides failed: ${featureFailure}`);

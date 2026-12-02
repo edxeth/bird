@@ -16,6 +16,8 @@ type ResponseLike = {
   text: () => Promise<string>;
 };
 
+type FetchMock = (input: string | URL | Request, init?: RequestInit) => Promise<ResponseLike>;
+
 type TwitterClientUploadPrivate = TwitterClient & {
   sleep: (ms: number) => Promise<void>;
 };
@@ -39,7 +41,7 @@ describe('TwitterClient upload coverage', () => {
 
   describe('uploadMedia error paths', () => {
     it('rejects unsupported media types', async () => {
-      global.fetch = vi.fn() as unknown as typeof fetch;
+      global.fetch = vi.fn<typeof fetch>();
       const client = new TwitterClient({ cookies: validCookies });
       const result = await client.uploadMedia({ data: new Uint8Array([1, 2, 3]), mimeType: 'application/pdf' });
 
@@ -49,7 +51,7 @@ describe('TwitterClient upload coverage', () => {
 
     it('returns an error when INIT fails', async () => {
       const mockFetch = vi
-        .fn()
+        .fn<FetchMock>()
         .mockResolvedValueOnce(makeResponse({ ok: false, status: 500, text: async () => 'nope' }));
       global.fetch = mockFetch as unknown as typeof fetch;
 
@@ -62,7 +64,7 @@ describe('TwitterClient upload coverage', () => {
 
     it('returns an error when APPEND fails', async () => {
       const mockFetch = vi
-        .fn()
+        .fn<FetchMock>()
         .mockResolvedValueOnce(makeResponse({ json: async () => ({ media_id_string: '1' }) }))
         .mockResolvedValueOnce(makeResponse({ ok: false, status: 500, text: async () => 'nope' }));
       global.fetch = mockFetch as unknown as typeof fetch;
@@ -76,7 +78,7 @@ describe('TwitterClient upload coverage', () => {
 
     it('returns an error when FINALIZE fails', async () => {
       const mockFetch = vi
-        .fn()
+        .fn<FetchMock>()
         .mockResolvedValueOnce(makeResponse({ json: async () => ({ media_id_string: '1' }) }))
         .mockResolvedValueOnce(makeResponse())
         .mockResolvedValueOnce(makeResponse({ ok: false, status: 500, text: async () => 'nope' }));
@@ -91,7 +93,7 @@ describe('TwitterClient upload coverage', () => {
 
     it('returns an error when media processing fails', async () => {
       const mockFetch = vi
-        .fn()
+        .fn<FetchMock>()
         .mockResolvedValueOnce(makeResponse({ json: async () => ({ media_id_string: '1' }) }))
         .mockResolvedValueOnce(makeResponse())
         .mockResolvedValueOnce(
@@ -110,7 +112,7 @@ describe('TwitterClient upload coverage', () => {
 
     it('returns an error when STATUS fails', async () => {
       const mockFetch = vi
-        .fn()
+        .fn<FetchMock>()
         .mockResolvedValueOnce(makeResponse({ json: async () => ({ media_id_string: '1' }) }))
         .mockResolvedValueOnce(makeResponse())
         .mockResolvedValueOnce(
@@ -123,7 +125,7 @@ describe('TwitterClient upload coverage', () => {
 
       const client = new TwitterClient({ cookies: validCookies });
       const clientPrivate = client as unknown as TwitterClientUploadPrivate;
-      clientPrivate.sleep = vi.fn().mockResolvedValue(undefined);
+      clientPrivate.sleep = vi.fn<(ms: number) => Promise<void>>().mockResolvedValue(undefined);
 
       const result = await client.uploadMedia({ data: new Uint8Array([1]), mimeType: 'video/mp4' });
 
@@ -133,7 +135,7 @@ describe('TwitterClient upload coverage', () => {
 
     it('retries STATUS and continues when processing is pending', async () => {
       const mockFetch = vi
-        .fn()
+        .fn<FetchMock>()
         .mockResolvedValueOnce(makeResponse({ json: async () => ({ media_id_string: '1' }) }))
         .mockResolvedValueOnce(makeResponse())
         .mockResolvedValueOnce(
@@ -151,7 +153,7 @@ describe('TwitterClient upload coverage', () => {
 
       const client = new TwitterClient({ cookies: validCookies });
       const clientPrivate = client as unknown as TwitterClientUploadPrivate;
-      clientPrivate.sleep = vi.fn().mockResolvedValue(undefined);
+      clientPrivate.sleep = vi.fn<(ms: number) => Promise<void>>().mockResolvedValue(undefined);
 
       const result = await client.uploadMedia({ data: new Uint8Array([1]), mimeType: 'video/mp4' });
 
@@ -160,7 +162,7 @@ describe('TwitterClient upload coverage', () => {
 
     it('returns an error when metadata upload fails', async () => {
       const mockFetch = vi
-        .fn()
+        .fn<FetchMock>()
         .mockResolvedValueOnce(makeResponse({ json: async () => ({ media_id_string: '1' }) }))
         .mockResolvedValueOnce(makeResponse())
         .mockResolvedValueOnce(makeResponse({ json: async () => ({}) }))
@@ -175,7 +177,7 @@ describe('TwitterClient upload coverage', () => {
     });
 
     it('returns an error when upload throws', async () => {
-      const mockFetch = vi.fn().mockRejectedValueOnce(new Error('boom'));
+      const mockFetch = vi.fn<FetchMock>().mockRejectedValueOnce(new Error('boom'));
       global.fetch = mockFetch as unknown as typeof fetch;
 
       const client = new TwitterClient({ cookies: validCookies });

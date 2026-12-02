@@ -395,7 +395,7 @@ describe('users commands', () => {
   it('sends the looked-up user ID in the Followers GraphQL request (faked HTTP)', async () => {
     const originalFetch = global.fetch;
     const urls: string[] = [];
-    global.fetch = vi.fn(async (url: string) => {
+    global.fetch = vi.fn<(url: string) => Promise<Response>>(async (url) => {
       urls.push(url);
       if (url.includes('UserByScreenName')) {
         return new Response(
@@ -438,7 +438,7 @@ describe('users commands', () => {
       rest_id: '3',
       legacy: { screen_name: 'nobio', name: 'No Bio', description: null },
     };
-    global.fetch = vi.fn(
+    global.fetch = vi.fn<typeof fetch>(
       async () =>
         new Response(
           JSON.stringify({

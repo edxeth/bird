@@ -4,7 +4,7 @@ import { extractTweetId, resolveTweetId } from '../src/lib/extract-tweet-id.js';
 type FetchLike = (input: string, init?: RequestInit) => Promise<Response>;
 
 const redirectTo = (location: string): FetchLike =>
-  vi.fn(async () => new Response(null, { status: 301, headers: { location } }));
+  vi.fn<FetchLike>(async () => new Response(null, { status: 301, headers: { location } }));
 
 describe('extractTweetId alternative hosts', () => {
   // Requirement: mobile and embed-fixer hosts are accepted like x.com status URLs.

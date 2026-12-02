@@ -25,11 +25,6 @@ export function withEngagement<TBase extends AbstractConstructor<TwitterClientBa
   Base: TBase,
 ): Mixin<TBase, TwitterClientEngagementMethods> {
   abstract class TwitterClientEngagement extends Base {
-    // biome-ignore lint/complexity/noUselessConstructor lint/suspicious/noExplicitAny: TS mixin constructor requirement.
-    constructor(...args: any[]) {
-      super(...args);
-    }
-
     private async performEngagementMutation(
       operationName: OperationName,
       tweetId: string,

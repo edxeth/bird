@@ -25,6 +25,15 @@ type RestUser = {
   created_at?: string;
 };
 
+// account/settings.json: field types are checked where they are read.
+type AccountSettingsResponse = {
+  screen_name?: unknown;
+  name?: unknown;
+  user_id?: unknown;
+  user_id_str?: unknown;
+  user?: { screen_name?: unknown; name?: unknown; id_str?: unknown; id?: unknown };
+} | null;
+
 export interface TwitterClientUserMethods {
   getCurrentUser(): Promise<CurrentUserResult>;
   getFollowing(userId: string, count?: number, cursor?: string): Promise<FollowingResult>;
@@ -136,11 +145,6 @@ export function withUsers<TBase extends AbstractConstructor<TwitterClientBase>>(
   Base: TBase,
 ): Mixin<TBase, TwitterClientUserMethods> {
   abstract class TwitterClientUsers extends Base {
-    // biome-ignore lint/complexity/noUselessConstructor lint/suspicious/noExplicitAny: TS mixin constructor requirement.
-    constructor(...args: any[]) {
-      super(...args);
-    }
-
     private async getFollowingQueryIds(): Promise<string[]> {
       const primary = await this.getQueryId('Following');
       return Array.from(new Set([primary, 'BEkNpEt5pNETESoqMsTEGA']));
@@ -298,10 +302,9 @@ export function withUsers<TBase extends AbstractConstructor<TwitterClientBase>>(
             continue;
           }
 
-          // biome-ignore lint/suspicious/noExplicitAny: Twitter API response is dynamic here
-          let data: any;
+          let data: AccountSettingsResponse;
           try {
-            data = await response.json();
+            data = (await response.json()) as AccountSettingsResponse;
           } catch (error) {
             lastError = error instanceof Error ? error.message : String(error);
             continue;

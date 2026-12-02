@@ -1,7 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { TwitterClient } from '../src/lib/twitter-client.js';
+import type { FollowingResult } from '../src/lib/twitter-client-types.js';
 import type { TwitterClientPrivate } from './twitter-client-fixtures.js';
 import { validCookies } from './twitter-client-fixtures.js';
+
+type RestFollowing = (userId: string, count: number, cursor?: string) => Promise<FollowingResult>;
 
 const originalFetch = global.fetch;
 
@@ -34,7 +37,7 @@ describe('TwitterClient following pagination', () => {
   let mockFetch: ReturnType<typeof vi.fn>;
 
   beforeEach(() => {
-    mockFetch = vi.fn();
+    mockFetch = vi.fn<typeof fetch>();
     global.fetch = mockFetch as unknown as typeof fetch;
   });
 
@@ -72,7 +75,7 @@ describe('TwitterClient following pagination', () => {
     const client = new TwitterClient({ cookies: validCookies });
     const clientPrivate = client as unknown as TwitterClientPrivate;
     clientPrivate.getFollowingQueryIds = async () => ['q1'];
-    clientPrivate.getFollowingViaRest = vi.fn();
+    clientPrivate.getFollowingViaRest = vi.fn<RestFollowing>();
 
     const result = await client.getFollowing('user-id', 3);
 
@@ -112,7 +115,7 @@ describe('TwitterClient following pagination', () => {
     const client = new TwitterClient({ cookies: validCookies });
     const clientPrivate = client as unknown as TwitterClientPrivate;
     clientPrivate.getFollowingQueryIds = async () => ['q1'];
-    clientPrivate.getFollowingViaRest = vi.fn();
+    clientPrivate.getFollowingViaRest = vi.fn<RestFollowing>();
 
     const result = await client.getFollowing('user-id', 20, 'prev-cursor-xyz');
 
@@ -150,7 +153,7 @@ describe('TwitterClient following pagination', () => {
     const client = new TwitterClient({ cookies: validCookies });
     const clientPrivate = client as unknown as TwitterClientPrivate;
     clientPrivate.getFollowingQueryIds = async () => ['q1'];
-    clientPrivate.getFollowingViaRest = vi.fn();
+    clientPrivate.getFollowingViaRest = vi.fn<RestFollowing>();
 
     const result = await client.getFollowing('user-id', 20);
 
@@ -168,7 +171,7 @@ describe('TwitterClient following pagination', () => {
     const client = new TwitterClient({ cookies: validCookies });
     const clientPrivate = client as unknown as TwitterClientPrivate;
     clientPrivate.getFollowingQueryIds = async () => ['q1'];
-    clientPrivate.getFollowingViaRest = vi.fn().mockResolvedValue({ success: false, error: 'rest fail' });
+    clientPrivate.getFollowingViaRest = vi.fn<RestFollowing>().mockResolvedValue({ success: false, error: 'rest fail' });
 
     const result = await client.getFollowing('user-id', 3);
 

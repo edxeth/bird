@@ -15,6 +15,8 @@ type ResponseLike = {
   text: () => Promise<string>;
 };
 
+type FetchMock = (input: string | URL | Request, init?: RequestInit) => Promise<ResponseLike>;
+
 const makeResponse = (overrides: Partial<ResponseLike> = {}): ResponseLike => ({
   ok: true,
   status: 200,
@@ -77,7 +79,7 @@ describe('TwitterClient news API coverage', () => {
     it('returns news items from timeline tabs', async () => {
       // Mock multiple tab requests (forYou, news, sports, entertainment)
       const mockFetch = vi
-        .fn()
+        .fn<FetchMock>()
         .mockResolvedValueOnce(
           makeResponse({
             json: async () =>
@@ -119,7 +121,7 @@ describe('TwitterClient news API coverage', () => {
         social_context: { text: 'AI · 1h ago · 1.2K posts' },
       };
       const mockFetch = vi
-        .fn()
+        .fn<FetchMock>()
         .mockResolvedValueOnce(makeResponse({ json: async () => makeTimelineResponse([itemContent]) }))
         .mockResolvedValue(makeResponse({ json: async () => makeTimelineResponse([]) }));
 
@@ -134,7 +136,7 @@ describe('TwitterClient news API coverage', () => {
 
     it('filters to AI-only items when aiOnly is true', async () => {
       const mockFetch = vi
-        .fn()
+        .fn<FetchMock>()
         .mockResolvedValueOnce(
           makeResponse({
             json: async () =>
@@ -164,7 +166,7 @@ describe('TwitterClient news API coverage', () => {
 
     it('fetches only selected tabs', async () => {
       const mockFetch = vi
-        .fn()
+        .fn<FetchMock>()
         .mockResolvedValueOnce(
           makeResponse({
             json: async () =>
@@ -190,7 +192,7 @@ describe('TwitterClient news API coverage', () => {
     it('returns error for non-ok responses', async () => {
       // Mock all 4 default tabs (forYou, news, sports, entertainment) to return HTTP 500
       const mockFetch = vi
-        .fn()
+        .fn<FetchMock>()
         .mockResolvedValue(makeResponse({ ok: false, status: 500, text: async () => 'Server error' }));
 
       global.fetch = mockFetch as unknown as typeof fetch;
@@ -204,7 +206,7 @@ describe('TwitterClient news API coverage', () => {
 
     it('returns error when API returns errors', async () => {
       // Mock all 4 default tabs to return API errors
-      const mockFetch = vi.fn().mockResolvedValue(
+      const mockFetch = vi.fn<FetchMock>().mockResolvedValue(
         makeResponse({
           json: async () => ({
             errors: [{ message: 'Rate limited' }, { message: 'Too many requests' }],
@@ -222,7 +224,7 @@ describe('TwitterClient news API coverage', () => {
     });
 
     it('returns error when no news items found', async () => {
-      const mockFetch = vi.fn().mockResolvedValue(makeResponse({ json: async () => makeTimelineResponse([]) }));
+      const mockFetch = vi.fn<FetchMock>().mockResolvedValue(makeResponse({ json: async () => makeTimelineResponse([]) }));
 
       global.fetch = mockFetch as unknown as typeof fetch;
 
@@ -235,7 +237,7 @@ describe('TwitterClient news API coverage', () => {
 
     it('deduplicates headlines across tabs', async () => {
       const mockFetch = vi
-        .fn()
+        .fn<FetchMock>()
         .mockResolvedValueOnce(
           makeResponse({
             json: async () =>
@@ -272,7 +274,7 @@ describe('TwitterClient news API coverage', () => {
 
     it('respects count parameter', async () => {
       const mockFetch = vi
-        .fn()
+        .fn<FetchMock>()
         .mockResolvedValueOnce(
           makeResponse({
             json: async () =>
@@ -305,7 +307,7 @@ describe('TwitterClient news API coverage', () => {
 
     it('parses entries from non-TimelineAddEntries instructions', async () => {
       const mockFetch = vi
-        .fn()
+        .fn<FetchMock>()
         .mockResolvedValueOnce(
           makeResponse({
             json: async () =>
@@ -335,7 +337,7 @@ describe('TwitterClient news API coverage', () => {
 
     it('assigns unique ids for module entries', async () => {
       const mockFetch = vi
-        .fn()
+        .fn<FetchMock>()
         .mockResolvedValueOnce(
           makeResponse({
             json: async () =>
@@ -370,7 +372,7 @@ describe('TwitterClient news API coverage', () => {
 
     it('uses trend urls as ids when available', async () => {
       const mockFetch = vi
-        .fn()
+        .fn<FetchMock>()
         .mockResolvedValueOnce(
           makeResponse({
             json: async () =>

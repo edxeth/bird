@@ -25,11 +25,6 @@ export function withHome<TBase extends AbstractConstructor<TwitterClientBase>>(
   Base: TBase,
 ): Mixin<TBase, TwitterClientHomeMethods> {
   abstract class TwitterClientHome extends Base {
-    // biome-ignore lint/complexity/noUselessConstructor lint/suspicious/noExplicitAny: TS mixin constructor requirement.
-    constructor(...args: any[]) {
-      super(...args);
-    }
-
     private async getHomeTimelineQueryIds(): Promise<string[]> {
       const primary = await this.getQueryId('HomeTimeline');
       return Array.from(new Set([primary, 'edseUwk9sP5Phz__9TIRnA']));

@@ -39,11 +39,6 @@ export function withTimelines<TBase extends AbstractConstructor<TwitterClientBas
   Base: TBase,
 ): Mixin<TBase, TwitterClientTimelineMethods> {
   abstract class TwitterClientTimelines extends Base {
-    // biome-ignore lint/complexity/noUselessConstructor lint/suspicious/noExplicitAny: TS mixin constructor requirement.
-    constructor(...args: any[]) {
-      super(...args);
-    }
-
     private logBookmarksDebug(message: string, data?: Record<string, unknown>): void {
       if (process.env.BIRD_DEBUG_BOOKMARKS !== '1') {
         return;

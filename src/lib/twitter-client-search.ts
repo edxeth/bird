@@ -137,11 +137,6 @@ export function withSearch<TBase extends AbstractConstructor<TwitterClientBase>>
   Base: TBase,
 ): Mixin<TBase, TwitterClientSearchMethods> {
   abstract class TwitterClientSearch extends Base {
-    // biome-ignore lint/complexity/noUselessConstructor lint/suspicious/noExplicitAny: TS mixin constructor requirement.
-    constructor(...args: any[]) {
-      super(...args);
-    }
-
     /**
      * Search for tweets matching a query
      */

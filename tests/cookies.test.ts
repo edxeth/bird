@@ -8,7 +8,7 @@ const sweet = vi.hoisted(() => ({
 }));
 
 vi.mock('@steipete/sweet-cookie', () => ({
-  getCookies: vi.fn(async (options: { browsers?: string[]; timeoutMs?: number }) => {
+  getCookies: vi.fn<(options: { browsers?: string[]; timeoutMs?: number }) => Promise<SweetCookieResult>>(async (options) => {
     const browser = options.browsers?.[0] ?? 'unknown';
     sweet.options.set(browser, options);
     return (

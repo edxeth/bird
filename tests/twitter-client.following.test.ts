@@ -28,7 +28,7 @@ describe('TwitterClient following/followers', () => {
   });
 
   beforeEach(() => {
-    mockFetch = vi.fn();
+    mockFetch = vi.fn<typeof fetch>();
     global.fetch = mockFetch as unknown as typeof fetch;
   });
 

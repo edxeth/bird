@@ -100,11 +100,6 @@ export function withUserTweets<TBase extends AbstractConstructor<TwitterClientBa
   Base: TBase,
 ): Mixin<TBase, TwitterClientUserTweetsMethods> {
   abstract class TwitterClientUserTweets extends Base {
-    // biome-ignore lint/complexity/noUselessConstructor lint/suspicious/noExplicitAny: TS mixin constructor requirement.
-    constructor(...args: any[]) {
-      super(...args);
-    }
-
     private async getUserTweetsQueryIds(): Promise<string[]> {
       const primary = await this.getQueryId('UserTweets');
       // Fallback query ID observed from web client

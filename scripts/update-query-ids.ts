@@ -141,12 +141,20 @@ function extractOperations(
     while ((match = pattern.regex.exec(bundleContents)) !== null) {
       const operationName = match[pattern.operationGroup];
       const queryId = match[pattern.queryIdGroup];
-      if (!operationName || !queryId) continue;
+      if (!operationName || !queryId) {
+        continue;
+      }
 
-      if (!targets.has(operationName as OperationName)) continue;
-      if (!/^[a-zA-Z0-9_-]+$/.test(queryId)) continue;
+      if (!targets.has(operationName as OperationName)) {
+        continue;
+      }
+      if (!/^[a-zA-Z0-9_-]+$/.test(queryId)) {
+        continue;
+      }
       const op = operationName as OperationName;
-      if (discovered.has(op)) continue;
+      if (discovered.has(op)) {
+        continue;
+      }
       discovered.set(op, { queryId, bundle: bundleLabel });
       if (discovered.size === targets.size) {
         return;

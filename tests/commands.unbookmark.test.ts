@@ -9,7 +9,7 @@ describe('unbookmark command', () => {
   it('resolves t.co links per item and keeps going after a bad link', async () => {
     const ctx = {
       resolveTimeoutFromOptions: () => undefined,
-      resolveTweetId: vi.fn(async (input: string) => {
+      resolveTweetId: vi.fn<CliContext['resolveTweetId']>(async (input) => {
         if (input === 'https://t.co/bad') {
           throw new Error('https://t.co/bad does not lead to a post (it points to https://example.com/).');
         }
